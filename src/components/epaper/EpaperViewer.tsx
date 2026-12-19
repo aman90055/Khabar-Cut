@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Portal } from '@/components/ui/portal';
 import {
   ChevronLeft,
@@ -37,6 +38,7 @@ interface EpaperViewerProps {
   todayHindi: string;
   todayShort: string;
   editionNumber: number;
+  selectedDate?: string;
 }
 
 const EDITION_SHORTCUTS = [
@@ -95,14 +97,43 @@ function DropCapParagraph({ text, dateline }: { text: string; dateline?: string 
   );
 }
 
-export function EpaperViewer({ pages, todayHindi, todayShort, editionNumber }: EpaperViewerProps) {
+export function EpaperViewer({
+  pages,
+  todayHindi,
+  todayShort,
+  editionNumber,
+  selectedDate,
+}: EpaperViewerProps) {
+  const router = useRouter();
   const [pageIdx, setPageIdx] = React.useState(0);
   const [zoom, setZoom] = React.useState(100);
   const [activeClip, setActiveClip] = React.useState<EpaperArticle | null>(null);
   const [copied, setCopied] = React.useState(false);
+  const [editionShared, setEditionShared] = React.useState(false);
   const [marketQuotes, setMarketQuotes] = React.useState<MarketQuoteRow[]>([]);
   const [marketUpdated, setMarketUpdated] = React.useState<string>('');
   const [marketWeather, setMarketWeather] = React.useState<string>('');
+
+  const handleShareEdition = async () => {
+    const shareUrl = selectedDate
+      ? `${siteConfig.url}/epaper?date=${encodeURIComponent(selectedDate)}`
+      : `${siteConfig.url}/epaper`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.innerWidth < 768) {
+        await navigator.share({
+          title: `खबर कट दैनिक ई-पेपर (${todayShort})`,
+          url: shareUrl,
+        });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      setEditionShared(true);
+      toast.success('ई-पेपर लिंक कॉपी हो गया!');
+      setTimeout(() => setEditionShared(false), 2000);
+    } catch {
+      toast.error('लिंक शेयर नहीं हो सका');
+    }
+  };
 
   const currentPage = pages[pageIdx] || pages[0];
   const isFrontPage = currentPage?.pageNumber === 1;
@@ -236,8 +267,27 @@ export function EpaperViewer({ pages, todayHindi, todayShort, editionNumber }: E
             </button>
           </div>
 
-          {/* Right: Zoom & Print */}
-          <div className="flex items-center gap-1.5">
+          {/* Right: Issue Date, Zoom, Share & Print */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {selectedDate && (
+              <label className="hidden sm:inline-flex items-center gap-1 bg-white/10 rounded px-2 py-1 text-[11px] font-bold text-slate-200 border border-white/15">
+                <Calendar className="w-3 h-3 text-[#C8A45D] shrink-0" />
+                <input
+                  type="date"
+                  aria-label="ई-पेपर तारीख चुनें"
+                  value={selectedDate}
+                  max={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}
+                  onChange={(e) => {
+                    const nextDate = e.target.value;
+                    if (nextDate && /^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+                      router.push(`/epaper?date=${nextDate}`);
+                    }
+                  }}
+                  className="bg-transparent text-white text-[11px] font-bold outline-none cursor-pointer [color-scheme:dark]"
+                />
+              </label>
+            )}
+
             <div className="hidden md:flex items-center bg-white/10 rounded overflow-hidden">
               <button
                 type="button"
@@ -267,6 +317,16 @@ export function EpaperViewer({ pages, todayHindi, todayShort, editionNumber }: E
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => void handleShareEdition()}
+              aria-label="ई-पेपर शेयर करें"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              {editionShared ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{editionShared ? 'कॉपी' : 'शेयर'}</span>
+            </button>
 
             <button
               type="button"

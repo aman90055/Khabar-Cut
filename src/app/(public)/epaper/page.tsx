@@ -7,6 +7,8 @@ import {
   type EpaperArticle,
   type EpaperPageData,
 } from '@/lib/epaper-parser';
+import { siteConfig } from '@/config/site';
+import { safeJsonLd } from '@/utils/sanitize';
 
 const notoSerifDevanagari = Noto_Serif_Devanagari({
   variable: '--font-epaper-serif',
@@ -18,9 +20,16 @@ const notoSerifDevanagari = Noto_Serif_Devanagari({
 export const revalidate = 120;
 
 export const metadata: Metadata = {
-  title: 'डिजिटल ई-पेपर (Daily Broadsheet E-Paper) — Khabar Cut News',
+  title: 'डिजिटल ई-पेपर',
   description:
     'खबर कट का 8-पृष्ठीय दैनिक समाचार पत्र संस्करण — देश, राजनीति, विश्व, झारखंड, बिज़नेस, खेल और टेक की असली अख़बारी शैली में खबरें।',
+  alternates: { canonical: `${siteConfig.url}/epaper` },
+  openGraph: {
+    title: 'डिजिटल ई-पेपर | Khabar Cut',
+    description: '8-पृष्ठीय दैनिक डिजिटल ब्रॉडशीट समाचार पत्र।',
+    url: `${siteConfig.url}/epaper`,
+    type: 'website',
+  },
 };
 
 const EPAPER_SELECT = `
@@ -51,15 +60,35 @@ function pickForPage(
   return picked;
 }
 
-export default async function EpaperPage() {
+export default async function EpaperPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ date?: string }>;
+}) {
+  const sp = (await searchParams) || {};
+  const rawDate = (sp.date || '').trim();
+  const isValidDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate);
+
   const supabase = getPublicClient();
-  const { data } = await supabase
+  let query = supabase
     .from('articles')
     .select(EPAPER_SELECT)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
+    .is('deleted_at', null)
     .order('published_at', { ascending: false })
     .limit(120);
+
+  let displayDate = new Date();
+  if (isValidDate) {
+    const parsedEnd = new Date(`${rawDate}T23:59:59+05:30`);
+    if (Number.isFinite(parsedEnd.getTime())) {
+      query = query.lte('published_at', parsedEnd.toISOString());
+      displayDate = new Date(`${rawDate}T12:00:00+05:30`);
+    }
+  }
+
+  const { data } = await query;
 
   const pool = (Array.isArray(data) ? data : [])
     .map((row) => normalizeEpaperArticle(row))
@@ -126,33 +155,52 @@ export default async function EpaperPage() {
     },
   ].filter((pg) => pg.articles.length > 0);
 
-  const now = new Date();
   const todayHindi = new Intl.DateTimeFormat('hi-IN', {
     timeZone: 'Asia/Kolkata',
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
-  }).format(now);
+  }).format(displayDate);
 
   const todayShort = new Intl.DateTimeFormat('hi-IN', {
     timeZone: 'Asia/Kolkata',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  }).format(now);
+  }).format(displayDate);
 
-  // Day-of-year edition counter (purely calendar-based real issue number)
-  const startOfYear = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
-  const editionNumber = Math.max(1, Math.floor((now.getTime() - startOfYear.getTime()) / 86_400_000) + 1);
+  const startOfYear = new Date(Date.UTC(displayDate.getUTCFullYear(), 0, 1));
+  const editionNumber = Math.max(
+    1,
+    Math.floor((displayDate.getTime() - startOfYear.getTime()) / 86_400_000) + 1
+  );
+
+  const selectedDateIso = isValidDate
+    ? rawDate
+    : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'होम', item: siteConfig.url },
+      { '@type': 'ListItem', position: 2, name: 'डिजिटल ई-पेपर', item: `${siteConfig.url}/epaper` },
+    ],
+  };
 
   return (
     <div className={notoSerifDevanagari.variable}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
       <EpaperViewer
         pages={pages}
         todayHindi={todayHindi}
         todayShort={todayShort}
         editionNumber={editionNumber}
+        selectedDate={selectedDateIso}
       />
     </div>
   );

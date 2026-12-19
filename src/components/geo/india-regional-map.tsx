@@ -102,12 +102,47 @@ const ZONE_LEGEND: Array<{ key: string; label: string; swatch: string }> = [
   { key: 'ut', label: 'केंद्र शासित (UT)', swatch: 'bg-[#C8A45D]' },
 ];
 
-export function IndiaRegionalMap({ states }: { states: State[] }) {
+export interface MapDistrictItem {
+  id: string;
+  name: string;
+  slug: string;
+  stateId: string;
+  stateName: string;
+  stateSlug: string;
+}
+
+export function IndiaRegionalMap({
+  states,
+  districts = [],
+}: {
+  states: State[];
+  districts?: MapDistrictItem[];
+}) {
   const [zone, setZone] = React.useState<ZoneKey>('all');
   const [query, setQuery] = React.useState('');
   const [hovered, setHovered] = React.useState<State | null>(null);
 
   const normalizedQuery = query.trim().toLowerCase();
+
+  const districtCountByState = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const d of districts) {
+      counts.set(d.stateId, (counts.get(d.stateId) || 0) + 1);
+    }
+    return counts;
+  }, [districts]);
+
+  const matchingDistricts = React.useMemo(() => {
+    if (!normalizedQuery) return [];
+    return districts
+      .filter(
+        (d) =>
+          d.name.toLowerCase().includes(normalizedQuery) ||
+          d.slug.toLowerCase().includes(normalizedQuery) ||
+          d.stateName.toLowerCase().includes(normalizedQuery)
+      )
+      .slice(0, 18);
+  }, [districts, normalizedQuery]);
 
   const matchesFilter = React.useCallback(
     (st: State) => {
@@ -245,18 +280,46 @@ export function IndiaRegionalMap({ states }: { states: State[] }) {
           })}
         </div>
 
-        <div className="relative w-full md:w-64">
+        <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-[#727B89] absolute left-3 top-2.5" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="राज्य या कोड खोजें (e.g. JH, बिहार)..."
-            aria-label="राज्य खोजें"
+            placeholder="राज्य, कोड या जिला खोजें (रांची, JH)..."
+            aria-label="राज्य या जिला खोजें"
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D1526] text-[#171A21] dark:text-white focus:outline-none focus:border-[#D71920]"
           />
         </div>
       </div>
+
+      {/* Instant District Matches */}
+      {normalizedQuery && matchingDistricts.length > 0 && (
+        <section
+          aria-label="मिलते-जुलते जिले"
+          className="rounded-xl border border-[#C8A45D]/40 bg-[#FDFBF6] dark:bg-[#101A2C] p-4 space-y-2.5"
+        >
+          <p className="text-xs font-extrabold text-[#101A2C] dark:text-[#DEC285] flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[#D71920]" />
+            मिलते-जुलते जिले ({matchingDistricts.length})
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {matchingDistricts.map((dist) => (
+              <Link
+                key={dist.id}
+                href={`/states/${encodeURIComponent(dist.stateSlug)}/${encodeURIComponent(dist.slug)}`}
+                prefetch={false}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D1526] text-xs font-bold text-[#101A2C] dark:text-slate-100 hover:border-[#D71920] hover:text-[#D71920] transition-colors"
+              >
+                <span>{dist.name}</span>
+                <span className="text-[10px] font-medium text-[#727B89] dark:text-slate-400">
+                  ({dist.stateName})
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 28 States Directory */}
       {regularStates.length > 0 && (
@@ -267,10 +330,12 @@ export function IndiaRegionalMap({ states }: { states: State[] }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {regularStates.map((state) => {
               const meta = GEO_META[state.slug];
+              const dCount = districtCountByState.get(state.id) || 0;
               return (
                 <Link
                   key={state.id}
                   href={`/states/${state.slug}`}
+                  prefetch={false}
                   className="group flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1526] hover:border-[#D71920] hover:shadow-sm transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -283,6 +348,7 @@ export function IndiaRegionalMap({ states }: { states: State[] }) {
                       </h3>
                       <p className="text-[11px] text-[#727B89] dark:text-slate-400 truncate">
                         {meta?.english || state.slug}
+                        {dCount > 0 ? ` · ${dCount} जिले` : ''}
                       </p>
                     </div>
                   </div>
@@ -303,10 +369,12 @@ export function IndiaRegionalMap({ states }: { states: State[] }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {unionTerritories.map((state) => {
               const meta = GEO_META[state.slug];
+              const dCount = districtCountByState.get(state.id) || 0;
               return (
                 <Link
                   key={state.id}
                   href={`/states/${state.slug}`}
+                  prefetch={false}
                   className="group flex items-center justify-between gap-3 p-4 rounded-xl border border-[#C8A45D]/40 bg-[#FDFBF6] dark:bg-[#101A2C] hover:border-[#D71920] hover:shadow-sm transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -319,6 +387,7 @@ export function IndiaRegionalMap({ states }: { states: State[] }) {
                       </h3>
                       <p className="text-[11px] text-[#727B89] dark:text-slate-400 truncate">
                         {meta?.english || state.slug}
+                        {dCount > 0 ? ` · ${dCount} जिले` : ''}
                       </p>
                     </div>
                   </div>
@@ -330,9 +399,9 @@ export function IndiaRegionalMap({ states }: { states: State[] }) {
         </section>
       )}
 
-      {filteredStates.length === 0 && (
+      {filteredStates.length === 0 && matchingDistricts.length === 0 && (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 py-12 text-center text-sm text-[#727B89]">
-          &ldquo;{query}&rdquo; से मेल खाने वाला कोई राज्य या केंद्र शासित प्रदेश नहीं मिला।
+          &ldquo;{query}&rdquo; से मेल खाने वाला कोई राज्य, UT या जिला नहीं मिला।
         </div>
       )}
     </div>
