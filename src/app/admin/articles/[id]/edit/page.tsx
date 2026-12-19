@@ -13,6 +13,7 @@ import { ImageUploader } from '@/components/editor/image-uploader';
 import { Portal } from '@/components/ui/portal';
 import { RichTextEditor } from '@/components/editor/rich-text-editor';
 import { SeoRankPanel } from '@/components/editor/seo-rank-panel';
+import { AutoTagEditor } from '@/components/editor/auto-tag-editor';
 import { normalizeContentToHtml, stripHtmlToText } from '@/lib/content-format';
 import { sanitizeHtml } from '@/utils/sanitize';
 import { containsNonAscii } from '@/lib/seo/slug';
@@ -532,18 +533,15 @@ export default function EditArticlePage({ params }: EditArticleProps) {
                   </label>
                 </div>
 
-                {/* Tags */}
-                <div>
-                  <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1.5">
-                    Tags (Comma separated)
-                  </label>
-                  <input
-                    value={tags}
-                    onChange={e => setTags(e.target.value)}
-                    placeholder="e.g. politics, india, news"
-                    className="w-full text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-[#D90429]"
-                  />
-                </div>
+                {/* Interactive Tags with Auto-Suggest & DB Autocomplete */}
+                <AutoTagEditor
+                  tags={tags ? tags.split(',').map((t) => t.trim()).filter(Boolean) : []}
+                  onChange={(nextTags) => setTags(nextTags.join(', '))}
+                  title={title}
+                  excerpt={excerpt}
+                  content={stripHtmlToText(body)}
+                  category={categories.find((c) => c.id === categoryId)?.name || ''}
+                />
               </div>
             )}
           </div>
