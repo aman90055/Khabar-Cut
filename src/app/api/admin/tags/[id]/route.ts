@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { z } from 'zod';
 import { generateSlug } from '@/lib/utils';
-import { requireAuth } from '@/middleware/rbac';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 const adminSupabase = createAdminClient();
 
@@ -11,13 +11,13 @@ interface RouteParams {
 }
 
 const updateTagSchema = z.object({
-  name: z.string().min(1, 'Tag name is required').optional(),
-  description: z.string().optional().nullable(),
+  name: z.string().trim().min(1, 'Tag name is required').max(60).optional(),
+  description: z.string().trim().max(300).optional().nullable(),
 });
 
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
-    const user = await requireAuth();
+    const user = await requireStaff();
     if (user.role.level > 6) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -57,7 +57,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       }
     }
 
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
       slug,
     };
@@ -76,15 +76,14 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     return NextResponse.json({ success: true, data: { ...updatedTag, _count: { articles: 0 } } });
-  } catch (error: any) {
-    const status = error.statusCode || 500;
-    return NextResponse.json({ error: error.message || 'Server error' }, { status });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Server error');
   }
 }
 
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
-    const user = await requireAuth();
+    const user = await requireStaff();
     if (user.role.level > 4) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -103,8 +102,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    const status = error.statusCode || 500;
-    return NextResponse.json({ error: error.message || 'Server error' }, { status });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Server error');
   }
 }

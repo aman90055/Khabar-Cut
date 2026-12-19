@@ -1,6 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,11 +11,13 @@ import { revalidatePath } from 'next/cache';
 export const dynamic = 'force-dynamic';
 
 export default async function WebStoriesAdminPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
   
   const { data: stories, error } = await supabase
     .from('web_stories')
     .select('*')
+    .is('deleted_at', null)
     .order('created_at', { ascending: false });
 
   const serializedStories = (stories || []).map((s: any) => ({
@@ -25,7 +28,8 @@ export default async function WebStoriesAdminPage() {
 
   async function handleDelete(id: string) {
     'use server';
-    const supabase = await createClient();
+    await requireStaff();
+    const supabase = createAdminClient();
     await supabase.from('web_stories').delete().eq('id', id);
     revalidatePath('/admin/web-stories');
   }
@@ -68,7 +72,7 @@ export default async function WebStoriesAdminPage() {
                 {/* Status */}
                 <div className="absolute top-3 left-3">
                   <Badge className={`border-none font-bold text-[8px] uppercase ${
-                    story.status === 'published'
+                    story.status?.toUpperCase() === 'PUBLISHED'
                       ? 'bg-emerald-500 text-white'
                       : 'bg-zinc-500 text-white'
                   }`}>

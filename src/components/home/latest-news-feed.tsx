@@ -1,0 +1,191 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { Clock, Eye, ChevronDown, User } from 'lucide-react';
+import { NewsImage } from '@/components/ui/news-image';
+import { formatCompactCount } from '@/lib/reels-utils';
+import { formatIstDate } from '@/lib/date';
+import { getCategoryLabel } from '@/lib/category-labels';
+
+export interface LatestFeedArticle {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  published_at?: string | null;
+  views?: number;
+  reading_time?: number | null;
+  category?: { name?: string; slug?: string } | null;
+  author?: { display_name?: string | null } | null;
+  featured_image?: { public_url?: string | null; alt_text?: string | null } | null;
+}
+
+interface LatestNewsFeedProps {
+  articles: LatestFeedArticle[];
+  categories: Array<{ slug: string; label: string }>;
+}
+
+const DEFAULT_IMG =
+  'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=640&q=80';
+
+function getImgUrl(article: LatestFeedArticle, width = 480): string {
+  const raw = article.featured_image?.public_url || DEFAULT_IMG;
+  if (raw.includes('images.unsplash.com') && raw.includes('w=')) {
+    return raw.replace(/w=\d+/, `w=${width}`);
+  }
+  return raw;
+}
+
+export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
+  const [activeCategory, setActiveCategory] = React.useState<string>('all');
+  const [visibleCount, setVisibleCount] = React.useState<number>(8);
+
+  const filtered = React.useMemo(() => {
+    if (activeCategory === 'all') return articles;
+    return articles.filter((a) => (a.category?.slug || '').toLowerCase() === activeCategory);
+  }, [articles, activeCategory]);
+
+  const shown = filtered.slice(0, visibleCount);
+  const remaining = filtered.length - shown.length;
+
+  const handleFilterChange = (slug: string) => {
+    setActiveCategory(slug);
+    setVisibleCount(8);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-[#101A2C] dark:border-[#C8A45D] pb-3">
+        <div>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D71920] mb-0.5">
+            Latest Newsroom Feed
+          </span>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#101A2C] dark:text-white">
+            ताज़ा खबरें
+          </h2>
+        </div>
+
+        <Link
+          href={activeCategory === 'all' ? '/national' : `/${activeCategory}`}
+          prefetch={false}
+          className="text-xs font-bold text-[#101A2C] dark:text-[#C8A45D] hover:text-[#D71920] transition-colors shrink-0"
+        >
+          सेक्शन में सभी पढ़ें →
+        </Link>
+      </div>
+
+      {/* Category Filter Pills */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide" role="tablist" aria-label="Filter latest news by category">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeCategory === 'all'}
+          onClick={() => handleFilterChange('all')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
+            activeCategory === 'all'
+              ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
+              : 'bg-white dark:bg-[#101A2C] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#101A2C]/40'
+          }`}
+        >
+          सभी ({articles.length})
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat.slug}
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === cat.slug}
+            onClick={() => handleFilterChange(cat.slug)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
+              activeCategory === cat.slug
+                ? 'bg-[#D71920] text-white border-[#D71920]'
+                : 'bg-white dark:bg-[#101A2C] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920]/40 hover:text-[#D71920]'
+            }`}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Chronological Broadsheet Feed */}
+      <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] overflow-hidden">
+        {shown.map((article) => {
+          const catSlug = article.category?.slug || 'national';
+          const catLabel = getCategoryLabel(catSlug, article.category?.name);
+          const href = `/${catSlug}/${article.slug}`;
+          const views = Number(article.views ?? 0);
+
+          return (
+            <article key={article.id} className="group">
+              <Link
+                href={href}
+                prefetch={false}
+                className="flex flex-col sm:flex-row gap-4 p-4 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.03] transition-colors"
+              >
+                <div className="relative w-full sm:w-48 aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/10] rounded-lg overflow-hidden shrink-0 bg-[#ECEFF4] dark:bg-slate-900">
+                  <NewsImage
+                    src={getImgUrl(article, 480)}
+                    alt={article.featured_image?.alt_text || article.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                </div>
+
+                <div className="flex flex-col justify-between min-w-0 flex-1 gap-2">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-wide">
+                      <span className="text-[#D71920]">{catLabel}</span>
+                      {article.reading_time ? (
+                        <span className="text-[#727B89] dark:text-slate-400 font-semibold normal-case">
+                          · {article.reading_time} मिनट पढ़ें
+                        </span>
+                      ) : null}
+                    </div>
+                    <h3 className="text-[15px] sm:text-[17px] font-bold leading-[1.42] text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors line-clamp-2">
+                      {article.title}
+                    </h3>
+                    {article.excerpt && (
+                      <p className="text-xs sm:text-[13px] text-[#727B89] dark:text-slate-300 leading-relaxed line-clamp-2">
+                        {article.excerpt}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#727B89] dark:text-slate-400 font-medium pt-1">
+                    {article.author?.display_name && (
+                      <span className="inline-flex items-center gap-1">
+                        <User className="w-3 h-3" /> {article.author.display_name}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> {formatIstDate(article.published_at, true)}
+                    </span>
+                    {views > 0 && (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Eye className="w-3 h-3" /> {formatCompactCount(views)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Pagination Load More */}
+      {remaining > 0 && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((prev) => prev + 8)}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#101A2C] dark:border-[#C8A45D] text-[#101A2C] dark:text-[#C8A45D] hover:bg-[#101A2C] hover:text-white dark:hover:bg-[#C8A45D] dark:hover:text-[#101A2C] text-xs font-extrabold transition-colors cursor-pointer"
+          >
+            और खबरें लोड करें ({remaining} शेष)
+            <ChevronDown className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -3,10 +3,12 @@
 import { revalidateTag } from '@/lib/cache';
 import { CACHE_TAGS } from '@/lib/constants';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { seoMetadataSchema } from './schemas';
 import type { SeoMetadataInput } from './types';
 
 export async function upsertSeoMetadata(input: SeoMetadataInput) {
+  await requireStaff();
   const validated = seoMetadataSchema.parse(input);
   const supabase = createAdminClient();
 
@@ -75,6 +77,7 @@ export async function getSeoMetadata(entityType: string, entityId: string) {
 }
 
 export async function deleteSeoMetadata(entityType: string, entityId: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase

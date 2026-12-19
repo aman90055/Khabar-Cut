@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,7 @@ const updateSchema = z.object({
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const supabase = createAdminClient();
 
@@ -58,13 +60,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       },
     });
   } catch (error) {
-    console.error('Get campaign error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch campaign' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch campaign');
   }
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const body = await request.json();
     const data = updateSchema.parse(body);
@@ -100,13 +102,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Update campaign error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to update campaign' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to update campaign');
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const supabase = createAdminClient();
 
@@ -124,7 +126,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true, message: 'Campaign cancelled and deleted' });
   } catch (error) {
-    console.error('Delete campaign error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to delete campaign' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to delete campaign');
   }
 }

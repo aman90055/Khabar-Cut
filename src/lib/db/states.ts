@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import type { State, District } from '@/types/supabase';
 
 export async function getAllStates(): Promise<State[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('states')
     .select('*')
@@ -14,20 +14,20 @@ export async function getAllStates(): Promise<State[]> {
 }
 
 export async function getStateBySlug(slug: string): Promise<State | null> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('states')
     .select('*')
     .eq('slug', slug)
     .eq('is_active', true)
-    .single();
+    .maybeSingle();
 
   if (error || !data) return null;
   return data as State;
 }
 
 export async function getDistrictsByState(stateId: string): Promise<District[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('districts')
     .select('*, state:states(*)')
@@ -40,12 +40,12 @@ export async function getDistrictsByState(stateId: string): Promise<District[]> 
 }
 
 export async function getDistrictBySlug(slug: string): Promise<District | null> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('districts')
     .select('*, state:states(*)')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
   if (error || !data) return null;
   return data as unknown as District;

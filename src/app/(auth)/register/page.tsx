@@ -11,6 +11,7 @@ import { signUp } from '@/features/auth/actions';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Eye, EyeOff } from 'lucide-react';
+import { GoogleSignInButton } from '@/components/auth/google-signin-button';
 
 // Extend registerSchema with client-side confirmPassword validation
 const clientRegisterSchema = registerSchema.extend({
@@ -51,8 +52,8 @@ export default function RegisterPage() {
       } else {
         toast.error(res.error || 'Registration failed');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Registration failed');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setIsSubmitting(false);
     }
@@ -67,6 +68,16 @@ export default function RegisterPage() {
         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
           Join Khabar Cut to save articles and engage with comments
         </p>
+      </div>
+
+      <GoogleSignInButton label="Google से साइन अप करें (Sign up with Google)" />
+
+      <div className="relative flex items-center">
+        <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800" />
+        <span className="shrink mx-3 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          या ईमेल से (OR)
+        </span>
+        <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800" />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -154,8 +165,8 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <Button type="submit" disabled={isSubmitting} className="w-full h-11 text-sm font-bold mt-2">
-          {isSubmitting ? 'Creating Account...' : 'Register'}
+        <Button type="submit" disabled={isSubmitting} className="w-full h-11 rounded-xl text-sm font-black bg-gradient-to-r from-[#D90429] to-rose-600 hover:from-[#b50321] hover:to-rose-700 text-white shadow-lg shadow-red-600/25 mt-2">
+          {isSubmitting ? 'अकाउंट बन रहा है...' : 'अकाउंट बनाएं (Register)'}
         </Button>
       </form>
 

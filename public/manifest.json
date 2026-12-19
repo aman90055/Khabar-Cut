@@ -1,50 +1,126 @@
 {
-  "name": "Khabar Cut",
-  "short_name": "KhabarCut",
-  "description": "Enterprise Digital News Platform delivering verified and breaking news.",
+  "id": "/",
+  "name": "Khabar Cut News",
+  "short_name": "Khabar Cut",
+  "description": "Khabar Cut — ताज़ा हिंदी समाचार, रील्स, लाइव टीवी और डिजिटल ई-पेपर।",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#dc2626",
-  "lang": "en-IN",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#071330",
+  "theme_color": "#D90429",
+  "lang": "hi-IN",
+  "dir": "ltr",
   "orientation": "portrait",
   "categories": ["news", "magazines"],
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "edge_side_panel": {
+    "preferred_width": 400
+  },
+  "share_target": {
+    "action": "/search",
+    "method": "GET",
+    "params": {
+      "text": "q"
+    }
+  },
   "icons": [
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home-mobile.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Khabar Cut मोबाइल होमपेज — ताज़ा हिंदी समाचार और ब्रेकिंग अलर्ट्स"
+    },
+    {
+      "src": "/screenshots/reels-mobile.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Khabar Cut रील्स — 60 सेकंड में वीडियो समाचार"
+    },
+    {
+      "src": "/screenshots/home-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Khabar Cut डेस्कटॉप पोर्टल — लाइव टीवी, ट्रेंडिंग और ई-पेपर"
+    },
+    {
+      "src": "/screenshots/login-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Khabar Cut लॉगिन — Google वन-टैप व OTP साइन-इन"
     }
   ],
   "shortcuts": [
     {
-      "name": "Breaking News",
-      "short_name": "Breaking",
-      "description": "Latest breaking news updates",
-      "url": "/breaking",
+      "name": "लाइव ट्रेंडिंग खबरें",
+      "short_name": "ट्रेंडिंग",
+      "description": "अभी की सबसे बड़ी ट्रेंडिंग खबरें",
+      "url": "/trending",
       "icons": [
         {
           "src": "/icons/icon-192.png",
-          "sizes": "192x192"
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
     {
-      "name": "Web Stories",
-      "short_name": "Stories",
-      "description": "Visual web stories",
+      "name": "खबर कट रील्स",
+      "short_name": "रील्स",
+      "description": "60 सेकंड में न्यूज़ रील्स",
+      "url": "/reels",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "वेब स्टोरीज़",
+      "short_name": "स्टोरीज़",
+      "description": "विज़ुअल वेब स्टोरीज़",
       "url": "/web-stories",
       "icons": [
         {
           "src": "/icons/icon-192.png",
-          "sizes": "192x192"
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     }

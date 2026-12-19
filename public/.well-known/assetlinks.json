@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.khabarcut.app",
+      "sha256_cert_fingerprints": [
+        "98:4D:27:57:F3:1B:DE:EE:30:51:CC:7F:15:F7:DB:CC:E0:6A:DC:F4:4D:91:25:B9:DB:A8:70:22:2F:8C:3B:40"
+      ]
+    }
+  }
+]

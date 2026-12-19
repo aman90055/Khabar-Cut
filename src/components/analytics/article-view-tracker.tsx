@@ -2,17 +2,35 @@
 
 import { useEffect, useRef } from 'react';
 
+function getOrCreateSessionId(): string {
+  try {
+    let sessionId = sessionStorage.getItem('kc_session_id') || '';
+    if (!sessionId) {
+      sessionId =
+        'kc_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+      sessionStorage.setItem('kc_session_id', sessionId);
+    }
+    return sessionId;
+  } catch {
+    return 'kc_' + Math.random().toString(36).substring(2, 10);
+  }
+}
+
 export function ArticleViewTracker({ articleId }: { articleId?: string }) {
-  const trackedRef = useRef(false);
+  const trackedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!articleId || trackedRef.current) return;
-    trackedRef.current = true;
+    if (!articleId || trackedIdRef.current === articleId) return;
+    trackedIdRef.current = articleId;
 
-    let sessionId = '';
-    try {
-      sessionId = sessionStorage.getItem('kc_session_id') || '';
-    } catch {}
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    if (typeof window !== 'undefined' && currentPath) {
+      // Signal global PageViewTracker to skip emitting a duplicate article_id=null row
+      (window as unknown as { __kcArticleTrackedPath?: string }).__kcArticleTrackedPath =
+        currentPath;
+    }
+
+    const sessionId = getOrCreateSessionId();
 
     let deviceType = 'Desktop';
     if (typeof window !== 'undefined' && window.navigator) {
@@ -25,23 +43,28 @@ export function ArticleViewTracker({ articleId }: { articleId?: string }) {
     }
 
     const payload = JSON.stringify({
-      pagePath: typeof window !== 'undefined' ? window.location.pathname : '',
+      pagePath: currentPath,
       articleId,
       referrer: typeof document !== 'undefined' ? document.referrer : '',
       sessionId,
       deviceType,
     });
 
-    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
-      navigator.sendBeacon('/api/analytics/pageview', new Blob([payload], { type: 'application/json' }));
-    } else {
-      fetch('/api/analytics/pageview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload,
-        keepalive: true,
-      }).catch(() => {});
-    }
+    fetch('/api/analytics/pageview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { views?: number } | null) => {
+        window.dispatchEvent(
+          new CustomEvent('kc:article-viewed', {
+            detail: { articleId, views: json?.views },
+          })
+        );
+      })
+      .catch(() => {});
   }, [articleId]);
 
   return null;

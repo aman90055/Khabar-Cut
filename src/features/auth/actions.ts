@@ -21,6 +21,7 @@ import type {
   ChangePasswordInput 
 } from './types';
 import { headers } from 'next/headers';
+import crypto from 'crypto';
 
 const adminSupabase = createAdminClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -53,34 +54,34 @@ export async function signInWithEmail(input: LoginInput) {
       console.warn('⚠️ Could not extract headers for user login:', headerError);
     }
 
-    // Log session in DB using Supabase client
-    const { data: session } = await adminSupabase
-      .from('sessions')
-      .insert({
+    // Log session + audit asynchronously in parallel so login responds immediately
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(data.session.access_token)
+      .digest('hex');
+
+    void Promise.allSettled([
+      adminSupabase.from('sessions').insert({
+        id: crypto.randomUUID(),
         user_id: dbUser.id,
-        token_hash: data.session.access_token,
+        token_hash: tokenHash,
         expires_at: new Date((data.session.expires_at ?? 0) * 1000).toISOString(),
         ip_address: ipAddress,
         device_info: userAgent ? { userAgent } : {},
-      })
-      .select('id')
-      .single();
-
-    try {
-      await createAuditLog({
+        updated_at: new Date().toISOString(),
+      }),
+      createAuditLog({
         userId: dbUser.id,
         action: 'USER_LOGIN',
         entityType: 'session',
-        entityId: session?.id || 'unknown',
+        entityId: dbUser.id,
         newValues: { email: dbUser.email, ipAddress },
-      });
-    } catch (auditError) {
-      console.warn('⚠️ Failed to create audit log for user login:', auditError);
-    }
+      }),
+    ]);
 
     return { success: true, user: dbUser };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'An unexpected error occurred' };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'An unexpected error occurred' };
   }
 }
 
@@ -118,8 +119,8 @@ export async function signUp(input: RegisterInput) {
     }
 
     return { success: true, user: dbUser };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'An unexpected error occurred' };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'An unexpected error occurred' };
   }
 }
 
@@ -132,6 +133,7 @@ export async function signInWithOtp(input: ForgotPasswordInput) {
       email: validated.email,
       options: {
         shouldCreateUser: true,
+        emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'https://khabarcut.in'}/auth/callback`,
       },
     });
 
@@ -140,8 +142,8 @@ export async function signInWithOtp(input: ForgotPasswordInput) {
     }
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'An unexpected error occurred' };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'An unexpected error occurred' };
   }
 }
 
@@ -173,7 +175,7 @@ export async function signOut() {
       .from('users')
       .select('id')
       .eq('auth_id', user.id)
-      .single();
+      .maybeSingle();
 
     if (dbUser) {
       await adminSupabase
@@ -199,8 +201,9 @@ export async function forgotPassword(input: ForgotPasswordInput) {
   const validated = forgotPasswordSchema.parse(input);
   const supabase = await createClient();
 
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://khabarcut.in').replace(/\/+$/, '');
   const { error } = await supabase.auth.resetPasswordForEmail(validated.email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/auth/reset-password`,
+    redirectTo: `${appUrl}/auth/reset-password`,
   });
 
   if (error) {

@@ -1,70 +1,106 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { createAdminClient } from '@/lib/supabase/admin';
-
-const supabase = createAdminClient();
-
-const BASE_URL = 'https://khabarcut.in';
+import { siteConfig } from '@/config/site';
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Fetch all published articles
-  const { data: articles } = await supabase
-    .from('articles')
-    .select('slug, published_at, updated_at, category:categories!category_id(slug)')
-    .eq('status', 'PUBLISHED')
-    .order('published_at', { ascending: false })
-    .limit(5000);
+  const supabase = createAdminClient();
+  const baseUrl = siteConfig.url.replace(/\/+$/, '');
 
-  // Fetch categories
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('slug, updated_at')
-    .eq('is_active', true);
+  const [articlesRes, categoriesRes, statesRes, districtsRes] = await Promise.all([
+    supabase
+      .from('articles')
+      .select('slug, published_at, updated_at, category:categories!category_id(slug)')
+      .eq('status', 'PUBLISHED')
+      .eq('visibility', 'PUBLIC')
+      .is('deleted_at', null)
+      .order('published_at', { ascending: false })
+      .limit(5000),
+    supabase
+      .from('categories')
+      .select('slug, updated_at')
+      .eq('is_active', true)
+      .is('deleted_at', null),
+    supabase
+      .from('states')
+      .select('slug, updated_at')
+      .eq('is_active', true)
+      .is('deleted_at', null),
+    supabase
+      .from('districts')
+      .select('slug, updated_at, state:states!state_id(slug)')
+      .eq('is_active', true)
+      .is('deleted_at', null)
+      .limit(1000),
+  ]);
 
-  // Fetch states
-  const { data: states } = await supabase
-    .from('states')
-    .select('slug')
-    .eq('is_active', true);
-
+  const now = new Date();
   const staticPages: MetadataRoute.Sitemap = [
-    { url: BASE_URL, lastModified: new Date(), changeFrequency: 'hourly', priority: 1.0 },
-    { url: `${BASE_URL}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE_URL}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE_URL}/privacy`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/terms`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/disclaimer`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/cookie-policy`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/editorial-policy`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/correction-policy`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/grievance`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/advertise`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/states`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
-    { url: `${BASE_URL}/videos`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
-    { url: `${BASE_URL}/web-stories`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
+    { url: baseUrl, lastModified: now, changeFrequency: 'hourly', priority: 1.0 },
+    { url: `${baseUrl}/trending`, lastModified: now, changeFrequency: 'hourly', priority: 0.9 },
+    { url: `${baseUrl}/live-blogs`, lastModified: now, changeFrequency: 'hourly', priority: 0.8 },
+    { url: `${baseUrl}/states`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/reels`, lastModified: now, changeFrequency: 'hourly', priority: 0.9 },
+    { url: `${baseUrl}/epaper`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/web-stories`, lastModified: now, changeFrequency: 'hourly', priority: 0.8 },
+    { url: `${baseUrl}/authors`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${baseUrl}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${baseUrl}/advertise`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${baseUrl}/editorial-policy`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${baseUrl}/correction-policy`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${baseUrl}/grievance`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${baseUrl}/privacy`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${baseUrl}/terms`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${baseUrl}/disclaimer`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${baseUrl}/cookie-policy`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
-  const articlePages: MetadataRoute.Sitemap = (articles ?? []).map((a: any) => ({
-    url: `${BASE_URL}/${a.category?.slug || 'national'}/${a.slug}`,
-    lastModified: a.updated_at ? new Date(a.updated_at) : new Date(a.published_at),
-    changeFrequency: 'weekly',
-    priority: 0.9,
-  }));
+  const categoryPages: MetadataRoute.Sitemap = (categoriesRes.data ?? [])
+    .filter((c) => c.slug && !/\s/.test(c.slug))
+    .map((c) => ({
+      url: `${baseUrl}/${encodeURIComponent(c.slug)}`,
+      lastModified: c.updated_at ? new Date(c.updated_at) : now,
+      changeFrequency: 'hourly',
+      priority: 0.8,
+    }));
 
-  const categoryPages: MetadataRoute.Sitemap = (categories ?? []).map((c: any) => ({
-    url: `${BASE_URL}/${c.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'hourly',
-    priority: 0.8,
-  }));
+  const statePages: MetadataRoute.Sitemap = (statesRes.data ?? [])
+    .filter((s) => s.slug && !/\s/.test(s.slug))
+    .map((s) => ({
+      url: `${baseUrl}/states/${encodeURIComponent(s.slug)}`,
+      lastModified: s.updated_at ? new Date(s.updated_at) : now,
+      changeFrequency: 'daily',
+      priority: 0.8,
+    }));
 
-  const statePages: MetadataRoute.Sitemap = (states ?? []).map((s: any) => ({
-    url: `${BASE_URL}/states/${s.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'daily',
-    priority: 0.7,
-  }));
+  const districtPages: MetadataRoute.Sitemap = (districtsRes.data ?? [])
+    .filter((d) => {
+      const st = Array.isArray(d.state) ? d.state[0] : d.state;
+      return d.slug && !/\s/.test(d.slug) && st?.slug && !/\s/.test(st.slug);
+    })
+    .map((d) => {
+      const st = Array.isArray(d.state) ? d.state[0] : d.state;
+      return {
+        url: `${baseUrl}/states/${encodeURIComponent(st!.slug)}/${encodeURIComponent(d.slug)}`,
+        lastModified: d.updated_at ? new Date(d.updated_at) : now,
+        changeFrequency: 'daily',
+        priority: 0.6,
+      };
+    });
 
-  return [...staticPages, ...categoryPages, ...statePages, ...articlePages];
+  const articlePages: MetadataRoute.Sitemap = (articlesRes.data ?? [])
+    .filter((a) => a.slug && !/\s/.test(String(a.slug)))
+    .map((a) => {
+      const cat = Array.isArray(a.category) ? a.category[0] : a.category;
+      return {
+        url: `${baseUrl}/${encodeURIComponent(cat?.slug || 'national')}/${encodeURIComponent(a.slug)}`,
+        lastModified: a.updated_at ? new Date(a.updated_at) : new Date(a.published_at),
+        changeFrequency: 'weekly',
+        priority: 0.9,
+      };
+    });
+
+  return [...staticPages, ...categoryPages, ...statePages, ...districtPages, ...articlePages];
 }

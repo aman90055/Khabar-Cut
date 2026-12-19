@@ -4,33 +4,44 @@ import { revalidatePath } from 'next/cache';
 import { revalidateTag } from '@/lib/cache';
 import { CACHE_TAGS, CACHE_PATHS } from '@/lib/constants';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { generateSlug } from '@/lib/utils';
 import { createWebStorySchema, updateWebStorySchema } from './schemas';
 import type { CreateWebStoryInput, UpdateWebStoryInput } from './types';
 
 export async function createWebStory(input: CreateWebStoryInput) {
+  const staffUser = await requireStaff();
   const validated = createWebStorySchema.parse(input);
   const supabase = createAdminClient();
 
-  const { data: authors } = await supabase.from('authors').select('id').limit(1);
-  const authorId = authors && authors.length > 0 ? authors[0].id : null;
+  const { data: ownAuthor } = await supabase.from('authors').select('id').eq('user_id', staffUser.id).is('deleted_at', null).maybeSingle();
+  let authorId = ownAuthor?.id || null;
+  if (!authorId) {
+    const { data: authors } = await supabase.from('authors').select('id').is('deleted_at', null).limit(1);
+    authorId = authors && authors.length > 0 ? authors[0].id : null;
+  }
 
   if (!authorId) {
     throw new Error('Author profile not found');
   }
 
-  const slug = validated.slug || generateSlug(validated.title);
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const rawSlug = validated.slug || generateSlug(validated.title);
+  const slug = rawSlug ? `${rawSlug}-${id.slice(0, 6)}` : `story-${id.slice(0, 8)}`;
 
   const { data: story, error } = await supabase
     .from('web_stories')
     .insert({
+      id,
       title: validated.title,
       slug,
       cover_image: validated.coverImage || null,
       slides: validated.slides,
       status: validated.status || 'DRAFT',
       author_id: authorId,
-      published_at: validated.status === 'PUBLISHED' ? new Date().toISOString() : null,
+      published_at: validated.status === 'PUBLISHED' ? now : null,
+      updated_at: now,
     })
     .select('*, author:authors!author_id(id, display_name, avatar_url)')
     .single();
@@ -46,6 +57,7 @@ export async function createWebStory(input: CreateWebStoryInput) {
 }
 
 export async function updateWebStory(id: string, input: UpdateWebStoryInput) {
+  await requireStaff();
   const validated = updateWebStorySchema.parse({ ...input, id });
   const supabase = createAdminClient();
 
@@ -61,7 +73,7 @@ export async function updateWebStory(id: string, input: UpdateWebStoryInput) {
 
   const slug = validated.title ? (validated.slug || generateSlug(validated.title)) : oldStory.slug;
 
-  const updateData: Record<string, any> = {
+  const updateData: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
 
@@ -94,6 +106,7 @@ export async function updateWebStory(id: string, input: UpdateWebStoryInput) {
 }
 
 export async function deleteWebStory(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -112,6 +125,7 @@ export async function deleteWebStory(id: string) {
 }
 
 export async function publishWebStory(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { data: story, error } = await supabase

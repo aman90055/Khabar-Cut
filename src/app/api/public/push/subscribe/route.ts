@@ -3,12 +3,11 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireAuth } from '@/middleware/rbac';
 import { z } from 'zod';
 import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
-
-const adminSupabase = createAdminClient();
 
 const subscribeSchema = z.object({
   endpoint: z.string().url(),
@@ -23,6 +22,15 @@ const subscribeSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const adminSupabase = createAdminClient();
+    let authenticatedUserId: string | null = null;
+    try {
+      const authUser = await requireAuth();
+      authenticatedUserId = authUser.id;
+    } catch {
+      authenticatedUserId = null;
+    }
+
     const body = await request.json();
     const data = subscribeSchema.parse(body);
     const now = new Date().toISOString();
@@ -43,7 +51,7 @@ export async function POST(request: NextRequest) {
         .update({
           p256dh: data.p256dh,
           auth: data.auth,
-          user_id: data.userId || null,
+          user_id: authenticatedUserId,
           is_active: true,
           updated_at: now,
         })
@@ -57,7 +65,7 @@ export async function POST(request: NextRequest) {
           endpoint: data.endpoint,
           p256dh: data.p256dh,
           auth: data.auth,
-          user_id: data.userId || null,
+          user_id: authenticatedUserId,
           device_type: data.deviceType || null,
           browser: data.browser || null,
           country: data.country || null,
@@ -85,6 +93,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const adminSupabase = createAdminClient();
     const body = await request.json();
     const endpoint = body.endpoint as string;
     if (!endpoint) {

@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { validateUploadedFile } from '@/lib/security/upload-validation';
 import crypto from 'crypto';
-
-const adminSupabase = createAdminClient();
 
 export async function POST(request: Request) {
   try {
+    const staffUser = await requireStaff();
+    const adminSupabase = createAdminClient();
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
 
@@ -16,17 +18,23 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Create a unique filename/path
-    const fileExt = file.name.split('.').pop() || '';
-    const cleanFileName = file.name.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-    const uniquePath = `${Date.now()}_${cleanFileName}.${fileExt}`;
+    const validation = validateUploadedFile(buffer, file.type, 'media');
+    if (!validation.ok) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    const { mime: verifiedMime, ext: verifiedExt, mediaType } = validation.file;
+
+    // Generate safe random storage path with verified canonical extension
+    const uniquePath = `${Date.now()}_${crypto.randomUUID().slice(0, 12)}.${verifiedExt}`;
 
     // Upload to Supabase Storage bucket 'media'
     let { error: uploadError } = await adminSupabase.storage
       .from('media')
       .upload(uniquePath, buffer, {
-        contentType: file.type,
+        contentType: verifiedMime,
         duplex: 'half',
+        upsert: false,
       });
 
     if (uploadError && uploadError.message.includes('Bucket not found')) {
@@ -34,8 +42,9 @@ export async function POST(request: Request) {
       const retry = await adminSupabase.storage
         .from('media')
         .upload(uniquePath, buffer, {
-          contentType: file.type,
+          contentType: verifiedMime,
           duplex: 'half',
+          upsert: false,
         });
       uploadError = retry.error;
     }
@@ -50,16 +59,9 @@ export async function POST(request: Request) {
       .from('media')
       .getPublicUrl(uniquePath);
 
-    // Determine type
-    let mediaType: 'IMAGE' | 'VIDEO' | 'DOCUMENT' = 'DOCUMENT';
-    if (file.type.startsWith('image/')) {
-      mediaType = 'IMAGE';
-    } else if (file.type.startsWith('video/')) {
-      mediaType = 'VIDEO';
-    }
-
     const now = new Date().toISOString();
     const newId = crypto.randomUUID();
+    const safeOriginalName = file.name.slice(0, 180).replace(/[^\w.\-\s()]/g, '_');
 
     // Save to Supabase DB media table
     const { data: media, error: dbError } = await adminSupabase
@@ -67,13 +69,13 @@ export async function POST(request: Request) {
       .insert({
         id: newId,
         filename: uniquePath,
-        original_name: file.name,
-        mime_type: file.type,
-        size: file.size,
+        original_name: safeOriginalName,
+        mime_type: verifiedMime,
+        size: buffer.length,
         url: publicUrl,
         storage_path: uniquePath,
         bucket: 'media',
-        uploaded_by_id: '403601f3-8a10-482b-9c73-910d850adfa2',
+        uploaded_by_id: staffUser.id,
         type: mediaType,
         updated_at: now,
       })
@@ -86,8 +88,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true, data: media });
-  } catch (err: any) {
-    console.error('Media upload route error:', err);
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Internal server error');
   }
 }

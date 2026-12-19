@@ -4,16 +4,21 @@ import { revalidatePath } from 'next/cache';
 import { revalidateTag } from '@/lib/cache';
 import { CACHE_TAGS, CACHE_PATHS } from '@/lib/constants';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { createAdSchema, updateAdSchema } from './schemas';
 import type { CreateAdInput, UpdateAdInput } from './types';
 
 export async function createAd(input: CreateAdInput) {
+  await requireStaff();
   const validated = createAdSchema.parse(input);
   const supabase = createAdminClient();
 
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
   const { data: ad, error } = await supabase
     .from('advertisements')
     .insert({
+      id,
       title: validated.title,
       type: validated.type,
       content: validated.content || null,
@@ -23,6 +28,7 @@ export async function createAd(input: CreateAdInput) {
       start_date: validated.startDate,
       end_date: validated.endDate,
       is_active: validated.isActive,
+      updated_at: now,
     })
     .select('*')
     .single();
@@ -38,6 +44,7 @@ export async function createAd(input: CreateAdInput) {
 }
 
 export async function updateAd(id: string, input: UpdateAdInput) {
+  await requireStaff();
   const validated = updateAdSchema.parse({ ...input, id });
   const supabase = createAdminClient();
 
@@ -80,6 +87,7 @@ export async function updateAd(id: string, input: UpdateAdInput) {
 }
 
 export async function deleteAd(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -98,6 +106,7 @@ export async function deleteAd(id: string) {
 }
 
 export async function toggleAdActive(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { data: oldAd, error: fetchErr } = await supabase

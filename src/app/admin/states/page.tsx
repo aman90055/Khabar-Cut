@@ -1,11 +1,13 @@
 import * as React from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { StatesManager } from './StatesManager';
 
 export const dynamic = 'force-dynamic';
 
 export default async function StatesAdminPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
 
   const { data: rawStates } = await supabase
     .from('states')

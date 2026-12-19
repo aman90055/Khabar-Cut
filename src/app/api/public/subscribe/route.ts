@@ -4,13 +4,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createRazorpayOrder, getRazorpayPublicKey } from '@/lib/payments/razorpay';
+import { requireAuth, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
 const checkoutSchema = z.object({
   planId: z.string().uuid(),
-  userId: z.string().min(1),
+  userId: z.string().optional(),
   name: z.string().min(1),
   email: z.string().email(),
   phone: z.string().optional(),
@@ -19,8 +20,10 @@ const checkoutSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const authUser = await requireAuth();
     const body = await request.json();
     const data = checkoutSchema.parse(body);
+    const resolvedUserId = authUser.id;
     const supabase = createAdminClient();
 
     // Fetch plan
@@ -38,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     const price = Number(plan.price);
     const amountInPaise = Math.round(price * 100);
-    const receipt = `sub_${data.userId.slice(0, 8)}_${Date.now()}`;
+    const receipt = `sub_${resolvedUserId.slice(0, 8)}_${Date.now()}`;
 
     // Create Razorpay order
     const razorpayOrder = await createRazorpayOrder({
@@ -48,7 +51,7 @@ export async function POST(request: NextRequest) {
       notes: {
         planId: plan.id,
         planName: plan.name,
-        userId: data.userId,
+        userId: resolvedUserId,
         billingCycle: plan.billing_cycle || plan.billingCycle,
       },
     });
@@ -57,7 +60,7 @@ export async function POST(request: NextRequest) {
     const { data: payment, error: payErr } = await supabase
       .from('payments')
       .insert({
-        user_id: data.userId,
+        user_id: resolvedUserId,
         amount: price,
         currency: plan.currency || 'INR',
         status: 'PENDING',
@@ -93,7 +96,6 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Subscription checkout error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to initiate checkout' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to initiate checkout');
   }
 }

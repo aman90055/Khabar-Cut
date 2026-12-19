@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-
-const adminSupabase = createAdminClient();
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { id } = await params;
 
     const { data: blog, error: blogError } = await adminSupabase
@@ -32,7 +33,7 @@ export async function GET(
       blog,
       entries: entries || [],
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to fetch live blog');
   }
 }

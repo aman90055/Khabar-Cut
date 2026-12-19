@@ -2,7 +2,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
-import { requireAuth } from '@/middleware/rbac';
+import { requireSuperAdmin } from '@/middleware/rbac';
 import { z } from 'zod';
 
 const adminSupabase = createAdminClient();
@@ -22,12 +22,7 @@ const updateAuthorSchema = z.object({
 });
 
 export async function updateAuthor(input: z.infer<typeof updateAuthorSchema>) {
-  const user = await requireAuth();
-  
-  // Require CEO or Editor level to update author profiles (Role levels <= 3)
-  if (user.role.level > 3) {
-    throw new Error('Forbidden: You do not have permission to modify author profiles');
-  }
+  await requireSuperAdmin();
 
   const validated = updateAuthorSchema.parse(input);
 

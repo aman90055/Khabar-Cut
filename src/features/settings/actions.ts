@@ -1,39 +1,63 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import crypto from 'crypto';
 import { revalidateTag } from '@/lib/cache';
 import { CACHE_TAGS, CACHE_PATHS } from '@/lib/constants';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { updateSettingSchema, updateSettingsBatchSchema } from './schemas';
 import type { UpdateSettingInput } from './types';
 
+async function isStaffCaller(): Promise<boolean> {
+  try {
+    await requireStaff();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getSettingAction(key: string) {
+  const staff = await isStaffCaller();
   const supabase = createAdminClient();
 
-  const { data: setting } = await supabase
+  let query = supabase
     .from('settings')
     .select('*')
     .eq('key', key)
-    .is('deleted_at', null)
-    .maybeSingle();
+    .is('deleted_at', null);
+
+  if (!staff) {
+    query = query.eq('is_public', true);
+  }
+
+  const { data: setting } = await query.maybeSingle();
 
   return { success: true, data: setting };
 }
 
 export async function getSettingsByGroupAction(group: string) {
+  const staff = await isStaffCaller();
   const supabase = createAdminClient();
 
-  const { data: settings } = await supabase
+  let query = supabase
     .from('settings')
     .select('*')
     .eq('group', group)
-    .is('deleted_at', null)
-    .order('key', { ascending: true });
+    .is('deleted_at', null);
+
+  if (!staff) {
+    query = query.eq('is_public', true);
+  }
+
+  const { data: settings } = await query.order('key', { ascending: true });
 
   return { success: true, data: settings || [] };
 }
 
 export async function updateSettingAction(key: string, input: UpdateSettingInput) {
+  await requireStaff();
   const validated = updateSettingSchema.parse({ ...input, key });
   const supabase = createAdminClient();
 
@@ -64,11 +88,13 @@ export async function updateSettingAction(key: string, input: UpdateSettingInput
     const { data, error } = await supabase
       .from('settings')
       .insert({
+        id: crypto.randomUUID(),
         key,
         value: validated.value,
         group: validated.group || 'general',
         description: validated.description || null,
         is_public: validated.isPublic ?? false,
+        updated_at: new Date().toISOString(),
       })
       .select('*')
       .single();
@@ -84,6 +110,7 @@ export async function updateSettingAction(key: string, input: UpdateSettingInput
 }
 
 export async function updateSettingsBatchAction(items: Array<{ key: string; value: any }>) {
+  await requireStaff();
   const validated = updateSettingsBatchSchema.parse(items);
   const supabase = createAdminClient();
 
@@ -110,10 +137,12 @@ export async function updateSettingsBatchAction(items: Array<{ key: string; valu
       const { data } = await supabase
         .from('settings')
         .insert({
+          id: crypto.randomUUID(),
           key: item.key,
           value: item.value,
           group: 'general',
           is_public: false,
+          updated_at: new Date().toISOString(),
         })
         .select('*')
         .single();

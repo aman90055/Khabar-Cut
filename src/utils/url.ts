@@ -1,3 +1,5 @@
+import { siteConfig } from '@/config/site';
+
 export function getArticleUrl(categorySlug: string, articleSlug: string): string {
   return `/${categorySlug}/${articleSlug}`;
 }
@@ -7,7 +9,7 @@ export function getCategoryUrl(slug: string): string {
 }
 
 export function getAuthorUrl(slug: string): string {
-  return `/author/${slug}`;
+  return `/authors/${slug}`;
 }
 
 export function getTagUrl(slug: string): string {
@@ -15,15 +17,15 @@ export function getTagUrl(slug: string): string {
 }
 
 export function getStateUrl(slug: string): string {
-  return `/state/${slug}`;
+  return `/states/${slug}`;
 }
 
 export function getDistrictUrl(slug: string): string {
-  return `/district/${slug}`;
+  return `/districts/${slug}`;
 }
 
 export function getAbsoluteUrl(path: string): string {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const baseUrl = siteConfig.url.replace(/\/+$/, '');
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   return `${baseUrl}${cleanPath}`;
 }

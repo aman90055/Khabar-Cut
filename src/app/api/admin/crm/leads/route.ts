@@ -3,12 +3,12 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { escapePostgrestFilter } from '@/utils/sanitize';
 import { z } from 'zod';
 import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
-
-const adminSupabase = createAdminClient();
 
 const leadSchema = z.object({
   name: z.string().min(1),
@@ -31,6 +31,8 @@ const leadSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50', 10)));
@@ -55,7 +57,10 @@ export async function GET(request: NextRequest) {
       queryBuilder = queryBuilder.eq('source', source);
     }
     if (search) {
-      queryBuilder = queryBuilder.or(`name.ilike.%${search}%,email.ilike.%${search}%,company.ilike.%${search}%,phone.ilike.%${search}%`);
+      const safeSearch = escapePostgrestFilter(search);
+      if (safeSearch) {
+        queryBuilder = queryBuilder.or(`name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,company.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%`);
+      }
     }
 
     // Run queryBuilder and pipeline stats aggregation query concurrently in parallel
@@ -132,14 +137,15 @@ export async function GET(request: NextRequest) {
       totalPages: Math.ceil(total / limit),
       pipelineStats,
     });
-  } catch (error: any) {
-    console.error('Get leads error:', error);
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to fetch leads' }, { status: 500 });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Failed to fetch leads');
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const body = await request.json();
     const data = leadSchema.parse(body);
 
@@ -187,11 +193,10 @@ export async function POST(request: NextRequest) {
     };
 
     return NextResponse.json({ success: true, data: formattedLead }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Create lead error:', error);
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to create lead' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to create lead');
   }
 }

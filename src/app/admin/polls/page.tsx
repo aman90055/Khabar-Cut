@@ -1,6 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,8 @@ import { revalidatePath } from 'next/cache';
 export const dynamic = 'force-dynamic';
 
 export default async function PollsAdminPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
 
   // Fetch polls from settings where group = 'polls'
   const { data: pollsSettings } = await supabase
@@ -42,7 +44,8 @@ export default async function PollsAdminPage() {
 
   async function handleToggle(key: string, currentValue: any) {
     'use server';
-    const supabase = await createClient();
+    await requireStaff();
+    const supabase = createAdminClient();
     const parsed = typeof currentValue === 'string' ? JSON.parse(currentValue) : { ...currentValue };
     parsed.isActive = !parsed.isActive;
 
@@ -56,7 +59,8 @@ export default async function PollsAdminPage() {
 
   async function handleDelete(key: string) {
     'use server';
-    const supabase = await createClient();
+    await requireStaff();
+    const supabase = createAdminClient();
     await supabase.from('settings').delete().eq('key', key);
     revalidatePath('/admin/polls');
   }

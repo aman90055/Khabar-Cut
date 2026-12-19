@@ -1,490 +1,774 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/badge';
 import {
-  Clock, Eye, Play, Sparkles, TrendingUp, ChevronRight,
-  Tv, Cpu, ShieldAlert, Newspaper, Bookmark, Share2, Mail, Flame, CheckCircle, Award
+  Clock,
+  Eye,
+  Play,
+  ChevronRight,
+  Newspaper,
+  Compass,
+  MessageCircle,
+  User,
+  MapPin,
+  Bookmark,
 } from 'lucide-react';
 import { MarketWidget } from '@/components/widgets/market-widget';
-import { InteractivePoll } from '@/components/widgets/interactive-poll';
 import { StateSelector } from '@/components/widgets/state-selector';
 import { AIRecommendations } from '@/components/widgets/ai-recommendations';
-import { SidebarAd, HeaderBannerAd } from '@/components/ads/google-ad';
+import { LiveTrendingWidget } from '@/components/widgets/live-trending-widget';
+import { SidebarAd, HeaderBannerAd, MultiplexAd } from '@/components/ads/google-ad';
 import {
   getPublishedArticles,
+  getFeaturedArticles,
   getTrendingArticles,
-  getBreakingArticles,
 } from '@/lib/db/articles';
-import { getActiveBreakingNews } from '@/lib/db/breaking-news';
-import type { ArticleListItem } from '@/types/supabase';
+import { getPublishedReels } from '@/lib/db/reels';
+import { getPublicClient } from '@/lib/supabase/server';
+import { HomeReelsSection } from '@/components/reels/home-reels-section';
+import { TopTenDrawer } from '@/components/home/top-ten-drawer';
+import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
+import { LatestNewsFeed } from '@/components/home/latest-news-feed';
+import { NewsImage } from '@/components/ui/news-image';
+import { formatCompactCount } from '@/lib/reels-utils';
+import { formatIstDate } from '@/lib/date';
+import { getCategoryLabel } from '@/lib/category-labels';
+import { siteConfig } from '@/config/site';
 
-// Cache homepage on Vercel CDN with ISR revalidation every 60 seconds
+// ISR caching every 60s for fast TTFB and fresh CMS updates
 export const revalidate = 60;
 
-// ── Fallback data for when DB is empty ───────────────────────
-import { ARTICLES_DATA } from '@/data/news-articles';
-
-// Helper: format article URL from supabase or fallback
-function articleUrl(article: any): string {
-  const cat = article.category?.slug || 'national';
-  const slug = article.slug || '';
-  return `/${cat}/${slug}`;
+interface HomeArticle {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  short_description?: string | null;
+  published_at?: string | null;
+  views?: number;
+  viewCount?: number;
+  reading_time?: number | null;
+  is_featured?: boolean;
+  category?: { name?: string; slug?: string } | null;
+  author?: { display_name?: string | null } | null;
+  featured_image?: { public_url?: string | null; url?: string | null; alt_text?: string | null } | null;
+  featuredImage?: { url?: string | null; altText?: string | null } | null;
 }
 
-// Helper: get featured image url from supabase or fallback data
-function imgUrl(article: any): string {
-  return (
+const DEFAULT_IMG =
+  'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80';
+
+function articleUrl(article?: HomeArticle | null): string {
+  if (!article?.slug) return '/';
+  return `/${article.category?.slug || 'national'}/${article.slug}`;
+}
+
+function imgUrl(article: HomeArticle, width = 760): string {
+  const raw =
     article.featured_image?.public_url ||
+    article.featured_image?.url ||
     article.featuredImage?.url ||
-    'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80'
-  );
+    DEFAULT_IMG;
+  if (raw.includes('images.unsplash.com') && raw.includes('w=')) {
+    return raw.replace(/w=\d+/, `w=${width}`);
+  }
+  return raw;
 }
 
-function imgAlt(article: any): string {
+function imgAlt(article: HomeArticle): string {
   return article.featured_image?.alt_text || article.featuredImage?.altText || article.title;
 }
 
-function authorName(article: any): string {
-  return article.author?.display_name || article.author?.fullName || 'खबर कट';
+function viewCount(article: HomeArticle): number {
+  return Number(article.views ?? article.viewCount ?? 0);
 }
 
-function pubDate(article: any): string {
-  const d = article.published_at || article.publishedAt;
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('hi-IN', { month: 'short', day: 'numeric' });
+function catLabel(article: HomeArticle): string {
+  return getCategoryLabel(article.category?.slug, article.category?.name);
 }
 
-function viewCount(article: any): string | number {
-  return article.views ?? article.viewCount ?? 0;
+function pickUnique(
+  pool: HomeArticle[],
+  targetSlugs: string[],
+  excludeIds: Set<string>,
+  count: number
+): HomeArticle[] {
+  const slugSet = new Set(targetSlugs);
+  const freshMatches = pool.filter(
+    (a) => !excludeIds.has(a.id) && slugSet.has((a.category?.slug || '').toLowerCase())
+  );
+  const picked = freshMatches.slice(0, count);
+  if (picked.length < count) {
+    const moreMatches = pool.filter(
+      (a) =>
+        slugSet.has((a.category?.slug || '').toLowerCase()) &&
+        !picked.some((p) => p.id === a.id)
+    );
+    picked.push(...moreMatches.slice(0, count - picked.length));
+  }
+  picked.forEach((a) => excludeIds.add(a.id));
+  return picked;
+}
+
+function SectionHeading({
+  kicker,
+  title,
+  href,
+  accent = 'navy',
+}: {
+  kicker: string;
+  title: string;
+  href: string;
+  accent?: 'navy' | 'red' | 'gold';
+}) {
+  const borderClass =
+    accent === 'gold'
+      ? 'border-[#C8A45D]'
+      : accent === 'red'
+      ? 'border-[#D71920]'
+      : 'border-[#101A2C] dark:border-[#C8A45D]';
+  return (
+    <div className={`flex items-end justify-between gap-3 border-b-2 ${borderClass} pb-2.5 mb-5`}>
+      <div>
+        <span className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D71920] mb-0.5">
+          {kicker}
+        </span>
+        <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#101A2C] dark:text-white">
+          {title}
+        </h2>
+      </div>
+      <Link
+        href={href}
+        prefetch={false}
+        className="text-xs font-bold text-[#101A2C] dark:text-[#C8A45D] hover:text-[#D71920] transition-colors inline-flex items-center gap-0.5 shrink-0"
+      >
+        और पढ़ें <ChevronRight className="w-3.5 h-3.5" />
+      </Link>
+    </div>
+  );
 }
 
 export default async function HomePage() {
-  // ── Fetch from Supabase 25-table schema ─────────────────────
-  const [sbArticles, sbTrending, sbBreaking, breakingNewsTicker] = await Promise.all([
-    getPublishedArticles({ limit: 40 }),
-    getTrendingArticles(8),
-    getBreakingArticles(4),
-    getActiveBreakingNews(),
+  const [sbArticles, sbFeatured, sbTrending, sbReels, sbWebStoriesRes] = await Promise.all([
+    getPublishedArticles({ limit: 100 }),
+    getFeaturedArticles(8),
+    getTrendingArticles(12),
+    getPublishedReels({ limit: 10 }),
+    getPublicClient()
+      .from('web_stories')
+      .select('id, title, slug, cover_image')
+      .eq('status', 'PUBLISHED')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(8),
   ]);
 
-  // Use Supabase data if available, else fallback to static data
-  const articles: any[] = sbArticles.length > 0 ? sbArticles : ARTICLES_DATA;
-  const trendingArticles: any[] = sbTrending.length > 0 ? sbTrending : [];
-  const featured = articles[0];
-  const secondaryArticles = articles.slice(1, 13);
+  const filterValid = (list: unknown[]): HomeArticle[] =>
+    (list as HomeArticle[]).filter(
+      (a) => a && a.slug && !a.slug.includes(' ') && a.title?.trim().length > 3
+    );
 
-  // Trending list: use real DB data if available, else static mock
-  const MOCK_TRENDING_FALLBACK = [
-    { rank: '1', title: 'झारखंड में बड़ा आंदोलन, सड़कों पर उतरे छात्र', views: '' },
-    { rank: '2', title: 'स्वतंत्रता दिवस पर PM का बड़ा ऐलान', views: '' },
-    { rank: '3', title: 'Share Market में बड़ी गिरावट', views: '' },
-    { rank: '4', title: 'झारखंड में नई शिक्षा नीति लागू', views: '' },
-    { rank: '5', title: 'रांची में मेगा इंफ्रा प्रोजेक्ट की शुरुआत', views: '' },
-  ];
-  const trendingList = trendingArticles.length > 0
-    ? trendingArticles.map((a, i) => ({
-        rank: String(i + 1),
-        title: a.title,
-        views: a.views > 0 ? `${a.views.toLocaleString('hi-IN')} व्यूज़` : '',
-        href: articleUrl(a),
-      }))
-    : MOCK_TRENDING_FALLBACK.map(t => ({ ...t, href: '/search' }));
+  const articles = filterValid(sbArticles);
+  const featuredPool = filterValid(sbFeatured);
+  const trendingArticles = filterValid(sbTrending.length > 0 ? sbTrending : articles.slice(0, 10));
+
+  const webStories = ((sbWebStoriesRes?.data || []) as Array<{
+    id: string;
+    title: string;
+    slug: string;
+    cover_image: string | null;
+  }>).filter((s) => s.slug && s.title);
+
+  // Deduplicated editorial allocation across broadsheet bands
+  const usedIds = new Set<string>();
+
+  // 1. Hero Editorial: 1 Lead Story + 4 Supporting Stories
+  const heroLead = articles[0];
+  if (heroLead) usedIds.add(heroLead.id);
+
+  const heroSupporting = articles.filter((a) => !usedIds.has(a.id)).slice(0, 4);
+  heroSupporting.forEach((a) => usedIds.add(a.id));
+
+  // 2. Editor's Picks (curated real `is_featured` stories from CMS)
+  const editorsPicks = featuredPool.filter((a) => !usedIds.has(a.id)).slice(0, 4);
+  editorsPicks.forEach((a) => usedIds.add(a.id));
+
+  // 3. Dedicated Broadsheet Hubs (real DB category data only — zero duplication)
+  const nationalHub = pickUnique(articles, ['national'], usedIds, 4);
+  const worldHub = pickUnique(articles, ['world'], usedIds, 4);
+  const politicsHub = pickUnique(articles, ['politics', 'legal'], usedIds, 4);
+  const stateHub = pickUnique(articles, ['jharkhand', 'schemes'], usedIds, 4);
+  const businessHub = pickUnique(articles, ['business', 'economy'], usedIds, 4);
+  const educationHub = pickUnique(articles, ['education'], usedIds, 4);
+  const techHub = pickUnique(articles, ['technology', 'science', 'defense'], usedIds, 4);
+  const sportsHub = pickUnique(articles, ['sports'], usedIds, 4);
+  const moreHub = pickUnique(
+    articles,
+    ['environment', 'health', 'automobile', 'infrastructure', 'transport', 'agriculture', 'religion', 'security', 'travel'],
+    usedIds,
+    4
+  );
+
+  // 4. Latest News Feed with category filters (full real pool for smooth filtering)
+  const feedCategories = [
+    { slug: 'national', label: 'भारत' },
+    { slug: 'politics', label: 'राजनीति' },
+    { slug: 'world', label: 'विश्व' },
+    { slug: 'business', label: 'बिज़नेस' },
+    { slug: 'economy', label: 'अर्थव्यवस्था' },
+    { slug: 'technology', label: 'टेक' },
+    { slug: 'sports', label: 'खेल' },
+    { slug: 'education', label: 'शिक्षा' },
+    { slug: 'jharkhand', label: 'झारखंड' },
+  ].filter((cat) => articles.some((a) => (a.category?.slug || '').toLowerCase() === cat.slug));
+
+  const heroIds = new Set<string>([
+    ...(heroLead ? [heroLead.id] : []),
+    ...heroSupporting.map((a) => a.id),
+  ]);
+
+  const latestFeedItems = articles
+    .filter((a) => !heroIds.has(a.id))
+    .slice(0, 32)
+    .map((a) => ({
+    id: a.id,
+    title: a.title,
+    slug: a.slug,
+    excerpt: a.short_description || a.excerpt || null,
+    published_at: a.published_at || null,
+    views: viewCount(a),
+    reading_time: a.reading_time ?? null,
+    category: a.category ? { name: a.category.name, slug: a.category.slug } : null,
+    author: a.author ? { display_name: a.author.display_name } : null,
+    featured_image: a.featured_image
+      ? {
+          public_url: a.featured_image.public_url || a.featured_image.url || null,
+          alt_text: a.featured_image.alt_text || null,
+        }
+      : null,
+  }));
+
+  const tripleHubs = [
+    { kicker: 'National', title: 'राष्ट्रीय समाचार', href: '/national', accent: 'navy' as const, items: nationalHub },
+    { kicker: 'International', title: 'अंतरराष्ट्रीय', href: '/world', accent: 'red' as const, items: worldHub },
+    { kicker: 'Politics & Policy', title: 'राजनीति व सरकार', href: '/politics', accent: 'gold' as const, items: politicsHub },
+    { kicker: 'Business & Economy', title: 'बिज़नेस व अर्थव्यवस्था', href: '/business', accent: 'navy' as const, items: businessHub },
+    { kicker: 'Education & Jobs', title: 'शिक्षा व रोज़गार', href: '/education', accent: 'red' as const, items: educationHub },
+    { kicker: 'Science & Tech', title: 'विज्ञान व टेक्नोलॉजी', href: '/technology', accent: 'gold' as const, items: techHub },
+  ].filter((h) => h.items.length > 0);
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-6 sm:py-10 space-y-12 bg-white dark:bg-[#070c18] min-h-screen text-gray-900 dark:text-gray-100 font-sans selection:bg-[#D90429]/30">
+    <div className="mx-auto max-w-[1440px] px-3.5 sm:px-6 xl:px-10 pt-5 sm:pt-7 pb-12 space-y-10 sm:space-y-12 text-[#171A21] dark:text-[#F1F4F9]">
+      {/* XL Floating Top 10 Drawer */}
+      <TopTenDrawer articles={trendingArticles.slice(0, 10)} />
 
-      {/* Instant WhatsApp & Telegram Alert Banner (News24 Style) */}
-      <div className="bg-gradient-to-r from-[#071330] via-emerald-950 to-[#071330] text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-emerald-500/20 shadow-lg">
-        <div className="flex items-center gap-3 text-center sm:text-left">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0 shadow-md">
-            <span className="text-xl">📲</span>
-          </div>
-          <div>
-            <h3 className="font-extrabold text-sm sm:text-base text-white">खबर कट के ऑफिशियल व्हाट्सएप चैनल से जुड़ें</h3>
-            <p className="text-xs text-gray-300">देश-दुनिया और झारखंड-बिहार की हर बड़ी खबर सीधे आपके व्हाट्सएप पर!</p>
-          </div>
-        </div>
-        <a
-          href="https://whatsapp.com/channel/0029Vb8G5ceFXUuZZD4ueG44"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="shrink-0 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs px-5 py-2.5 rounded-xl transition-all shadow-lg hover:scale-105 active:scale-95"
-        >
-          अभी जुड़ें (Join Channel)
-        </a>
-      </div>
+      {/* ── 1. HERO EDITORIAL SECTION (1 Large Lead Story + 4 Supporting Stories) ── */}
+      {heroLead && (
+        <section aria-label="Lead Stories" className="space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Lead Story (7 cols) */}
+            <article className="lg:col-span-7 group bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl overflow-hidden shadow-sm">
+              <Link href={articleUrl(heroLead)} prefetch={false} className="block">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ECEFF4] dark:bg-slate-900">
+                  <NewsImage
+                    src={imgUrl(heroLead, 1080)}
+                    alt={imgAlt(heroLead)}
+                    priority
+                    className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-500"
+                  />
+                </div>
+                <div className="p-5 sm:p-6 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-extrabold uppercase tracking-[0.12em]">
+                    <span className="px-2 py-0.5 bg-[#D71920] text-white rounded">
+                      {catLabel(heroLead)}
+                    </span>
+                    <span className="text-[#C8A45D]">मुख्य समाचार</span>
+                  </div>
 
-      {/* Breaking News Ticker (from DB) - Glassmorphism */}
-      {breakingNewsTicker.length > 0 && (
-        <div className="relative flex items-center gap-4 bg-white dark:bg-[#0d1526] border border-gray-200 dark:border-white/10 rounded-2xl px-5 py-3 shadow-sm overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-r from-[#D90429]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <span className="shrink-0 flex items-center gap-2 bg-[#D90429] text-white px-3 py-1.5 rounded-xl font-black text-[11px] uppercase tracking-widest shadow-[0_0_15px_rgba(217,4,41,0.4)]">
-            <Flame className="w-3.5 h-3.5 animate-pulse" /> BREAKING
-          </span>
-          <div className="overflow-hidden whitespace-nowrap relative z-10 w-full">
-            <span className="inline-flex gap-10 animate-marquee text-sm font-semibold text-gray-800 dark:text-gray-200">
-              {breakingNewsTicker.map((bn) => (
-                <Link key={bn.id} href={articleUrl(bn.article)} className="hover:text-[#D90429] transition-colors flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#D90429]/50 block" />
-                  {bn.headline}
+                  <h1 className="text-[22px] sm:text-[28px] xl:text-[32px] font-extrabold leading-[1.28] tracking-tight text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors text-balance">
+                    {heroLead.title}
+                  </h1>
+
+                  {(heroLead.short_description || heroLead.excerpt) && (
+                    <p className="text-sm sm:text-[15px] text-[#727B89] dark:text-slate-300 leading-relaxed line-clamp-3">
+                      {heroLead.short_description || heroLead.excerpt}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 border-t border-[#E2E6ED] dark:border-[#1F2D45] text-xs text-[#727B89] dark:text-slate-400 font-medium">
+                    {heroLead.author?.display_name && (
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#101A2C] dark:text-slate-200">
+                        <User className="w-3.5 h-3.5 text-[#D71920]" /> {heroLead.author.display_name}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" /> {formatIstDate(heroLead.published_at, true)}
+                    </span>
+                    {viewCount(heroLead) > 0 && (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Eye className="w-3.5 h-3.5" /> {formatCompactCount(viewCount(heroLead))} पाठक
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+            </article>
+
+            {/* 4 Supporting Stories (5 cols — clean 2x2 broadsheet stack on desktop) */}
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <div className="flex items-center justify-between border-b-2 border-[#101A2C] dark:border-[#C8A45D] pb-2">
+                <h2 className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#101A2C] dark:text-white">
+                  प्रमुख सुर्खियाँ
+                </h2>
+                <Link
+                  href="/trending"
+                  prefetch={false}
+                  className="text-[11px] font-bold text-[#D71920] hover:underline"
+                >
+                  सभी बड़ी खबरें →
                 </Link>
-              ))}
-            </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
+                {heroSupporting.map((story) => (
+                  <article
+                    key={story.id}
+                    className="group bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-3 hover:border-[#D71920]/40 transition-colors"
+                  >
+                    <Link href={articleUrl(story)} prefetch={false} className="flex gap-3.5 items-start">
+                      <div className="w-28 h-20 sm:w-24 sm:h-20 lg:w-32 lg:h-[86px] rounded-lg overflow-hidden shrink-0 bg-[#ECEFF4] dark:bg-slate-900">
+                        <NewsImage
+                          src={imgUrl(story, 420)}
+                          alt={imgAlt(story)}
+                          eager
+                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 flex flex-col justify-between gap-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
+                          {catLabel(story)}
+                        </span>
+                        <h3 className="text-[13.5px] font-bold leading-snug text-[#101A2C] dark:text-slate-100 group-hover:text-[#D71920] transition-colors line-clamp-2">
+                          {story.title}
+                        </h3>
+                        <div className="flex items-center gap-3 text-[10.5px] text-[#727B89] dark:text-slate-400 font-medium pt-0.5">
+                          <span>{formatIstDate(story.published_at, true)}</span>
+                          {story.author?.display_name && (
+                            <span className="truncate hidden sm:inline">{story.author.display_name}</span>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+
+          {/* Slim Editorial Utility Strip: Live Studio · E-Paper · WhatsApp */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Link
+              href="/live"
+              prefetch={false}
+              className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#101A2C] text-white border border-[#1F2D45] hover:border-[#D71920] transition-colors group"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="w-2 h-2 rounded-full bg-[#D71920] animate-pulse shrink-0" />
+                <div className="leading-tight">
+                  <span className="block text-xs font-extrabold">खबर कट LIVE TV</span>
+                  <span className="block text-[10.5px] text-slate-400">24×7 लाइव न्यूज़ प्रसारण</span>
+                </div>
+              </div>
+              <Play className="w-4 h-4 text-[#C8A45D] group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+
+            <Link
+              href="/epaper"
+              prefetch={false}
+              className="flex items-center justify-between px-4 py-3 rounded-xl bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#C8A45D] transition-colors group"
+            >
+              <div className="flex items-center gap-2.5">
+                <Newspaper className="w-4.5 h-4.5 text-[#D71920] shrink-0" />
+                <div className="leading-tight">
+                  <span className="block text-xs font-extrabold text-[#101A2C] dark:text-white">आज का ई-पेपर</span>
+                  <span className="block text-[10.5px] text-[#727B89] dark:text-slate-400">डिजिटल समाचार संस्करण</span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#727B89] group-hover:text-[#D71920]" />
+            </Link>
+
+            <a
+              href={siteConfig.social.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between px-4 py-3 rounded-xl bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] hover:border-emerald-600/50 transition-colors group"
+            >
+              <div className="flex items-center gap-2.5">
+                <MessageCircle className="w-4.5 h-4.5 text-emerald-600 shrink-0" />
+                <div className="leading-tight">
+                  <span className="block text-xs font-extrabold text-[#101A2C] dark:text-white">व्हाट्सएप चैनल</span>
+                  <span className="block text-[10.5px] text-[#727B89] dark:text-slate-400">सीधे मोबाइल पर न्यूज़ अलर्ट</span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#727B89] group-hover:text-emerald-600" />
+            </a>
+          </div>
+        </section>
       )}
 
-      {/* ── Floating Right Tab: TOP 10 NEWS (AajTak Style) ── */}
-      <div className="fixed right-0 top-1/2 -translate-y-1/2 z-[150] hidden xl:flex flex-col items-center bg-[#2D2D2D] hover:bg-[#D90429] text-white px-2.5 py-4 rounded-l-2xl shadow-2xl transition-colors cursor-pointer group border-l-2 border-white/20">
-        <span className="text-lg mb-1 group-hover:scale-125 transition-transform">🎧</span>
-        <span className="[writing-mode:vertical-lr] text-[11px] font-black tracking-widest uppercase">
-          TOP 10 NEWS
-        </span>
+      {/* ── 2. EDITOR'S PICKS (Real CMS `is_featured` Curated Stories) ── */}
+      {editorsPicks.length > 0 && (
+        <section aria-label="Editor's Picks">
+          <SectionHeading
+            kicker="Curated By Editors"
+            title="संपादक की पसंद"
+            href="/trending"
+            accent="gold"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {editorsPicks.map((item) => (
+              <article
+                key={item.id}
+                className="group flex flex-col bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl overflow-hidden hover:shadow-md transition-shadow"
+              >
+                <Link href={articleUrl(item)} prefetch={false} className="flex flex-col flex-1">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ECEFF4] dark:bg-slate-900">
+                    <NewsImage
+                      src={imgUrl(item, 560)}
+                      alt={imgAlt(item)}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#101A2C]/90 text-[#C8A45D] text-[10px] font-bold">
+                      <Bookmark className="w-2.5 h-2.5" /> विशेष चयन
+                    </span>
+                  </div>
+                  <div className="p-4 flex flex-col flex-1 justify-between gap-2.5">
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
+                        {catLabel(item)}
+                      </span>
+                      <h3 className="text-sm font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors line-clamp-2">
+                        {item.title}
+                      </h3>
+                    </div>
+                    <div className="flex items-center justify-between text-[10.5px] text-[#727B89] dark:text-slate-400 font-medium pt-2 border-t border-[#E2E6ED] dark:border-[#1F2D45]">
+                      <span>{item.author?.display_name || 'Khabar Cut Desk'}</span>
+                      <span>{formatIstDate(item.published_at, true)}</span>
+                    </div>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Responsive Ad Leaderboard (728x90 Desktop / 320x50 Mobile) ── */}
+      <div className="flex justify-center">
+        <HeaderBannerAd />
       </div>
 
-      {/* ── 1. AajTak Exact 3-Column Layout Grid ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 border-b border-gray-200 dark:border-white/10 pb-10">
-        
-        {/* Column 1: Main Feature Article (Left - 6 Cols) */}
-        <div className="lg:col-span-6 flex flex-col space-y-4">
-          {featured && (
-            <div className="space-y-3">
-              {/* Bold Large Headline Above Image */}
-              <Link href={articleUrl(featured)} className="group block">
-                <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white leading-tight group-hover:text-[#D90429] transition-colors">
-                  {featured.title}
-                </h1>
-              </Link>
+      {/* ── 3. LATEST NEWS + TRENDING & LIVE INTELLIGENCE SIDEBAR ── */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-8">
+          <LatestNewsFeed articles={latestFeedItems} categories={feedCategories} />
+        </div>
 
-              {/* Main Feature Image */}
-              <Link href={articleUrl(featured)} className="block relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-zinc-800 group shadow-md">
-                <img
-                  src={imgUrl(featured)}
-                  alt={imgAlt(featured)}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <span className="absolute top-3 left-3 bg-[#D90429] text-white font-black text-[11px] px-2.5 py-1 rounded shadow">
-                  {featured.category?.name || 'मुख्य समाचार'}
-                </span>
-              </Link>
+        <aside className="lg:col-span-4 lg:sticky lg:top-32 space-y-6">
+          <LiveTrendingWidget initialArticles={trendingArticles.slice(0, 10)} />
+          <AIRecommendations initialItems={trendingArticles.slice(0, 4)} />
+          <MarketWidget />
+          <StateSelector />
+        </aside>
+      </section>
 
-              {/* Subtitle / Excerpt Text */}
-              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 line-clamp-2 leading-relaxed">
-                {featured.short_description || featured.excerpt}
-              </p>
-            </div>
-          )}
+      {/* ── 4. BROADSHEET EDITORIAL HUBS (National, World, Politics, Business, Education, Tech) ── */}
+      {tripleHubs.length > 0 && (
+        <section aria-label="Category Coverage" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          {tripleHubs.map((hub) => {
+            const lead = hub.items[0];
+            const rest = hub.items.slice(1, 4);
+            return (
+              <div
+                key={hub.href}
+                className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 flex flex-col"
+              >
+                <SectionHeading kicker={hub.kicker} title={hub.title} href={hub.href} accent={hub.accent} />
 
-          {/* Bottom 3-Card Sub-News Row (AajTak Style) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-gray-200 dark:border-white/10">
-            {secondaryArticles.slice(0, 3).map((sub: any) => (
-              <Link key={sub.id} href={articleUrl(sub)} className="group flex flex-col gap-2">
-                <div className="aspect-video rounded-lg overflow-hidden bg-gray-100 dark:bg-zinc-800 relative">
-                  <img src={imgUrl(sub)} alt={imgAlt(sub)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                {lead && (
+                  <Link href={articleUrl(lead)} prefetch={false} className="group block mb-4">
+                    <div className="aspect-[16/10] rounded-lg overflow-hidden bg-[#ECEFF4] dark:bg-slate-900 mb-3">
+                      <NewsImage
+                        src={imgUrl(lead, 600)}
+                        alt={imgAlt(lead)}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                    </div>
+                    <h3 className="text-[15px] font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors line-clamp-2">
+                      {lead.title}
+                    </h3>
+                    <p className="text-[11px] text-[#727B89] dark:text-slate-400 mt-1.5 font-medium">
+                      {formatIstDate(lead.published_at, true)}
+                    </p>
+                  </Link>
+                )}
+
+                <div className="divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] mt-auto">
+                  {rest.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={articleUrl(item)}
+                      prefetch={false}
+                      className="group flex items-start gap-3 py-3 first:pt-2 last:pb-0"
+                    >
+                      <div className="w-16 h-12 rounded overflow-hidden shrink-0 bg-[#ECEFF4] dark:bg-slate-900">
+                        <NewsImage
+                          src={imgUrl(item, 220)}
+                          alt={imgAlt(item)}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-[13px] font-semibold text-[#171A21] dark:text-slate-200 group-hover:text-[#D71920] line-clamp-2 leading-snug">
+                          {item.title}
+                        </h4>
+                        <span className="text-[10.5px] text-[#727B89] dark:text-slate-400 mt-1 block">
+                          {catLabel(item)} · {formatIstDate(item.published_at, true)}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
-                <h3 className="text-xs font-bold leading-snug text-gray-800 dark:text-gray-200 group-hover:text-[#D90429] transition-colors line-clamp-2">
-                  {sub.title}
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {/* ── 5. SPORTS SECTION (4-Card Editorial Row) ── */}
+      {sportsHub.length > 0 && (
+        <section aria-label="Sports">
+          <SectionHeading kicker="Sports Desk" title="खेल व क्रिकेट" href="/sports" accent="red" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {sportsHub.map((item) => (
+              <Link
+                key={item.id}
+                href={articleUrl(item)}
+                prefetch={false}
+                className="group bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+              >
+                <div className="aspect-[16/10] overflow-hidden bg-[#ECEFF4] dark:bg-slate-900">
+                  <NewsImage
+                    src={imgUrl(item, 520)}
+                    alt={imgAlt(item)}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                </div>
+                <div className="p-4 flex flex-col flex-1 justify-between gap-2">
+                  <h3 className="text-sm font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] line-clamp-2">
+                    {item.title}
+                  </h3>
+                  <span className="text-[10.5px] text-[#727B89] dark:text-slate-400 font-medium">
+                    {formatIstDate(item.published_at, true)}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── 6. STATE & DISTRICT DESK ── */}
+      {stateHub.length > 0 && (
+        <section aria-label="State and District News" className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-[#101A2C] dark:border-[#C8A45D] pb-3 mb-5">
+            <div>
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D71920] mb-0.5">
+                Regional Bureaus
+              </span>
+              <h2 className="text-lg sm:text-xl font-extrabold text-[#101A2C] dark:text-white">
+                राज्य व ज़िला समाचार
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { label: 'झारखंड', href: '/jharkhand' },
+                { label: 'उत्तर प्रदेश', href: '/states/uttar-pradesh' },
+                { label: 'बिहार', href: '/states/bihar' },
+                { label: 'मध्य प्रदेश', href: '/states/madhya-pradesh' },
+                { label: 'राजस्थान', href: '/states/rajasthan' },
+                { label: 'सभी राज्य →', href: '/states' },
+              ].map((st) => (
+                <Link
+                  key={st.href}
+                  href={st.href}
+                  prefetch={false}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#F7F8FA] dark:bg-white/5 text-[11px] font-bold text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] hover:text-[#D71920] transition-colors"
+                >
+                  {st.href !== '/states' && <MapPin className="w-3 h-3 text-[#D71920]" />}
+                  {st.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {stateHub.map((item) => (
+              <Link key={item.id} href={articleUrl(item)} prefetch={false} className="group block space-y-2.5">
+                <div className="aspect-[16/10] rounded-lg overflow-hidden bg-[#ECEFF4] dark:bg-slate-900">
+                  <NewsImage
+                    src={imgUrl(item, 480)}
+                    alt={imgAlt(item)}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                </div>
+                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
+                  {catLabel(item)}
+                </span>
+                <h3 className="text-[13.5px] font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] line-clamp-2">
+                  {item.title}
                 </h3>
               </Link>
             ))}
           </div>
-        </div>
+        </section>
+      )}
 
-        {/* Column 2: सुपरफास्ट NEWS / Superfast News (Center - 3 Cols) */}
-        <div className="lg:col-span-3 flex flex-col bg-white dark:bg-[#0d1526] rounded-2xl p-4 border border-gray-200 dark:border-white/10 shadow-sm">
-          {/* Superfast Header */}
-          <div className="border-b border-gray-200 dark:border-white/10 pb-3 mb-4">
-            <div className="flex items-center justify-between">
-              <span className="bg-[#D90429] text-white italic font-black text-sm px-3 py-1 rounded-r-full shadow-sm">
-                सुपरफास्ट NEWS
-              </span>
-              <span className="text-[10px] text-gray-500 dark:text-gray-400 font-semibold truncate max-w-[130px]">
-                सबसे कम समय में सबसे ज्यादा खबरें...
-              </span>
-            </div>
-          </div>
+      {/* ── 7. KHABAR CUT REELS (Real DB Video Reels) ── */}
+      <HomeReelsSection reels={sbReels} />
 
-          {/* Top Featured Superfast Box */}
-          {secondaryArticles[3] && (
-            <Link href={articleUrl(secondaryArticles[3])} className="group block bg-gray-50 dark:bg-white/5 rounded-xl p-2.5 border border-gray-200 dark:border-white/10 mb-4 shadow-sm">
-              <div className="flex gap-3 items-center">
-                <div className="w-20 h-16 rounded-lg overflow-hidden shrink-0 bg-gray-100 dark:bg-zinc-800">
-                  <img src={imgUrl(secondaryArticles[3])} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                </div>
-                <div className="flex-1 space-y-1">
-                  <h4 className="text-xs font-bold text-gray-900 dark:text-gray-100 line-clamp-2 leading-snug group-hover:text-[#D90429]">
-                    {secondaryArticles[3].title}
-                  </h4>
-                  <span className="text-[10px] font-bold text-[#D90429] flex items-center gap-0.5">
-                    और भी ►
-                  </span>
-                </div>
-              </div>
-            </Link>
-          )}
-
-          {/* Stacked Superfast Thumbnail List */}
-          <div className="space-y-3.5 flex-1 overflow-hidden">
-            {articles.slice(4, 9).map((art: any) => (
-              <Link key={art.id} href={articleUrl(art)} className="group flex gap-3 items-start pb-3 border-b border-gray-200 dark:border-white/10 last:border-0 last:pb-0">
-                <div className="w-16 h-14 rounded-lg overflow-hidden shrink-0 bg-gray-100 dark:bg-zinc-800">
-                  <img src={imgUrl(art)} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                </div>
-                <h4 className="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-[#D90429] leading-snug line-clamp-2 pt-0.5">
-                  {art.title}
-                </h4>
+      {/* ── 8. WEB STORIES (Real DB Rows Only) ── */}
+      {webStories.length > 0 && (
+        <section aria-label="Web Stories" className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-6">
+          <SectionHeading kicker="Visual Journalism" title="वेब स्टोरीज़" href="/web-stories" accent="gold" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            {webStories.map((story) => (
+              <Link
+                key={story.id}
+                href={`/web-stories/${story.slug}`}
+                prefetch={false}
+                className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45]"
+              >
+                <NewsImage
+                  src={story.cover_image || DEFAULT_IMG}
+                  alt={story.title}
+                  className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101A2C]/90 via-[#101A2C]/20 to-transparent" />
+                <span className="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-[#C8A45D] text-[#101A2C] text-[9px] font-black uppercase tracking-wider">
+                  Story
+                </span>
+                <h3 className="absolute bottom-3 inset-x-3 text-xs font-bold text-white leading-snug line-clamp-2">
+                  {story.title}
+                </h3>
               </Link>
             ))}
           </div>
-        </div>
+        </section>
+      )}
 
-        {/* Column 3: Live Player & Ads (Right - 3 Cols) */}
-        <div className="lg:col-span-3 flex flex-col space-y-5">
-          {/* Top ADVERTISEMENT Banner */}
-          <div className="bg-gray-50 dark:bg-[#0d1526] border border-dashed border-gray-300 dark:border-white/15 rounded-2xl p-4 text-center">
-            <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-400 tracking-widest block mb-2">ADVERTISEMENT</span>
-            <div className="h-32 bg-gradient-to-br from-red-500/10 to-orange-500/10 dark:from-red-500/20 dark:to-orange-500/15 rounded-xl flex items-center justify-center border border-red-500/20 dark:border-red-500/30">
-              <span className="text-xs font-black text-[#D90429]">Khabar Cut Banner Ads</span>
-            </div>
-          </div>
-
-          {/* AajTak Style Live TV Player Card */}
-          <div className="bg-black rounded-2xl overflow-hidden shadow-xl border border-white/10">
-            {/* Live TV Tabs */}
-            <div className="flex border-b border-white/10 bg-zinc-900 text-xs font-bold text-white">
-              <button className="flex-1 py-2 bg-[#D90429] text-center">आजतक</button>
-              <button className="flex-1 py-2 text-gray-400 hover:text-white text-center">AT2</button>
-            </div>
-            {/* Live Video Player Screen */}
-            <div className="relative aspect-video bg-zinc-950 flex items-center justify-center group cursor-pointer">
-              <img
-                src="https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80"
-                alt="Live Stream"
-                className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-              <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border-2 border-white group-hover:scale-110 group-hover:bg-[#D90429] transition-all shadow-2xl">
-                <Play className="w-7 h-7 fill-white text-white translate-x-0.5" />
-              </div>
-              <span className="absolute bottom-2 left-3 text-[11px] font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#D90429] animate-ping" /> LIVE 24x7 Stream
-              </span>
-            </div>
-          </div>
-
-          {/* E-Paper Promo Banner Card */}
-          <Link href="/epaper" className="block bg-gradient-to-r from-red-600 to-orange-600 rounded-2xl p-4 text-white shadow-lg group hover:opacity-95 transition-opacity">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">डिजिटल एडिशन</span>
-                <h4 className="text-sm font-black mt-1">खबर कट ई-पेपर पढ़ें ➔</h4>
-              </div>
-              <span className="text-3xl">📰</span>
-            </div>
-          </Link>
-        </div>
-
-      </section>
-
-      {/* 2. Web Stories (Glass Circles) */}
-      <section className="bg-white dark:bg-[#0d1526] border border-gray-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
-        <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 mb-6 flex items-center gap-2 relative z-10">
-          <Sparkles className="w-4 h-4 text-[#F6B100]" />
-          वेब स्टोरीज़
-        </h2>
-        
-        <div className="flex gap-6 sm:gap-8 overflow-x-auto pb-4 scrollbar-hide select-none relative z-10 snap-x">
-          {[
-            { id: '1', title: 'चंद्रयान-4', coverImage: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=300&q=80' },
-            { id: '2', title: 'स्वतंत्रता दिवस', coverImage: 'https://images.unsplash.com/photo-1532375810709-75b1da00537c?auto=format&fit=crop&w=300&q=80' },
-            { id: '3', title: 'झारखंड उत्सव', coverImage: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=300&q=80' },
-            { id: '4', title: 'GPT-5 फीचर्स', coverImage: 'https://images.unsplash.com/photo-1677442136019-21780efad99a?auto=format&fit=crop&w=300&q=80' },
-            { id: '5', title: 'क्रिकेट कप', coverImage: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=300&q=80' },
-            { id: '6', title: 'मौसम अपडेट', coverImage: 'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=300&q=80' },
-          ].map((story) => (
-            <Link key={story.id} href={`/web-stories/${story.id}`} className="flex flex-col items-center gap-3 shrink-0 group snap-center">
-              <div className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-full p-[3px] bg-gradient-to-tr from-[#D90429] via-[#F6B100] to-purple-600 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                <div className="w-full h-full rounded-full border-[3px] border-white dark:border-[#0d1526] overflow-hidden bg-gray-100 dark:bg-gray-800 relative">
-                  <img src={story.coverImage} alt={story.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" />
-                  <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors" />
+      {/* ── 9. MORE SECTIONS (Environment, Health, Auto, Infrastructure, Legal) ── */}
+      {moreHub.length > 0 && (
+        <section aria-label="More Coverage">
+          <SectionHeading kicker="Across India" title="स्वास्थ्य, पर्यावरण, ऑटो व विशेष रिपोर्ट्स" href="/trending" accent="navy" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {moreHub.map((item) => (
+              <Link
+                key={item.id}
+                href={articleUrl(item)}
+                prefetch={false}
+                className="group bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+              >
+                <div className="aspect-[16/10] overflow-hidden bg-[#ECEFF4] dark:bg-slate-900">
+                  <NewsImage
+                    src={imgUrl(item, 480)}
+                    alt={imgAlt(item)}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
                 </div>
-              </div>
-              <span className="text-xs font-bold text-gray-700 dark:text-gray-300 max-w-[90px] text-center truncate group-hover:text-[#D90429] transition-colors">
-                {story.title}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 3. States & Recommendations */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-        <div className="lg:col-span-8 space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="w-1.5 h-6 bg-[#D90429] rounded-full" />
-            <h2 className="text-lg sm:text-xl font-black tracking-wide text-gray-900 dark:text-white">ताज़ा एवं राज्य समाचार</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {secondaryArticles.map((article: any) => (
-              <Link key={article.id} href={articleUrl(article)} className="group flex flex-col bg-white dark:bg-[#0d1526] border border-gray-200 dark:border-white/10 rounded-3xl overflow-hidden hover:shadow-md transition-all duration-300 hover:-translate-y-1">
-                <div className="relative aspect-[16/9] w-full overflow-hidden">
-                  <img src={imgUrl(article)} alt={imgAlt(article)} loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-80" />
-                  <span className="absolute top-4 left-4 bg-white/20 backdrop-blur-md text-white border border-white/20 px-2.5 py-1 rounded-lg font-bold text-[10px] uppercase shadow-sm">
-                    {article.category?.name}
-                  </span>
-                </div>
-                
-                <div className="p-5 sm:p-6 flex flex-col flex-1">
-                  <h3 className="text-base font-extrabold leading-snug text-gray-900 dark:text-gray-100 group-hover:text-[#D90429] transition-colors mb-3 line-clamp-2">
-                    {article.title}
-                  </h3>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 leading-relaxed mb-4 flex-1">
-                    {article.short_description || article.excerpt}
-                  </p>
-                  
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-white/10 text-[11px] text-gray-500 font-semibold">
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" /> {pubDate(article)}
+                <div className="p-4 flex flex-col flex-1 justify-between gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
+                      {catLabel(item)}
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <Eye className="w-3.5 h-3.5" /> {viewCount(article).toLocaleString('hi-IN')}
-                    </span>
+                    <h3 className="text-[13.5px] font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] line-clamp-2">
+                      {item.title}
+                    </h3>
                   </div>
+                  <span className="text-[10.5px] text-[#727B89] dark:text-slate-400">
+                    {formatIstDate(item.published_at, true)}
+                  </span>
                 </div>
               </Link>
             ))}
           </div>
-        </div>
+        </section>
+      )}
 
-        <div className="lg:col-span-4 space-y-6">
-          <AIRecommendations />
-          <MarketWidget />
-        </div>
-      </section>
+      {/* ── Native Sponsored Content Banner (Adsterra 4:1 / AdSense Multiplex) ── */}
+      <MultiplexAd />
 
-      {/* 4. Immersive Video Section */}
-      <section className="bg-[#050505] border border-white/10 rounded-[2.5rem] p-6 sm:p-10 shadow-2xl relative overflow-hidden group">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] bg-[#D90429]/20 rounded-full blur-[100px] pointer-events-none transition-opacity duration-700 opacity-50 group-hover:opacity-80" />
-        
-        <div className="flex justify-between items-end relative z-10 mb-8">
-          <div>
-            <h2 className="text-2xl font-black tracking-wide text-white flex items-center gap-3 mb-2">
-              <Play className="w-6 h-6 fill-[#D90429] text-[#D90429]" />
-              वीडियो बुलेटिन
-            </h2>
-            <p className="text-sm text-gray-400">लाइव डिबेट्स और एक्सक्लूसिव रिपोर्ट्स</p>
-          </div>
-          <Link href="/videos" className="hidden sm:flex px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-xl text-xs font-bold text-white transition-colors items-center gap-1 border border-white/10">
-            सभी देखें <ChevronRight className="w-3 h-3" />
+      {/* ── 10. All Active Sections Directory ── */}
+      <section className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-3">
+          <h2 className="text-sm font-extrabold uppercase tracking-[0.08em] text-[#101A2C] dark:text-white flex items-center gap-2">
+            <Compass className="w-4 h-4 text-[#D71920]" />
+            सभी समाचार सेक्शन
+          </h2>
+          <Link href="/search" prefetch={false} className="text-xs font-bold text-[#D71920] hover:underline">
+            आर्काइव खोजें →
           </Link>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+        <div className="flex flex-wrap gap-2">
           {[
-            { id: '1', title: 'झारखंड विकास: सरकार की प्रमुख योजनाएं 2026', views: '1.2M', image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80' },
-            { id: '2', title: 'स्वतंत्रता दिवस: 78वें स्वतंत्रता दिवस की खास रिपोर्ट', views: '850K', image: 'https://images.unsplash.com/photo-1532375810709-75b1da00537c?auto=format&fit=crop&w=600&q=80' },
-            { id: '3', title: 'बिहार-झारखंड आर्थिक सहयोग: नए उद्योग और रोजगार', views: '500K', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80' },
-          ].map((vid) => (
-            <Link key={vid.id} href="/videos" className="group flex flex-col gap-3">
-              <div className="relative aspect-video rounded-2xl overflow-hidden bg-zinc-900 border border-white/10 shadow-lg">
-                <img src={vid.image} alt={vid.title} className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 group-hover:opacity-100 transition-all duration-500" loading="lazy" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center border border-white/20 group-hover:bg-[#D90429] group-hover:scale-110 group-hover:border-transparent transition-all duration-300">
-                    <Play className="w-5 h-5 fill-white text-white translate-x-0.5" />
-                  </div>
-                </div>
-                <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold text-white">
-                  {vid.views} Views
-                </div>
-              </div>
-              <h3 className="text-sm font-bold leading-snug text-gray-200 group-hover:text-white transition-colors line-clamp-2">
-                {vid.title}
-              </h3>
+            { label: 'भारत', href: '/national' },
+            { label: 'विश्व', href: '/world' },
+            { label: 'राजनीति', href: '/politics' },
+            { label: 'झारखंड', href: '/jharkhand' },
+            { label: 'उत्तर प्रदेश', href: '/states/uttar-pradesh' },
+            { label: 'बिहार', href: '/states/bihar' },
+            { label: 'बिज़नेस', href: '/business' },
+            { label: 'अर्थव्यवस्था', href: '/economy' },
+            { label: 'शिक्षा', href: '/education' },
+            { label: 'टेक्नोलॉजी', href: '/technology' },
+            { label: 'विज्ञान', href: '/science' },
+            { label: 'डिफेंस', href: '/defense' },
+            { label: 'खेल', href: '/sports' },
+            { label: 'स्वास्थ्य', href: '/health' },
+            { label: 'पर्यावरण', href: '/environment' },
+            { label: 'ऑटोमोबाइल', href: '/automobile' },
+            { label: 'इंफ्रास्ट्रक्चर', href: '/infrastructure' },
+            { label: 'रेल व परिवहन', href: '/transport' },
+            { label: 'कृषि', href: '/agriculture' },
+            { label: 'सरकारी योजनाएं', href: '/schemes' },
+            { label: 'कानून व कोर्ट', href: '/legal' },
+            { label: 'धर्म व संस्कृति', href: '/religion' },
+            { label: 'यात्रा', href: '/travel' },
+            { label: 'रील्स', href: '/reels' },
+            { label: 'वेब स्टोरीज़', href: '/web-stories' },
+            { label: 'ई-पेपर', href: '/epaper' },
+            { label: 'लाइव ब्लॉग', href: '/live-blogs' },
+          ].map((topic) => (
+            <Link
+              key={topic.href}
+              href={topic.href}
+              prefetch={false}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F7F8FA] dark:bg-white/5 text-[#171A21] dark:text-slate-200 border border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920] hover:text-[#D71920] transition-colors"
+            >
+              {topic.label}
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 5. Categories Grid (Compact Glass Cards) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-        <div className="lg:col-span-8 space-y-10">
-          
-          {/* Category Blocks */}
-          {[
-            { title: 'टेक्नोलॉजी & विज्ञान', items: articles.slice(13, 17), color: 'bg-blue-500' },
-            { title: 'राजनीति & अर्थव्यवस्था', items: articles.slice(17, 21), color: 'bg-emerald-500' }
-          ].map((block, idx) => (
-            <div key={idx} className="space-y-5">
-              <div className="flex items-center gap-3 border-b border-gray-200 dark:border-white/10 pb-3">
-                <div className={`w-2 h-2 rounded-full ${block.color}`} />
-                <h2 className="text-lg font-black uppercase tracking-wide text-gray-900 dark:text-white">{block.title}</h2>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {block.items.map((article: any) => (
-                  <Link key={article.id} href={articleUrl(article)} className="flex gap-4 p-4 rounded-2xl bg-white dark:bg-[#0d1526] border border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 hover:shadow-lg transition-all duration-300 group">
-                    <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0 relative">
-                      <img src={imgUrl(article)} alt={imgAlt(article)} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" />
-                    </div>
-                    <div className="flex flex-col justify-center space-y-2">
-                      <h3 className="text-sm font-extrabold leading-snug text-gray-900 dark:text-gray-100 group-hover:text-[#D90429] transition-colors line-clamp-3">
-                        {article.title}
-                      </h3>
-                      <div className="flex items-center gap-2 text-[10px] text-gray-500 font-semibold uppercase tracking-wider">
-                        <span>{article.category?.name}</span>
-                        <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600" />
-                        <span>{pubDate(article)}</span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
+      {/* ── 11. NEWSLETTER & SPONSOR SLOT ── */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-8">
+          <HomeNewsletterBanner />
         </div>
-
-        <div className="lg:col-span-4 space-y-6">
-          <StateSelector />
+        <div className="lg:col-span-4 flex flex-col justify-center">
           <SidebarAd />
         </div>
       </section>
-
-      {/* 6. Premium Newsletter Banner */}
-      <section className="relative overflow-hidden rounded-[2.5rem] bg-zinc-950 border border-white/10 p-8 sm:p-12 shadow-2xl">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-[#D90429]/30 to-purple-600/30 rounded-full blur-[100px] pointer-events-none -translate-y-1/2 translate-x-1/3" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#F6B100]/10 rounded-full blur-[80px] pointer-events-none translate-y-1/2 -translate-x-1/3" />
-        
-        <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-10">
-          <div className="space-y-4 text-center lg:text-left max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-gray-200 text-xs font-bold border border-white/10 backdrop-blur-md">
-              <Mail className="w-3.5 h-3.5 text-[#F6B100]" /> एक्सक्लूसिव न्यूज़लेटर
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              महत्वपूर्ण खबरें सीधे अपने <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D90429] to-[#F6B100]">इनबॉक्स</span> में पाएं
-            </h2>
-            <p className="text-sm text-gray-400 font-medium">
-              ताज़ा और सत्यापित समाचार अपडेट पाने के लिए आज ही सदस्यता लें। कोई स्पैम नहीं।
-            </p>
-          </div>
-          
-          <div className="w-full lg:w-auto flex flex-col sm:flex-row gap-3 shrink-0">
-            <div className="relative">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="email"
-                placeholder="आपका ईमेल एड्रेस..."
-                className="w-full sm:w-[320px] pl-12 pr-5 py-4 text-sm rounded-2xl bg-white/5 text-white placeholder-gray-500 border border-white/10 focus:border-[#D90429] focus:bg-white/10 outline-none transition-all backdrop-blur-md shadow-inner"
-              />
-            </div>
-            <button className="px-8 py-4 bg-[#D90429] hover:bg-[#b00320] text-white font-black text-sm rounded-2xl transition-all shadow-[0_0_20px_rgba(217,4,41,0.4)] hover:shadow-[0_0_30px_rgba(217,4,41,0.6)] hover:-translate-y-0.5 active:translate-y-0">
-              सब्सक्राइब करें
-            </button>
-          </div>
-        </div>
-      </section>
-
     </div>
   );
 }

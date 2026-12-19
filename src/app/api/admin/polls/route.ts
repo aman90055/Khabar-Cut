@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import crypto from 'crypto';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    await requireStaff();
+    const supabase = createAdminClient();
 
     const body = await request.json(); // Expected: { question, options: string[], isActive, startDate, endDate }
 
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true, data: setting });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to create poll');
   }
 }

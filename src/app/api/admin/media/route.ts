@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-
-const adminSupabase = createAdminClient();
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { escapePostgrestFilter } from '@/utils/sanitize';
 
 export async function GET(request: Request) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q') || '';
     const type = searchParams.get('type') || '';
@@ -21,7 +23,10 @@ export async function GET(request: Request) {
     }
 
     if (query) {
-      queryBuilder = queryBuilder.or(`filename.ilike.%${query}%,original_name.ilike.%${query}%`);
+      const safeQuery = escapePostgrestFilter(query);
+      if (safeQuery) {
+        queryBuilder = queryBuilder.or(`filename.ilike.%${safeQuery}%,original_name.ilike.%${safeQuery}%`);
+      }
     }
 
     const { data: mediaItems, error } = await queryBuilder;
@@ -31,7 +36,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ data: mediaItems || [] });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to fetch media');
   }
 }

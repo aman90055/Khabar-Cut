@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { User, MessageSquare, Send, Clock } from 'lucide-react';
+import { formatIstDateTime } from '@/lib/date';
 
 interface Comment {
   id: string;
@@ -155,13 +156,7 @@ export function CommentsSection({ articleId }: { articleId: string }) {
                     </h5>
                     <div className="flex items-center gap-1.5 text-[10px] text-gray-500 font-medium">
                       <Clock className="w-3 h-3" />
-                      {new Date(comment.created_at).toLocaleDateString('hi-IN', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
+                      {formatIstDateTime(comment.created_at)}
                     </div>
                   </div>
                 </div>

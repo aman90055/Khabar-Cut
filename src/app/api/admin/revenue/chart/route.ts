@@ -3,11 +3,13 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
+    await requireStaff();
     const { searchParams } = new URL(request.url);
     const period = searchParams.get('period') || '30d';
 
@@ -82,7 +84,6 @@ export async function GET(request: NextRequest) {
       data: Array.from(byDate.values()),
     });
   } catch (error) {
-    console.error('Revenue chart error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch revenue chart' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch revenue chart');
   }
 }

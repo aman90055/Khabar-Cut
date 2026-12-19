@@ -38,13 +38,19 @@ export default function NewLiveBlogPage() {
   const onSubmit = async (data: FormInput) => {
     setIsSubmitting(true);
     try {
-      const res = await createLiveBlog(data);
-      if (res.success) {
+      const res = await createLiveBlog({
+        title: data.title.trim(),
+        description: data.description?.trim() || null,
+        status: data.status,
+      });
+      if (res.success && res.data?.id) {
         toast.success('Live blog created');
         router.push(`/admin/live-blogs/${res.data.id}`);
+      } else {
+        toast.error(res.error || 'Failed to create live blog');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to create live blog');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create live blog');
     } finally {
       setIsSubmitting(false);
     }
@@ -96,7 +102,7 @@ export default function NewLiveBlogPage() {
               <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider">Initial Status</label>
               <select
                 {...register('status')}
-                className="w-full text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-transparent px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-red-500 focus:border-red-500"
+                className="w-full text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-red-500 focus:border-red-500"
               >
                 <option value="ACTIVE">Active (Accepts updates, public live marker)</option>
                 <option value="PAUSED">Paused (Temporary hold)</option>

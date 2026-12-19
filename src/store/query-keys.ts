@@ -66,6 +66,14 @@ export const queryKeys = {
     details: () => [...queryKeys.videos.all, 'detail'] as const,
     detail: (slug: string) => [...queryKeys.videos.details(), slug] as const,
   },
+  reels: {
+    all: ['reels'] as const,
+    lists: () => [...queryKeys.reels.all, 'list'] as const,
+    list: (filters?: Record<string, unknown>) =>
+      [...queryKeys.reels.lists(), filters] as const,
+    details: () => [...queryKeys.reels.all, 'detail'] as const,
+    detail: (slug: string) => [...queryKeys.reels.details(), slug] as const,
+  },
   liveBlogs: {
     all: ['live-blogs'] as const,
     lists: () => [...queryKeys.liveBlogs.all, 'list'] as const,

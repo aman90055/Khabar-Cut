@@ -3,7 +3,7 @@ import { BarChart2, Users, Target, Mail, Send } from 'lucide-react';
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Advertise With Us | Khabar Cut News',
+  title: 'Advertise With Us',
   description: 'Advertise on Khabar Cut News. Explore display ads, sponsored content, native placements, and media kit.',
 };
 

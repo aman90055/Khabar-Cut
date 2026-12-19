@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { revalidateTag } from '@/lib/cache';
 import { CACHE_TAGS, CACHE_PATHS } from '@/lib/constants';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { 
   createNewsletterSchema, 
   updateNewsletterSchema, 
@@ -18,6 +19,7 @@ import type {
 } from './types';
 
 export async function createNewsletter(input: CreateNewsletterInput) {
+  await requireStaff();
   const validated = createNewsletterSchema.parse(input);
   const supabase = createAdminClient();
 
@@ -43,6 +45,7 @@ export async function createNewsletter(input: CreateNewsletterInput) {
 }
 
 export async function updateNewsletter(id: string, input: UpdateNewsletterInput) {
+  await requireStaff();
   const validated = updateNewsletterSchema.parse({ ...input, id });
   const supabase = createAdminClient();
 
@@ -70,6 +73,7 @@ export async function updateNewsletter(id: string, input: UpdateNewsletterInput)
 }
 
 export async function sendNewsletter(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { data: oldNewsletter, error: fetchErr } = await supabase
@@ -118,6 +122,7 @@ export async function sendNewsletter(id: string) {
 }
 
 export async function deleteNewsletter(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase

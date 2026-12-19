@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ const updateSchema = z.object({
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const supabase = createAdminClient();
 
@@ -67,13 +69,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       },
     });
   } catch (error) {
-    console.error('Get advertiser error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch advertiser' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch advertiser');
   }
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const body = await request.json();
     const data = updateSchema.parse(body);
@@ -114,13 +116,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Update advertiser error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to update advertiser' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to update advertiser');
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const supabase = createAdminClient();
 
@@ -135,7 +137,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true, message: 'Advertiser deleted' });
   } catch (error) {
-    console.error('Delete advertiser error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to delete advertiser' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to delete advertiser');
   }
 }

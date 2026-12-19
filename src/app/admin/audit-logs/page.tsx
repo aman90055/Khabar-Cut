@@ -1,8 +1,11 @@
 import * as React from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireSuperAdmin } from '@/middleware/rbac';
+import { ForbiddenError } from '@/lib/errors';
+import { redirect } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Activity, Clock, Terminal, User } from 'lucide-react';
+import { Terminal, User } from 'lucide-react';
 import { format } from 'date-fns';
 
 export const dynamic = 'force-dynamic';
@@ -17,11 +20,19 @@ export default async function AuditLogsAdminPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  try {
+    await requireSuperAdmin();
+  } catch (err) {
+    if (err instanceof ForbiddenError) {
+      redirect('/admin');
+    }
+    redirect('/login?redirectTo=/admin/audit-logs');
+  }
   const params = await searchParams;
   const action = params.action || '';
   const entityType = params.entityType || '';
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let queryBuilder = supabase
     .from('audit_logs')
@@ -43,18 +54,21 @@ export default async function AuditLogsAdminPage({
 
   const { data: rawLogs } = await queryBuilder;
 
-  const serializedLogs = (rawLogs || []).map((l: any) => ({
-    id: l.id,
-    action: l.action,
-    entityType: l.entity_type,
-    entityId: l.entity_id,
-    ipAddress: l.ip_address,
-    createdAt: l.created_at,
-    user: {
-      fullName: l.user?.full_name || 'System / Automated',
-      email: l.user?.email || '',
-    },
-  }));
+  const serializedLogs = (rawLogs || []).map((l: Record<string, unknown>) => {
+    const u = (Array.isArray(l.user) ? l.user[0] : l.user) as Record<string, unknown> | undefined;
+    return {
+      id: String(l.id),
+      action: String(l.action || ''),
+      entityType: String(l.entity_type || ''),
+      entityId: String(l.entity_id || ''),
+      ipAddress: (l.ip_address as string | null) || null,
+      createdAt: (l.created_at as string | null) || null,
+      user: {
+        fullName: String(u?.full_name || 'System / Automated'),
+        email: String(u?.email || ''),
+      },
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -118,7 +132,7 @@ export default async function AuditLogsAdminPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                  {serializedLogs.map((log: any) => (
+                  {serializedLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-900/50">
                       <td className="py-3 px-4 font-mono font-bold text-zinc-800 dark:text-zinc-200">
                         <Badge variant="outline" className="font-mono text-[9px] uppercase">

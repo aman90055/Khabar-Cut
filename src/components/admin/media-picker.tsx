@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { Search, Loader2, Image as ImageIcon, Video, FileText } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Search, Loader2, Image as ImageIcon, Video, FileText, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { Portal } from '@/components/ui/portal';
 
 interface MediaItem {
   id: string;
@@ -25,43 +25,51 @@ export function MediaPicker({ onSelect, onClose, accept = 'ALL' }: MediaPickerPr
   const [isLoading, setIsLoading] = React.useState(true);
   const [query, setQuery] = React.useState('');
 
-  const fetchMedia = async () => {
-    setIsLoading(true);
-    try {
-      const typeFilter = accept !== 'ALL' ? `&type=${accept}` : '';
-      const res = await fetch(`/api/admin/media?q=${encodeURIComponent(query)}${typeFilter}`);
-      if (res.ok) {
-        const json = await res.json();
-        setItems(json.data || []);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   React.useEffect(() => {
-    fetchMedia();
+    let active = true;
+    const typeFilter = accept !== 'ALL' ? `&type=${accept}` : '';
+    fetch(`/api/admin/media?q=${encodeURIComponent(query)}${typeFilter}`)
+      .then((res) => (res.ok ? res.json() : { data: [] }))
+      .then((json) => {
+        if (active) setItems(json.data || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [query, accept]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 w-full max-w-4xl h-[80vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Select Media</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">Select a file from your library or search for one.</p>
+    <Portal lockScroll onEscape={onClose}>
+      <div
+        className="fixed inset-0 z-[9950] flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Select Media"
+        onClick={onClose}
+      >
+        <div
+          className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 w-full max-w-4xl h-[86dvh] max-h-[760px] rounded-2xl flex flex-col overflow-hidden shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="px-5 sm:px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+            <div>
+              <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Select Media</h2>
+              <p className="text-xs text-zinc-500 mt-0.5">Select a file from your library or search for one.</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close media picker"
+              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-sm font-semibold text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
-          >
-            Close
-          </button>
-        </div>
 
         {/* Filter / Search */}
         <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/10">
@@ -122,6 +130,7 @@ export function MediaPicker({ onSelect, onClose, accept = 'ALL' }: MediaPickerPr
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </Portal>
   );
 }

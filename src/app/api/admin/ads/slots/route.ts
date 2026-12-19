@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,7 @@ const slotSchema = z.object({
 
 export async function GET() {
   try {
+    await requireStaff();
     const supabase = createAdminClient();
 
     const { data: slots, error } = await supabase
@@ -59,13 +61,13 @@ export async function GET() {
 
     return NextResponse.json({ success: true, data });
   } catch (error) {
-    console.error('Get slots error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch ad slots' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch ad slots');
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    await requireStaff();
     const body = await request.json();
     const data = slotSchema.parse(body);
     const supabase = createAdminClient();

@@ -6,130 +6,260 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
 import { signOut } from '@/features/auth/actions';
+import { formatHeaderIstClock } from '@/lib/date';
+import { siteConfig } from '@/config/site';
+import { useLanguage } from '@/components/providers/language-provider';
+import { PushBellButton } from '@/components/notifications/push-bell';
+import { Portal } from '@/components/ui/portal';
 import {
-  Search, Menu, X, Sun, Moon, Bell, Tv, ChevronDown,
+  Search, Menu, X, Sun, Moon, Monitor, Bell, Tv, ChevronDown,
   Sparkles, TrendingUp, Globe, Zap, Mic, User, LogOut,
-  Radio, Newspaper, Video, BookOpen, BarChart3,
-  Home, Smartphone, Hash,
+  Newspaper, Video, Film, BookOpen, BarChart3,
+  Home, Smartphone, Hash, MapPin, Pause, Play, Mail,
+  Twitter, Facebook, Youtube, Instagram, MessageCircle,
 } from 'lucide-react';
+import { toast } from 'sonner';
 
-const NAV_CATEGORIES = [
-  { label: 'होम', href: '/', icon: Home },
-  { label: 'भारत', href: '/national', icon: Newspaper },
-  { label: 'राज्य', href: '/states', icon: Globe },
-  { label: 'विश्व', href: '/world', icon: Globe },
-  { label: 'बिज़नेस', href: '/business', icon: BarChart3 },
-  { label: 'टेक', href: '/technology', icon: Smartphone },
-  { label: 'खेल', href: '/sports', icon: Hash },
-  { label: 'मनोरंजन', href: '/entertainment', icon: Video },
-  { label: 'वीडियो', href: '/videos', icon: Video },
-  { label: 'वेब स्टोरीज़', href: '/web-stories', icon: BookOpen },
+export interface BreakingHeadline {
+  id: string;
+  title: string;
+  href: string;
+}
+
+const SOCIAL_LINKS: Array<{ key: keyof typeof siteConfig.social; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'twitter', label: 'X / Twitter', Icon: Twitter },
+  { key: 'facebook', label: 'Facebook', Icon: Facebook },
+  { key: 'youtube', label: 'YouTube', Icon: Youtube },
+  { key: 'instagram', label: 'Instagram', Icon: Instagram },
+  { key: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle },
 ];
 
-const AAJTAK_SLIDER_CATEGORIES = [
-  { label: 'वेब स्टोरी', href: '/web-stories', icon: '⚡' },
-  { label: 'वीडियो', href: '/videos', icon: '▶️' },
-  { label: 'बिजनेस', href: '/business', icon: '💼' },
-  { label: 'AI', href: '/ai', icon: '🤖' },
-  { label: 'इन्फ़ॉर्मेशन', href: '/information', icon: 'ℹ️' },
-  { label: 'विश्व', href: '/world', icon: '🌍' },
-  { label: 'जुर्म', href: '/crime', icon: '⚖️' },
-  { label: 'टेक्नोलॉजी', href: '/technology', icon: '💻' },
-  { label: 'आगामी चुनाव', href: '/elections', icon: '🗳️' },
-  { label: 'पिछले चुनाव', href: '/archive', icon: '📜' },
-  { label: 'सैर-सपाटा', href: '/travel', icon: '✈️' },
-  { label: 'एजुकेशन', href: '/education', icon: '🎓' },
-  { label: 'डिफेंस न्यूज', href: '/defence', icon: '🛡️' },
-  { label: 'कला-संस्कृति', href: '/culture', icon: '🎨' },
-  { label: 'Explained', href: '/explained', icon: '💡' },
-  { label: 'कार्यक्रम', href: '/programmes', icon: '🎙️' },
-  { label: 'साइंस न्यूज़', href: '/science', icon: '🔬' },
-  { label: 'फुल कवरेज', href: '/full-coverage', icon: '📌' },
-  { label: 'इन्टरैक्टिव', href: '/interactive', icon: '📊' },
-  { label: 'ऑटो', href: '/auto', icon: '🚗' },
+function socialHref(platform: string, handle: string): string {
+  if (handle.startsWith('http')) return handle;
+  if (platform === 'youtube') return `https://www.youtube.com/${handle}`;
+  return `https://${platform}.com/${handle.replace('@', '')}`;
+}
+
+const NAV_CATEGORIES = [
+  { label: 'होम', en: 'Home', href: '/', icon: Home },
+  { label: 'भारत', en: 'India', href: '/national', icon: Newspaper },
+  { label: 'विश्व', en: 'World', href: '/world', icon: Globe },
+  { label: 'राजनीति', en: 'Politics', href: '/politics', icon: MapPin },
+  { label: 'उत्तर प्रदेश', en: 'Uttar Pradesh', href: '/states/uttar-pradesh', icon: MapPin },
+  { label: 'बिहार', en: 'Bihar', href: '/states/bihar', icon: MapPin },
+  { label: 'झारखंड', en: 'Jharkhand', href: '/jharkhand', icon: MapPin },
+  { label: 'बिज़नेस', en: 'Business', href: '/business', icon: BarChart3 },
+  { label: 'शिक्षा', en: 'Education', href: '/education', icon: BookOpen },
+  { label: 'टेक', en: 'Tech', href: '/technology', icon: Smartphone },
+  { label: 'खेल', en: 'Sports', href: '/sports', icon: Hash },
+  { label: 'मनोरंजन', en: 'Entertainment', href: '/entertainment', icon: Video },
+];
+
+const MOBILE_SPECIAL_TOPICS = [
   { label: 'ट्रेंडिंग', href: '/trending', icon: '🔥' },
-  { label: 'फैक्ट चेक', href: '/fact-check', icon: '✅' },
-  { label: 'हेल्थ', href: '/health', icon: '🏥' },
-  { label: 'कृषि समाचार', href: '/agriculture', icon: '🌾' },
-  { label: 'लीगल न्यूज़', href: '/legal', icon: '👨‍⚖️' },
-  { label: 'फोटो', href: '/photos', icon: '🖼️' },
-  { label: 'आपका पेज', href: '/foryou', icon: '⭐' },
-  { label: 'पेट्रोल-डीजल', href: '/fuel-price', icon: '⛽' },
-  { label: 'मौसम', href: '/weather', icon: '☀️' },
-  { label: 'साहित्य', href: '/literature', icon: '📚' },
-  { label: 'एंकर्स', href: '/anchors', icon: '🎤' },
-  { label: 'अर्काइव', href: '/archive', icon: '📁' },
-  { label: 'गेम्स', href: '/games', icon: '🎮' },
-  { label: 'বাংলা', href: 'https://bangla.aajtak.in/', icon: '🌐' },
-  { label: 'रेट कार्ड', href: '/rate-card', icon: '💳' },
-  { label: 'निवेशक (Investor)', href: '/investor', icon: '📈' },
+  { label: 'लाइव ब्लॉग', href: '/live-blogs', icon: '📡' },
+  { label: 'ई-पेपर', href: '/epaper', icon: '📰' },
+  { label: 'राजनीति', href: '/politics', icon: '🏛️' },
+  { label: 'अर्थव्यवस्था', href: '/economy', icon: '💹' },
+  { label: 'डिफेंस', href: '/defense', icon: '🛡️' },
+  { label: 'एजुकेशन', href: '/education', icon: '🎓' },
+  { label: 'योजनाएं', href: '/schemes', icon: '📋' },
+  { label: 'झारखंड', href: '/jharkhand', icon: '🌿' },
 ];
 
 const MEGA_MENU_ITEMS = [
-  { section: 'समाचार', items: [
-    { label: 'राष्ट्रीय', href: '/national', icon: '🇮🇳' },
-    { label: 'अंतरराष्ट्रीय', href: '/world', icon: '🌍' },
-    { label: 'राजनीति', href: '/politics', icon: '🏛️' },
-    { label: 'क्राइम', href: '/crime', icon: '⚖️' },
-    { label: 'शिक्षा', href: '/education', icon: '📚' },
-    { label: 'स्वास्थ्य', href: '/health', icon: '🏥' },
+  { section: 'समाचार & राज्य', items: [
+    { label: 'राष्ट्रीय (National)', href: '/national', icon: '🇮🇳' },
+    { label: 'अंतरराष्ट्रीय (World)', href: '/world', icon: '🌍' },
+    { label: 'राजनीति & चुनाव', href: '/politics', icon: '🏛️' },
+    { label: 'ट्रेंडिंग खबरें', href: '/trending', icon: '🔥' },
+    { label: 'लाइव ब्लॉग', href: '/live-blogs', icon: '📡' },
+    { label: 'ई-पेपर (E-Paper)', href: '/epaper', icon: '📰' },
+    { label: 'झारखंड विशेष', href: '/jharkhand', icon: '🌿' },
+    { label: 'लीगल & क्राइम', href: '/legal', icon: '⚖️' },
   ]},
-  { section: 'व्यापार', items: [
+  { section: 'व्यापार & योजना', items: [
     { label: 'बिज़नेस', href: '/business', icon: '💼' },
-    { label: 'स्टार्टअप', href: '/startup', icon: '🚀' },
+    { label: 'अर्थव्यवस्था', href: '/economy', icon: '💹' },
     { label: 'शेयर बाज़ार', href: '/market', icon: '📈' },
-    { label: 'कृषि', href: '/agriculture', icon: '🌾' },
-    { label: 'रियल एस्टेट', href: '/realestate', icon: '🏢' },
-    { label: 'ऑटो', href: '/auto', icon: '🚗' },
+    { label: 'सरकारी योजनाएं', href: '/schemes', icon: '📋' },
+    { label: 'कृषि न्यूज़', href: '/agriculture', icon: '🌾' },
+    { label: 'इंफ्रास्ट्रक्चर', href: '/infrastructure', icon: '🏗️' },
+    { label: 'रेल व परिवहन', href: '/transport', icon: '🚆' },
+    { label: 'ऑटोमोबाइल', href: '/automobile', icon: '🚗' },
   ]},
-  { section: 'टेक & विज्ञान', items: [
-    { label: 'टेक्नोलॉजी', href: '/technology', icon: '💻' },
-    { label: 'AI न्यूज़', href: '/ai', icon: '🤖' },
-    { label: 'विज्ञान', href: '/science', icon: '🔬' },
-    { label: 'गैजेट्स', href: '/gadgets', icon: '📱' },
-    { label: 'गेमिंग', href: '/gaming', icon: '🎮' },
-    { label: 'साइबर', href: '/cyber', icon: '🔒' },
+  { section: 'टेक, लाइफ & मीडिया', items: [
+    { label: 'टेक्नोलॉजी & AI', href: '/technology', icon: '🤖' },
+    { label: 'साइंस न्यूज़', href: '/science', icon: '🔬' },
+    { label: 'डिफेंस न्यूज़', href: '/defense', icon: '🛡️' },
+    { label: 'एजुकेशन', href: '/education', icon: '🎓' },
+    { label: 'हेल्थ (Health)', href: '/health', icon: '🏥' },
+    { label: 'पर्यावरण & सैर-सपाटा', href: '/travel', icon: '✈️' },
+    { label: 'रील्स (Reels)', href: '/reels', icon: '🎬' },
+    { label: 'वेब स्टोरीज़', href: '/web-stories', icon: '⚡' },
   ]},
 ];
 
-const BREAKING_ITEMS = [
-  'प्रधानमंत्री ने नई शिक्षा नीति 2026 का किया ऐलान, 10 करोड़ छात्रों को मिलेगा फायदा',
-  'Sensex 83,000 के पार: बाजार ने बनाया नया ऑल-टाइम हाई रिकॉर्ड',
-  'भारत ने सफलतापूर्वक लॉन्च किया GSAT-24: अंतरिक्ष में बड़ी छलांग',
-  'ICC World Test Championship: Team India ने Final में बनाई जगह',
-  'OpenAI ने लॉन्च किया GPT-5: AI की दुनिया में आई बड़ी क्रांति',
-];
-
-export function Header() {
+export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHeadline[] }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const [istTime, setIstTime] = React.useState('Live Desk · IST');
+  const [liveBreaking, setLiveBreaking] = React.useState<BreakingHeadline[]>(initialBreaking);
+  const [tickerPaused, setTickerPaused] = React.useState(false);
+  const { lang, setLang } = useLanguage();
+  const [liveTrendingTags, setLiveTrendingTags] = React.useState<Array<{ title: string; slug: string; category?: { slug?: string } }>>([]);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const clockOffsetRef = React.useRef<number>(0);
 
   React.useEffect(() => {
-    setMounted(true);
+    let cancelled = false;
+    const updateClock = () => {
+      setIstTime(formatHeaderIstClock(Date.now() + clockOffsetRef.current));
+    };
+    const initTimer = setTimeout(updateClock, 0);
+    const t = setInterval(updateClock, 15_000);
+
+    // Sync authoritative IST server time to prevent local device clock drift
+    fetch('/api/public/live-market', { method: 'HEAD' })
+      .then((r) => {
+        const hdrDate = r.headers.get('date');
+        if (hdrDate && !cancelled) {
+          const serverMs = new Date(hdrDate).getTime();
+          if (Number.isFinite(serverMs)) {
+            clockOffsetRef.current = serverMs - Date.now();
+            updateClock();
+          }
+        }
+      })
+      .catch(() => {});
+
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const raw = sessionStorage.getItem('kc_breaking_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw) as { ts?: number; items?: BreakingHeadline[] };
+          if (parsed.ts && Date.now() - parsed.ts < 60_000 && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            setLiveBreaking(parsed.items);
+            return;
+          }
+        }
+      } catch {}
+
+      fetch('/api/breaking-news')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (cancelled) return;
+          const list: BreakingHeadline[] = ((json?.data || []) as Array<{
+            id?: string;
+            title?: string;
+            headline?: string;
+            article?: { slug?: string; category?: { slug?: string } | Array<{ slug?: string }> } | null;
+          }>)
+            .map((item, idx) => {
+              const title = (item?.title || item?.headline || '').trim();
+              if (!title) return null;
+              const slug = item?.article?.slug;
+              const cat = Array.isArray(item?.article?.category) ? item?.article?.category[0] : item?.article?.category;
+              const href = slug && !slug.includes(' ')
+                ? `/${cat?.slug || 'national'}/${slug}`
+                : `/search?q=${encodeURIComponent(title.slice(0, 48))}`;
+              return { id: item?.id || `brk-${idx}`, title, href };
+            })
+            .filter((x): x is BreakingHeadline => x !== null);
+          if (list.length > 0) {
+            setLiveBreaking(list);
+            try {
+              sessionStorage.setItem('kc_breaking_v2', JSON.stringify({ ts: Date.now(), items: list }));
+            } catch {}
+          }
+        })
+        .catch(() => {});
+    });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(initTimer);
+      clearInterval(t);
+    };
   }, []);
+
+  const handleLanguageSelect = (target: 'hi' | 'en') => {
+    setLang(target);
+  };
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [isListening, setIsListening] = React.useState(false);
+  const [notifOpen, setNotifOpen] = React.useState(false);
   const [megaMenu, setMegaMenu] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const megaRef = React.useRef<HTMLDivElement>(null);
+  const notifRef = React.useRef<HTMLDivElement>(null);
 
-  const [user, setUser] = React.useState<any>(null);
+  const [user, setUser] = React.useState<{
+    id?: string;
+    fullName: string;
+    email?: string;
+    avatarUrl?: string | null;
+    role?: { name?: string; slug?: string } | null;
+  } | null>(null);
   const [authDropdownOpen, setAuthDropdownOpen] = React.useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     const supabase = createClient();
 
-    const fetchSessionUser = async () => {
+    const fetchSessionUser = async (force = false) => {
       try {
+        const hasSbCookie =
+          typeof document !== 'undefined' && document.cookie.includes('sb-');
+        if (!force && !hasSbCookie) {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (!session) {
+            setUser(null);
+            try {
+              sessionStorage.removeItem('kc_user_cache');
+            } catch {}
+            return;
+          }
+        }
+
+        if (!force) {
+          try {
+            const raw = sessionStorage.getItem('kc_user_cache');
+            if (raw) {
+              const cached = JSON.parse(raw) as { ts?: number; user?: typeof user };
+              if (cached.ts && Date.now() - cached.ts < 30_000 && cached.user) {
+                setUser(cached.user);
+                return;
+              }
+            }
+          } catch {}
+        }
+
         const res = await fetch('/api/auth/session');
         if (res.ok) {
           const json = await res.json();
-          setUser(json.data);
+          setUser(json.data || null);
+          try {
+            if (json.data) {
+              sessionStorage.setItem(
+                'kc_user_cache',
+                JSON.stringify({ ts: Date.now(), user: json.data })
+              );
+            } else {
+              sessionStorage.removeItem('kc_user_cache');
+            }
+          } catch {}
         } else {
           setUser(null);
         }
@@ -138,12 +268,19 @@ export function Header() {
       }
     };
 
-    fetchSessionUser();
+    void fetchSessionUser(false);
 
     // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-        fetchSessionUser();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        void fetchSessionUser(true);
+      } else if (event === 'SIGNED_OUT') {
+        setUser(null);
+        try {
+          sessionStorage.removeItem('kc_user_cache');
+        } catch {}
       }
     });
 
@@ -157,9 +294,20 @@ export function Header() {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setAuthDropdownOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', clickOutside);
     return () => document.removeEventListener('mousedown', clickOutside);
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .catch(() => {});
+    }
   }, []);
 
   const handleSignOut = async () => {
@@ -178,6 +326,14 @@ export function Header() {
   React.useEffect(() => {
     if (searchOpen) {
       setTimeout(() => searchRef.current?.focus(), 100);
+      fetch('/api/public/trending?limit=6', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (Array.isArray(json?.trending) && json.trending.length > 0) {
+            setLiveTrendingTags(json.trending);
+          }
+        })
+        .catch(() => {});
     }
   }, [searchOpen]);
 
@@ -191,6 +347,8 @@ export function Header() {
         setSearchOpen(false);
         setMegaMenu(false);
         setMenuOpen(false);
+        setNotifOpen(false);
+        setAuthDropdownOpen(false);
       }
     };
     document.addEventListener('keydown', handleKey);
@@ -208,199 +366,224 @@ export function Header() {
 
   return (
     <>
-      {/* ── Exact AajTak Style Network Bar ── */}
-      <div className="bg-white dark:bg-[#070c18] border-b border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 text-[11px] font-medium py-1 px-4 hidden md:block no-print select-none">
-        <div className="mx-auto max-w-[1440px] flex items-center justify-between">
-          <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide py-0.5">
-            <span className="text-gray-500 font-normal shrink-0">Aug 14, 2026 | 13:24 IST</span>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/" className="font-bold text-[#D90429] hover:underline shrink-0">Khabar Cut</Link>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/epaper" className="hover:text-[#D90429] shrink-0">ई-पेपर</Link>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/hi" className="hover:text-[#D90429] shrink-0">हिंदी</Link>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <a href="https://indiatoday.in" target="_blank" rel="noopener noreferrer" className="hover:text-[#D90429] shrink-0">India Today</a>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/business" className="hover:text-[#D90429] shrink-0">Business Today</Link>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/lallantop" className="hover:text-[#D90429] shrink-0">Lallantop</Link>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/sports" className="hover:text-[#D90429] shrink-0">SportsTak</Link>
-            <span className="text-gray-300 dark:text-gray-700">|</span>
-            <Link href="/agriculture" className="hover:text-[#D90429] shrink-0">KisanTak</Link>
+      {/* ── Top Utility Bar (Primary Navy #101A2C) ── */}
+      <div className="bg-[#101A2C] text-slate-200 border-b border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
+        <div className="mx-auto max-w-[1440px] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide">
+            <span className="text-[#C8A45D] font-semibold tracking-wide shrink-0 tabular-nums">{istTime}</span>
+            <span className="text-white/20">|</span>
+            <Link href="/epaper" prefetch={false} className="inline-flex items-center gap-1 hover:text-[#C8A45D] transition-colors shrink-0">
+              <Newspaper className="w-3 h-3" /> {lang === 'en' ? 'E-Paper' : 'ई-पेपर'}
+            </Link>
+            <span className="text-white/20">|</span>
+            <Link href="/#newsletter" prefetch={false} className="inline-flex items-center gap-1 hover:text-[#C8A45D] transition-colors shrink-0">
+              <Mail className="w-3 h-3" /> {lang === 'en' ? 'Newsletter' : 'न्यूज़लेटर'}
+            </Link>
+            <span className="hidden lg:inline text-white/20">|</span>
+            <Link href="/reels" prefetch={false} className="hidden lg:inline hover:text-[#C8A45D] transition-colors shrink-0">{lang === 'en' ? 'Reels' : 'रील्स'}</Link>
+            <span className="hidden lg:inline text-white/20">|</span>
+            <Link href="/web-stories" prefetch={false} className="hidden lg:inline hover:text-[#C8A45D] transition-colors shrink-0">{lang === 'en' ? 'Web Stories' : 'वेब स्टोरीज़'}</Link>
+            <span className="hidden lg:inline text-white/20">|</span>
+            <Link href="/live-blogs" prefetch={false} className="hidden lg:inline-flex items-center gap-1.5 text-emerald-300 hover:underline shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {lang === 'en' ? 'Live Blog' : 'लाइव ब्लॉग'}
+            </Link>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {user ? (
-              <Link href="/profile" className="flex items-center gap-1.5 bg-[#D90429] text-white px-3 py-1 rounded text-xs font-bold shadow-sm hover:bg-[#b00320] transition-all">
-                <span>👤</span> {user.fullName ? user.fullName.split(' ')[0] : 'User'}
-              </Link>
-            ) : (
-              <Link href="/login" className="flex items-center gap-1.5 bg-[#D90429] text-white px-3.5 py-1 rounded text-xs font-bold shadow-sm hover:bg-[#b00320] transition-all">
-                Sign In 👤
-              </Link>
-            )}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-1.5">
+              {SOCIAL_LINKS.map(({ key, label, Icon }) => (
+                <a
+                  key={key}
+                  href={socialHref(key, siteConfig.social[key])}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="w-5 h-5 rounded flex items-center justify-center text-slate-300 hover:text-[#C8A45D] transition-colors"
+                >
+                  <Icon className="w-3 h-3" />
+                </a>
+              ))}
+            </div>
+            <span className="text-white/20">|</span>
+            <div data-no-translate className="inline-flex items-center rounded border border-white/15 overflow-hidden text-[10px] font-bold" role="group" aria-label="Language selector">
+              <button
+                type="button"
+                onClick={() => handleLanguageSelect('hi')}
+                aria-pressed={lang === 'hi'}
+                className={`px-2 py-0.5 transition-colors cursor-pointer ${
+                  lang === 'hi' ? 'bg-[#D71920] text-white' : 'text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                हिं
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLanguageSelect('en')}
+                aria-pressed={lang === 'en'}
+                className={`px-2 py-0.5 transition-colors cursor-pointer ${
+                  lang === 'en' ? 'bg-[#D71920] text-white' : 'text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Breaking News Ticker ── */}
-      <div className="bg-[#D90429] text-white h-9 flex items-center overflow-hidden z-50 relative no-print">
-        <div className="flex items-center gap-0 h-full shrink-0">
-          <div className="flex items-center gap-1.5 bg-[#071330] h-full px-4 text-[11px] font-black uppercase tracking-wider select-none">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            ब्रेकिंग
-          </div>
-          <div className="w-0 h-0 border-t-[18px] border-b-[18px] border-l-[10px] border-t-transparent border-b-transparent border-l-[#071330]" />
-        </div>
-        <div className="relative flex-1 overflow-hidden h-full flex items-center">
-          <div className="animate-marquee select-none">
-            {[...BREAKING_ITEMS, ...BREAKING_ITEMS].map((item, idx) => (
-              <span key={idx} className="text-[12.5px] font-semibold cursor-pointer hover:underline whitespace-nowrap mr-16">
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main Header ── */}
+      {/* ── Main Editorial Masthead & Navigation ── */}
       <header
-        className={`sticky top-0 z-[200] w-full transition-all duration-300 no-print ${
+        className={`sticky top-0 z-[200] w-full transition-shadow duration-200 no-print ${
           scrolled
-            ? 'bg-white/92 dark:bg-[#070C18]/92 backdrop-blur-xl shadow-md border-b border-gray-200/60 dark:border-white/5'
-            : 'bg-white dark:bg-[#070C18] border-b border-gray-100 dark:border-white/5'
+            ? 'bg-white/95 dark:bg-[#101A2C]/95 backdrop-blur-md shadow-md border-b border-[#E2E6ED] dark:border-[#1F2D45]'
+            : 'bg-white dark:bg-[#101A2C] border-b border-[#E2E6ED] dark:border-[#1F2D45]'
         }`}
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10">
-          <div className="flex h-16 items-center justify-between gap-4">
+        <div className="mx-auto max-w-[1440px] px-3.5 sm:px-6 xl:px-10">
+          <div className="flex h-16 items-center justify-between gap-3">
 
-            {/* ── Logo ── */}
-            <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Khabar Cut Home">
+            {/* ── Logo & Brand Tagline ── */}
+            <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Khabar Cut Home">
               <img
                 src="/logo.png"
                 alt="Khabar Cut News Logo"
-                className="h-12 w-auto object-contain dark:brightness-105"
+                className="h-11 sm:h-12 w-auto object-contain dark:brightness-105"
               />
+              <span className="hidden sm:flex flex-col leading-none border-l border-[#E2E6ED] dark:border-white/15 pl-2.5">
+                <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#101A2C] dark:text-white uppercase">
+                  {siteConfig.name}
+                </span>
+                <span className="text-[8.5px] font-bold tracking-[0.16em] text-[#727B89] dark:text-[#C8A45D] mt-1">
+                  {siteConfig.tagline}
+                </span>
+              </span>
             </Link>
 
-            {/* ── Desktop Navigation ── */}
-            <nav className="hidden lg:flex items-center gap-1">
-              {NAV_CATEGORIES.slice(0, 7).map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`relative px-3 py-2 text-[13px] font-semibold rounded-lg transition-all duration-200 ${
-                      active
-                        ? 'text-[#D90429] bg-red-50 dark:bg-red-950/30'
-                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    {item.label}
-                    {active && (
-                      <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-[#D90429] rounded-full" />
-                    )}
-                  </Link>
-                );
-              })}
-
-              {/* More Dropdown */}
-              <div className="relative" ref={megaRef}>
-                <button
-                  onClick={() => setMegaMenu(!megaMenu)}
-                  onBlur={(e) => { if (!megaRef.current?.contains(e.relatedTarget as Node)) setMegaMenu(false); }}
-                  className="flex items-center gap-1 px-3 py-2 text-[13px] font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5 rounded-lg transition-all"
-                >
-                  और देखें
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${megaMenu ? 'rotate-180' : ''}`} />
-                </button>
-
-                {megaMenu && (
-                  <div className="absolute top-full left-0 mt-2 w-[680px] bg-white dark:bg-[#0D1526] border border-gray-100 dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 z-[250] animate-slide-down">
-                    <div className="grid grid-cols-3 gap-6">
-                      {MEGA_MENU_ITEMS.map((section) => (
-                        <div key={section.section}>
-                          <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400 mb-3">
-                            {section.section}
-                          </h3>
-                          <div className="space-y-1">
-                            {section.items.map((item) => (
-                              <Link
-                                key={item.href}
-                                href={item.href}
-                                onClick={() => setMegaMenu(false)}
-                                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-[#D90429] transition-all group"
-                              >
-                                <span className="text-base">{item.icon}</span>
-                                {item.label}
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </nav>
-
             {/* ── Right Actions ── */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-              {/* AI Search */}
+              {/* Search Trigger */}
               <button
+                type="button"
                 onClick={() => setSearchOpen(true)}
-                className="flex items-center gap-2 h-9 px-3 sm:px-4 rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-white/5 text-gray-500 dark:text-gray-400 text-[12.5px] font-medium hover:border-gray-300 dark:hover:border-gray-600 hover:bg-white dark:hover:bg-white/8 transition-all"
+                className="flex items-center gap-2 h-9 px-3 sm:px-3.5 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#F7F8FA] dark:bg-white/5 text-[#727B89] dark:text-slate-300 text-[12.5px] font-medium whitespace-nowrap shrink-0 hover:border-[#101A2C]/30 dark:hover:border-white/25 transition-colors cursor-pointer"
                 aria-label="Search"
               >
                 <Search className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">खोजें…</span>
-                <kbd className="hidden md:flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-md font-mono text-gray-400">
+                <span className="hidden sm:inline whitespace-nowrap">
+                  {lang === 'en' ? 'Search news…' : 'खबर खोजें…'}
+                </span>
+                <kbd className="hidden md:inline-flex items-center text-[10px] px-1.5 py-0.5 bg-white dark:bg-[#0B1220] border border-[#E2E6ED] dark:border-white/15 rounded font-mono text-[#727B89]">
                   ⌘K
                 </kbd>
               </button>
 
+              {/* Browser Push Alerts Toggle */}
+              <PushBellButton />
+
               {/* Live TV */}
-              <a
+              <Link
                 href="/live"
-                className="hidden sm:flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#D90429] text-white text-[12px] font-black uppercase tracking-wide hover:bg-[#A80320] transition-colors shadow-md shadow-red-500/20"
+                prefetch={false}
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#D71920] text-white text-[11px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 hover:bg-[#AE1218] transition-colors"
                 aria-label="Live TV"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                 LIVE TV
-              </a>
+              </Link>
 
-              {/* Dark/Light Mode Toggle */}
+              {/* Auto / Light / Dark Mode Switcher */}
               {(() => {
-                const isDark = (mounted ? (resolvedTheme || theme) : 'light') === 'dark';
+                const activeMode = mounted ? theme || 'system' : 'system';
+                const nextMode = activeMode === 'system' ? 'light' : activeMode === 'light' ? 'dark' : 'system';
+                const modeLabel =
+                  activeMode === 'system'
+                    ? lang === 'en'
+                      ? 'Auto'
+                      : 'ऑटो'
+                    : activeMode === 'dark'
+                      ? lang === 'en'
+                        ? 'Dark'
+                        : 'डार्क'
+                      : lang === 'en'
+                        ? 'Light'
+                        : 'लाइट';
                 return (
                   <button
-                    onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 transition-all border border-gray-200 dark:border-white/10"
-                    aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-                    title={isDark ? "लाइट मोड पर स्विच करें (Light Mode)" : "डार्क मोड पर स्विच करें (Dark Mode)"}
+                    type="button"
+                    onClick={() => setTheme(nextMode)}
+                    className="h-9 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-[#171A21] dark:text-slate-200 bg-[#F7F8FA] dark:bg-white/5 hover:bg-[#ECEFF4] dark:hover:bg-white/10 transition-colors border border-[#E2E6ED] dark:border-[#1F2D45] cursor-pointer shrink-0"
+                    aria-label={`थीम: ${modeLabel} (बदलने के लिए क्लिक करें)`}
+                    title={`थीम मोड: ${modeLabel} (Auto / Light / Dark)`}
                   >
                     {mounted ? (
-                      isDark ? (
-                        <Sun className="w-4.5 h-4.5 text-amber-400" />
+                      activeMode === 'system' ? (
+                        <Monitor className="w-4 h-4 text-[#101A2C] dark:text-[#C8A45D]" />
+                      ) : activeMode === 'dark' ? (
+                        <Moon className="w-4 h-4 text-[#C8A45D]" />
                       ) : (
-                        <Moon className="w-4.5 h-4.5 text-gray-700" />
+                        <Sun className="w-4 h-4 text-amber-600" />
                       )
                     ) : (
-                      <div className="w-4.5 h-4.5" />
+                      <div className="w-4 h-4" />
                     )}
+                    <span className="hidden xl:inline text-[11px] font-bold">
+                      {mounted ? modeLabel : lang === 'en' ? 'Auto' : 'ऑटो'}
+                    </span>
                   </button>
                 );
               })()}
 
               {/* Notifications */}
-              <button className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/8 transition-all relative">
-                <Bell className="w-4.5 h-4.5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#D90429] rounded-full border-2 border-white dark:border-[#070C18]" />
-              </button>
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((o) => !o)}
+                  aria-label="ब्रेकिंग न्यूज़ अलर्ट्स"
+                  className="flex w-9 h-9 rounded-lg items-center justify-center text-[#727B89] dark:text-slate-300 hover:bg-[#ECEFF4] dark:hover:bg-white/10 transition-colors relative cursor-pointer"
+                >
+                  <Bell className="w-4.5 h-4.5" />
+                  {liveBreaking.length > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#D71920] rounded-full border border-white dark:border-[#101A2C]" />
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl shadow-xl p-3 z-[250] animate-slide-down">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E2E6ED] dark:border-[#1F2D45]">
+                      <span className="text-xs font-extrabold text-[#101A2C] dark:text-white flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#D71920] animate-pulse" />
+                        {lang === 'en' ? 'Latest Breaking Alerts' : 'ताज़ा ब्रेकिंग अलर्ट्स'}
+                      </span>
+                      <Link
+                        href="/trending"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] font-bold text-[#D71920] hover:underline"
+                      >
+                        {lang === 'en' ? 'View All →' : 'सभी देखें →'}
+                      </Link>
+                    </div>
+                    <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                      {liveBreaking.length === 0 ? (
+                        <p className="text-xs text-[#727B89] p-3 text-center">अभी कोई सक्रिय ब्रेकिंग अलर्ट नहीं है।</p>
+                      ) : (
+                        liveBreaking.slice(0, 5).map((item) => (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            prefetch={false}
+                            onClick={() => setNotifOpen(false)}
+                            className="block p-2.5 rounded-lg bg-[#F7F8FA] dark:bg-white/5 hover:bg-red-50 dark:hover:bg-white/10 text-xs font-semibold text-[#171A21] dark:text-slate-200 hover:text-[#D71920] transition-colors leading-snug"
+                          >
+                            {item.title}
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Profile Dropdown / Login Button */}
               <div className="relative" ref={dropdownRef}>
@@ -415,6 +598,7 @@ export function Header() {
                         <img
                           src={user.avatarUrl}
                           alt={user.fullName}
+                          referrerPolicy="no-referrer"
                           className="w-8 h-8 rounded-full border border-gray-200 dark:border-zinc-700 object-cover"
                         />
                       ) : (
@@ -478,15 +662,16 @@ export function Header() {
                     className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-black uppercase tracking-wide hover:opacity-90 transition-all shadow-sm"
                   >
                     <User className="w-3.5 h-3.5" />
-                    लॉगिन
+                    {lang === 'en' ? 'Login' : 'लॉगिन'}
                   </Link>
                 )}
               </div>
 
               {/* Mobile Hamburger */}
               <button
+                type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/8 transition-all"
+                className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-[#171A21] dark:text-slate-200 hover:bg-[#ECEFF4] dark:hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label="Toggle menu"
                 aria-expanded={menuOpen}
               >
@@ -496,37 +681,80 @@ export function Header() {
           </div>
         </div>
 
-        {/* ── AajTak Style Horizontal Category Slider Bar ── */}
-        <div className="bg-white dark:bg-[#050A14] border-t border-b border-gray-200/50 dark:border-white/10 py-2 px-4 no-print select-none shadow-sm">
-          <div className="mx-auto max-w-[1440px] flex items-center gap-2 relative">
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-0.5 px-1 scroll-smooth w-full select-none">
-              {AAJTAK_SLIDER_CATEGORIES.map((cat, idx) => {
-                const isActive = pathname === cat.href;
-                const isExternal = cat.href.startsWith('http');
-                const Element = isExternal ? 'a' : Link;
+        {/* ── Dedicated Editorial Navigation Bar (12 Core Sections + Mega Menu) ── */}
+        <nav
+          aria-label="Primary Editorial Navigation"
+          className="hidden lg:block border-t border-[#E2E6ED] dark:border-[#1F2D45] bg-[#FFFFFF] dark:bg-[#0D1627]"
+        >
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 flex items-center justify-between h-11 gap-2">
+            <div className="flex items-center gap-0.5 xl:gap-1 overflow-x-auto scrollbar-hide min-w-0">
+              {NAV_CATEGORIES.map((item) => {
+                const active = item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href);
                 return (
-                  <Element
-                    key={idx}
-                    href={cat.href}
-                    {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-extrabold transition-all duration-200 shadow-sm border ${
-                      isActive
-                        ? 'bg-[#D90429] text-white border-[#D90429] shadow-red-500/20'
-                        : 'bg-white dark:bg-white/5 text-gray-800 dark:text-gray-200 border-gray-200/80 dark:border-white/10 hover:border-[#D90429] hover:text-[#D90429] dark:hover:text-white'
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={false}
+                    className={`relative px-2.5 xl:px-3 py-2.5 text-[12.5px] font-bold whitespace-nowrap transition-colors ${
+                      active
+                        ? 'text-[#D71920]'
+                        : 'text-[#171A21] dark:text-slate-200 hover:text-[#D71920]'
                     }`}
                   >
-                    <span className="text-xs">{cat.icon}</span>
-                    <span>{cat.label}</span>
-                  </Element>
+                    {lang === 'en' ? item.en : item.label}
+                    {active && (
+                      <span className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-[#D71920]" />
+                    )}
+                  </Link>
                 );
               })}
             </div>
-          </div>
-        </div>
 
-        {/* ── Mobile Menu ── */}
+            {/* More Dropdown */}
+            <div className="relative shrink-0" ref={megaRef}>
+              <button
+                type="button"
+                onClick={() => setMegaMenu(!megaMenu)}
+                onBlur={(e) => { if (!megaRef.current?.contains(e.relatedTarget as Node)) setMegaMenu(false); }}
+                className="flex items-center gap-1 px-2.5 py-1.5 text-[12px] font-bold whitespace-nowrap text-[#727B89] dark:text-slate-300 hover:text-[#D71920] rounded-lg transition-colors cursor-pointer"
+              >
+                {lang === 'en' ? 'All Sections' : 'सभी सेक्शन'}
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${megaMenu ? 'rotate-180' : ''}`} />
+              </button>
+
+              {megaMenu && (
+                <div className="absolute top-full right-0 mt-1.5 w-[660px] bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl shadow-2xl p-6 z-[250] animate-slide-down">
+                  <div className="grid grid-cols-3 gap-6">
+                    {MEGA_MENU_ITEMS.map((section) => (
+                      <div key={section.section}>
+                        <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-[#727B89] dark:text-[#C8A45D] mb-3">
+                          {section.section}
+                        </h3>
+                        <div className="space-y-0.5">
+                          {section.items.map((item) => (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setMegaMenu(false)}
+                              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-[#171A21] dark:text-slate-200 hover:bg-[#F7F8FA] dark:hover:bg-white/5 hover:text-[#D71920] transition-colors"
+                            >
+                              <span className="text-sm">{item.icon}</span>
+                              {item.label}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </nav>
+
+        {/* ── Mobile Menu Drawer ── */}
         {menuOpen && (
-          <div className="lg:hidden border-t border-gray-100 dark:border-white/5 bg-white dark:bg-[#070C18] animate-slide-down">
+          <div className="lg:hidden border-t border-gray-100 dark:border-white/5 bg-white dark:bg-[#070C18] animate-slide-down max-h-[80dvh] overflow-y-auto">
             <div className="px-4 py-4 space-y-1">
               {NAV_CATEGORIES.map((item) => {
                 const active = pathname === item.href;
@@ -535,42 +763,118 @@ export function Header() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                       active
                         ? 'text-[#D90429] bg-red-50 dark:bg-red-950/20'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
                     }`}
                   >
                     <item.icon className="w-4 h-4 opacity-70" />
-                    {item.label}
+                    {lang === 'en' ? item.en : item.label}
                   </Link>
                 );
               })}
+
+              {/* Special Topics Chips cleanly moved inside Mobile Menu */}
+              <div className="pt-3 border-t border-gray-100 dark:border-white/5">
+                <p className="px-2 mb-2 text-[10px] font-black uppercase tracking-wider text-gray-400">
+                  विशेष श्रेणियाँ (Topics)
+                </p>
+                <div className="flex flex-wrap gap-1.5 px-1 pb-2">
+                  {MOBILE_SPECIAL_TOPICS.map((t) => (
+                    <Link
+                      key={t.href}
+                      href={t.href}
+                      prefetch={false}
+                      onClick={() => setMenuOpen(false)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-white/5 border border-gray-200/70 dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-200 hover:text-[#D90429]"
+                    >
+                      <span>{t.icon}</span>
+                      <span>{t.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
               <div className="pt-3 border-t border-gray-100 dark:border-white/5 space-y-2">
-                <a
+                {/* Mobile Language Toggle */}
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    {lang === 'en' ? 'Language' : 'भाषा (Language)'}
+                  </span>
+                  <div className="inline-flex rounded-lg border border-gray-200 dark:border-white/15 overflow-hidden text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => handleLanguageSelect('hi')}
+                      aria-pressed={lang === 'hi'}
+                      className={`px-3 py-1 cursor-pointer ${
+                        lang === 'hi'
+                          ? 'bg-[#D71920] text-white'
+                          : 'bg-white dark:bg-[#0D1526] text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      हिंदी
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLanguageSelect('en')}
+                      aria-pressed={lang === 'en'}
+                      className={`px-3 py-1 cursor-pointer ${
+                        lang === 'en'
+                          ? 'bg-[#101A2C] dark:bg-[#D71920] text-white'
+                          : 'bg-white dark:bg-[#0D1526] text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      EN
+                    </button>
+                  </div>
+                </div>
+                <Link
                   href="/live"
+                  onClick={() => setMenuOpen(false)}
                   className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#D90429] text-white font-bold text-sm shadow-md shadow-red-600/30"
                 >
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                   LIVE TV देखें
-                </a>
+                </Link>
                 {mounted && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const isDark = (resolvedTheme || theme) === 'dark';
-                      setTheme(isDark ? 'light' : 'dark');
-                    }}
-                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-gray-800 dark:text-gray-200 font-bold text-sm"
-                  >
-                    <span className="flex items-center gap-2">
-                      {(resolvedTheme || theme) === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-gray-600" />}
-                      <span>{(resolvedTheme || theme) === 'dark' ? 'डार्क थीम एक्टिव है' : 'लाइट थीम एक्टिव है'}</span>
-                    </span>
-                    <span className="text-xs text-[#D90429] font-black uppercase">
-                      {(resolvedTheme || theme) === 'dark' ? 'लाइट करें ☀️' : 'डार्क करें 🌙'}
-                    </span>
-                  </button>
+                  <div className="p-2 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 space-y-2">
+                    <div className="flex items-center justify-between px-2">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        थीम मोड (Theme)
+                      </span>
+                      <span className="text-[10px] font-bold text-[#0057FF] dark:text-sky-400">
+                        {(theme || 'system') === 'system'
+                          ? `ऑटो (${resolvedTheme === 'dark' ? 'डार्क' : 'लाइट'})`
+                          : theme === 'dark'
+                          ? 'डार्क मोड'
+                          : 'लाइट मोड'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { key: 'system', label: 'ऑटो', Icon: Monitor },
+                        { key: 'light', label: 'लाइट', Icon: Sun },
+                        { key: 'dark', label: 'डार्क', Icon: Moon },
+                      ].map(({ key, label, Icon }) => {
+                        const selected = (theme || 'system') === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setTheme(key)}
+                            className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                              selected
+                                ? 'bg-[#D90429] text-white shadow-sm'
+                                : 'bg-white dark:bg-[#0D1526] text-gray-700 dark:text-gray-300 border border-gray-200/70 dark:border-white/10'
+                            }`}
+                          >
+                            <Icon className="w-3.5 h-3.5" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -578,12 +882,57 @@ export function Header() {
         )}
       </header>
 
+      {/* ── Accessible Admin-Managed Breaking News Ticker ── */}
+      {liveBreaking.length > 0 && (
+        <div
+          role="region"
+          aria-label="Breaking News Ticker"
+          className="bg-[#D71920] text-white h-9 flex items-center overflow-hidden relative z-40 no-print"
+        >
+          <div className="flex items-center gap-0 h-full shrink-0">
+            <div className="flex items-center gap-1.5 bg-[#101A2C] h-full px-3.5 sm:px-4 text-[10.5px] font-black uppercase tracking-[0.12em] select-none">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse" />
+              {lang === 'en' ? 'Breaking News' : 'ब्रेकिंग न्यूज़'}
+            </div>
+            <div className="w-0 h-0 border-t-[18px] border-b-[18px] border-l-[9px] border-t-transparent border-b-transparent border-l-[#101A2C]" />
+          </div>
+
+          <div className="relative flex-1 overflow-hidden h-full flex items-center">
+            <div className={`animate-marquee select-none ${tickerPaused ? 'ticker-paused' : ''}`}>
+              {[...liveBreaking, ...liveBreaking].map((item, idx) => (
+                <Link
+                  key={`${item.id}-${idx}`}
+                  href={item.href}
+                  prefetch={false}
+                  className="text-[12.5px] font-semibold hover:underline whitespace-nowrap mr-14 inline-flex items-center gap-3"
+                >
+                  <span>{item.title}</span>
+                  <span className="text-white/50 text-[10px]" aria-hidden="true">•</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTickerPaused((p) => !p)}
+            aria-pressed={tickerPaused}
+            aria-label={tickerPaused ? 'ब्रेकिंग न्यूज़ टिकर चलाएं' : 'ब्रेकिंग न्यूज़ टिकर रोकें'}
+            title={tickerPaused ? 'Play ticker' : 'Pause ticker'}
+            className="h-full px-3 bg-[#AE1218] hover:bg-[#101A2C] text-white transition-colors flex items-center justify-center shrink-0 border-l border-white/15 cursor-pointer"
+          >
+            {tickerPaused ? <Play className="w-3.5 h-3.5 fill-white" /> : <Pause className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      )}
+
       {/* ── Search Overlay ── */}
       {searchOpen && (
-        <div
-          className="fixed inset-0 z-[300] bg-[#071330]/75 backdrop-blur-xl flex items-start justify-center pt-[15vh] px-4"
-          onClick={() => setSearchOpen(false)}
-        >
+        <Portal lockScroll onEscape={() => setSearchOpen(false)}>
+          <div
+            className="fixed inset-0 z-[9000] bg-[#071330]/75 backdrop-blur-xl flex items-start justify-center pt-[12vh] sm:pt-[15vh] px-4 overflow-y-auto"
+            onClick={() => setSearchOpen(false)}
+          >
           <div
             className="w-full max-w-2xl animate-slide-down"
             onClick={(e) => e.stopPropagation()}
@@ -603,7 +952,74 @@ export function Header() {
                     autoComplete="off"
                   />
                   <div className="flex items-center gap-2">
-                    <button type="button" className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-white/10 transition-all" title="Voice search">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const SpeechRec =
+                          (window as unknown as {
+                            SpeechRecognition?: new () => {
+                              lang: string;
+                              interimResults: boolean;
+                              onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                              onerror: (() => void) | null;
+                              onend: (() => void) | null;
+                              start: () => void;
+                            };
+                            webkitSpeechRecognition?: new () => {
+                              lang: string;
+                              interimResults: boolean;
+                              onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                              onerror: (() => void) | null;
+                              onend: (() => void) | null;
+                              start: () => void;
+                            };
+                          }).SpeechRecognition ||
+                          (window as unknown as {
+                            webkitSpeechRecognition?: new () => {
+                              lang: string;
+                              interimResults: boolean;
+                              onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                              onerror: (() => void) | null;
+                              onend: (() => void) | null;
+                              start: () => void;
+                            };
+                          }).webkitSpeechRecognition;
+
+                        if (!SpeechRec) {
+                          toast.info('इस ब्राउज़र में वॉइस सर्च उपलब्ध नहीं है — कृपया टाइप करें');
+                          return;
+                        }
+                        try {
+                          const rec = new SpeechRec();
+                          rec.lang = 'hi-IN';
+                          rec.interimResults = false;
+                          setIsListening(true);
+                          rec.onresult = (ev) => {
+                            const text = ev.results?.[0]?.[0]?.transcript || '';
+                            if (text) {
+                              setSearchQuery(text);
+                              router.push(`/search?q=${encodeURIComponent(text.trim())}`);
+                              setSearchOpen(false);
+                            }
+                            setIsListening(false);
+                          };
+                          rec.onerror = () => {
+                            setIsListening(false);
+                            toast.error('माइक से आवाज़ सुनने में समस्या आई');
+                          };
+                          rec.onend = () => setIsListening(false);
+                          rec.start();
+                        } catch {
+                          setIsListening(false);
+                        }
+                      }}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                        isListening
+                          ? 'bg-[#D90429] text-white animate-pulse'
+                          : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-white/10'
+                      }`}
+                      title="वॉइस सर्च (Voice search)"
+                    >
                       <Mic className="w-4 h-4" />
                     </button>
                     <button type="button" onClick={() => setSearchOpen(false)} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-all">
@@ -613,14 +1029,29 @@ export function Header() {
                 </div>
               </form>
 
-              {/* Trending Searches */}
-              <div className="border-t border-gray-100 dark:border-[#1E293B] px-5 py-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  ट्रेंडिंग खोज
+              {/* Live Trending Searches */}
+              <div className="border-t border-gray-100 dark:border-[#1E293B] px-5 py-4 space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#D90429]" />
+                  लाइव ट्रेंडिंग खबरें & खोज
                 </p>
+                {liveTrendingTags.length > 0 && (
+                  <div className="space-y-1.5">
+                    {liveTrendingTags.slice(0, 3).map((item) => (
+                      <Link
+                        key={item.slug}
+                        href={`/${item.category?.slug || 'national'}/${item.slug}`}
+                        prefetch={false}
+                        onClick={() => setSearchOpen(false)}
+                        className="block px-3 py-1.5 rounded-lg bg-red-50/60 dark:bg-white/5 text-xs font-bold text-gray-800 dark:text-gray-200 hover:text-[#D90429] truncate"
+                      >
+                        🔥 {item.title}
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
-                  {['भारत vs पाकिस्तान', 'Budget 2026', 'Chandrayaan 4', 'IPL 2026', 'AI News', 'Modi Speech', 'Stock Market'].map((tag) => (
+                  {['परिसीमन 2026', 'ISRO NGLV', 'RBI MPC', 'गोल्ड रेट', 'झारखंड', 'शेयर बाजार'].map((tag) => (
                     <button
                       key={tag}
                       onClick={() => { setSearchQuery(tag); searchRef.current?.focus(); }}
@@ -645,7 +1076,7 @@ export function Header() {
                 <div className="flex gap-3 mt-2">
                   {[
                     { label: 'ब्रेकिंग न्यूज़', href: '/national', icon: Zap },
-                    { label: 'वीडियो', href: '/videos', icon: Tv },
+                    { label: 'रील्स (Reels)', href: '/reels', icon: Film },
                     { label: 'वेब स्टोरीज़', href: '/web-stories', icon: Sparkles },
                   ].map((link) => (
                     <Link
@@ -662,7 +1093,8 @@ export function Header() {
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </>
   );

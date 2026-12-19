@@ -2,22 +2,57 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/badge';
+import { sanitizeHtml, safeJsonLd } from '@/utils/sanitize';
 import {
-  Clock, Eye, Calendar, User, CheckCircle2, Bookmark, Share2,
-  ChevronRight, ArrowLeft, MessageSquare, AlertCircle, ShieldCheck
+  Clock,
+  Calendar,
+  User,
+  ChevronRight,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
-import { serializeBigInt } from '@/lib/utils';
 import { getAbsoluteUrl, getArticleUrl } from '@/utils/url';
 import { siteConfig } from '@/config/site';
 import { ArticleActions } from '@/components/articles/article-actions';
-import { InArticleAd, SidebarAd } from '@/components/ads/google-ad';
+import { ArticleReaderShell } from '@/components/articles/article-reader-shell';
+import { LiveArticleViews } from '@/components/articles/live-article-views';
+import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
+import { InArticleAd, SidebarAd, MultiplexAd } from '@/components/ads/google-ad';
 import { getArticleBySlug, getPublishedArticles } from '@/lib/db/articles';
+import { getPublicClient } from '@/lib/supabase/server';
 import { CommentsSection } from '@/components/comments/comments-section';
 import { ArticleViewTracker } from '@/components/analytics/article-view-tracker';
+import { formatIstDateTime } from '@/lib/date';
+import { getCategoryLabel } from '@/lib/category-labels';
+import { ARTICLES_DATA } from '@/data/news-articles';
 
-// Cache individual articles on Vercel CDN with ISR revalidation every 300 seconds (5 mins)
+// ISR revalidation every 5 minutes for fast CDN delivery
 export const revalidate = 300;
+
+const getArticleSeoMetadata = React.cache(async (articleId?: string | null) => {
+  if (!articleId) return null;
+  try {
+    const supabase = getPublicClient();
+    const { data } = await supabase
+      .from('seo_metadata')
+      .select('meta_title, meta_description, focus_keyword')
+      .eq('entity_type', 'article')
+      .eq('entity_id', articleId)
+      .is('deleted_at', null)
+      .maybeSingle();
+    return data as {
+      meta_title?: string | null;
+      meta_description?: string | null;
+      focus_keyword?: string | null;
+    } | null;
+  } catch {
+    return null;
+  }
+});
+
+function stripBrandSuffix(rawTitle: string): string {
+  return rawTitle.replace(/\s*\|\s*Khabar Cut(?:\s+News)?\s*$/i, '').trim();
+}
 
 interface ArticlePageProps {
   params: Promise<{
@@ -26,18 +61,104 @@ interface ArticlePageProps {
   }>;
 }
 
-// Custom Editor.js block renderer conforming to the premium design system
-function renderEditorBlock(block: any) {
+interface EditorBlockData {
+  text?: string;
+  level?: number;
+  style?: string;
+  items?: string[];
+  caption?: string;
+  code?: string;
+  file?: { url?: string };
+  url?: string;
+}
+
+interface EditorBlock {
+  id: string;
+  type: string;
+  data?: EditorBlockData;
+}
+
+interface ArticleTagRef {
+  name?: string;
+  slug?: string;
+  tag?: { name?: string; slug?: string };
+}
+
+interface RawArticleData {
+  id?: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  short_description?: string | null;
+  content?: unknown;
+  published_at?: string | Date | null;
+  publishedAt?: string | Date | null;
+  updated_at?: string | Date | null;
+  views?: number | null;
+  viewCount?: number | null;
+  view_count?: number | null;
+  share_count?: number | null;
+  reading_time?: number | null;
+  readingTime?: number | null;
+  readTime?: number | string | null;
+  category?: { name?: string; slug?: string } | null;
+  author?: {
+    id?: string;
+    full_name?: string | null;
+    display_name?: string | null;
+    fullName?: string | null;
+    avatar_url?: string | null;
+  } | null;
+  featured_image?: {
+    url?: string | null;
+    public_url?: string | null;
+    alt_text?: string | null;
+    caption?: string | null;
+  } | null;
+  featuredImage?: { url?: string | null; altText?: string | null; photoCredit?: string | null } | null;
+  tags?: ArticleTagRef[];
+}
+
+export async function generateStaticParams() {
+  try {
+    const articles = await getPublishedArticles({ limit: 40 });
+    return articles
+      .filter((a) => Boolean(a.slug) && !a.slug.includes(' '))
+      .map((a) => ({
+        category: a.category?.slug || 'national',
+        slug: a.slug,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function stripTags(html: string): string {
+  return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function headingSlug(text: string, idx: number): string {
+  const cleaned = stripTags(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 48);
+  return cleaned ? `sec-${idx}-${cleaned}` : `sec-${idx}`;
+}
+
+function renderEditorBlock(block: EditorBlock, headingId?: string) {
   const data = block.data || {};
   switch (block.type) {
     case 'header': {
-      const text = data.text || '';
+      const safeText = sanitizeHtml(data.text || '');
       if (data.level === 1) {
         return (
-          <h1
+          <h2
             key={block.id}
-            className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white mt-8 mb-4 tracking-tight font-display"
-            dangerouslySetInnerHTML={{ __html: text }}
+            id={headingId}
+            className="text-2xl sm:text-[26px] font-extrabold text-[#101A2C] dark:text-white mt-9 mb-4 tracking-tight scroll-mt-28 border-l-4 border-[#D71920] pl-3.5"
+            dangerouslySetInnerHTML={{ __html: safeText }}
           />
         );
       }
@@ -45,16 +166,18 @@ function renderEditorBlock(block: any) {
         return (
           <h3
             key={block.id}
-            className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mt-6 mb-3 tracking-tight"
-            dangerouslySetInnerHTML={{ __html: text }}
+            id={headingId}
+            className="text-lg sm:text-xl font-bold text-[#101A2C] dark:text-white mt-7 mb-3 scroll-mt-28"
+            dangerouslySetInnerHTML={{ __html: safeText }}
           />
         );
       }
       return (
         <h2
           key={block.id}
-          className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white mt-7 mb-3.5 tracking-tight font-display border-l-4 border-[#0057FF] pl-3"
-          dangerouslySetInnerHTML={{ __html: text }}
+          id={headingId}
+          className="text-xl sm:text-2xl font-extrabold text-[#101A2C] dark:text-white mt-8 mb-3.5 tracking-tight scroll-mt-28 border-l-4 border-[#D71920] pl-3.5"
+          dangerouslySetInnerHTML={{ __html: safeText }}
         />
       );
     }
@@ -62,22 +185,23 @@ function renderEditorBlock(block: any) {
       return (
         <p
           key={block.id}
-          className="text-[15.5px] sm:text-[16.5px] text-gray-700 dark:text-gray-300 leading-relaxed mb-5 text-justify"
-          dangerouslySetInnerHTML={{ __html: data.text }}
+          className="text-[#171A21] dark:text-slate-200 leading-[1.85] mb-5 text-pretty"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.text || '') }}
         />
       );
     case 'list': {
       const Tag = data.style === 'ordered' ? 'ol' : 'ul';
-      const listClass = data.style === 'ordered'
-        ? 'list-decimal pl-6 space-y-2 mb-5 text-gray-700 dark:text-gray-300'
-        : 'list-disc pl-6 space-y-2 mb-5 text-gray-700 dark:text-gray-300';
+      const listClass =
+        data.style === 'ordered'
+          ? 'list-decimal pl-6 space-y-2.5 mb-5 text-[#171A21] dark:text-slate-200'
+          : 'list-disc pl-6 space-y-2.5 mb-5 text-[#171A21] dark:text-slate-200';
       return (
         <Tag key={block.id} className={listClass}>
           {data.items?.map((item: string, idx: number) => (
             <li
               key={idx}
-              dangerouslySetInnerHTML={{ __html: item }}
-              className="text-[14.5px] sm:text-[15.5px] leading-relaxed"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(item || '')) }}
+              className="leading-[1.8]"
             />
           ))}
         </Tag>
@@ -87,12 +211,15 @@ function renderEditorBlock(block: any) {
       return (
         <blockquote
           key={block.id}
-          className="border-l-4 border-[#D90429] bg-gray-50 dark:bg-white/2 px-5 py-4 my-6 italic text-gray-800 dark:text-gray-200 text-sm sm:text-base rounded-r-2xl"
+          className="border-l-4 border-[#C8A45D] bg-[#F7F8FA] dark:bg-white/[0.04] px-5 py-4 my-7 italic text-[#101A2C] dark:text-slate-100 rounded-r-xl"
         >
-          <p className="mb-2 leading-relaxed" dangerouslySetInnerHTML={{ __html: data.text }} />
+          <p
+            className="mb-2 leading-relaxed"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.text || '') }}
+          />
           {data.caption && (
-            <cite className="text-[11px] font-black uppercase tracking-wider text-gray-400 block mt-1">
-              — {data.caption}
+            <cite className="text-xs font-bold not-italic uppercase tracking-wider text-[#727B89] dark:text-[#C8A45D] block mt-1">
+              — {stripTags(data.caption)}
             </cite>
           )}
         </blockquote>
@@ -101,96 +228,92 @@ function renderEditorBlock(block: any) {
       return (
         <pre
           key={block.id}
-          className="bg-[#071330] text-gray-100 p-5 rounded-2xl overflow-x-auto text-[13px] font-mono mb-5 border border-white/5 shadow-inner"
+          className="bg-[#101A2C] text-slate-100 p-5 rounded-xl overflow-x-auto text-[13px] font-mono mb-6 border border-[#1F2D45]"
         >
           <code>{data.code}</code>
         </pre>
       );
     case 'image':
       return (
-        <figure key={block.id} className="my-8 space-y-2.5">
+        <figure key={block.id} className="my-7 space-y-2">
           <img
             src={data.file?.url || data.url}
             alt={data.caption || ''}
-            className="w-full rounded-2xl border border-gray-100 dark:border-white/5 shadow-sm"
+            className="w-full rounded-xl border border-[#E2E6ED] dark:border-[#1F2D45]"
           />
           {data.caption && (
-            <figcaption className="text-center text-xs text-gray-500 dark:text-gray-400 font-bold">
-              {data.caption}
+            <figcaption className="text-xs text-[#727B89] dark:text-slate-400 font-medium border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-2">
+              {stripTags(data.caption)}
             </figcaption>
           )}
         </figure>
       );
     case 'delimiter':
-      return <hr key={block.id} className="my-8 border-gray-200/60 dark:border-white/5" />;
+      return <hr key={block.id} className="my-8 border-[#E2E6ED] dark:border-[#1F2D45]" />;
     default:
       return null;
   }
 }
 
-// Fallback Article to show beautiful visual layout if DB lacks content
-const MOCK_ARTICLE = {
-  title: 'भारत ने रचा इतिहास, चंद्रयान-4 की सफल लैंडिंग के साथ अंतरिक्ष में लहराया परचम',
-  slug: 'chandrayaan-4-soft-landing-success',
-  excerpt: 'भारतीय अंतरिक्ष अनुसंधान संगठन (ISRO) ने एक बार फिर इतिहास रचते हुए चंद्रमा के दक्षिणी ध्रुव पर चंद्रयान-4 की सॉफ्ट लैंडिंग की है। प्रधानमंत्री नरेंद्र मोदी ने वैज्ञानिकों को बधाई दी है।',
-  publishedAt: new Date(),
-  viewCount: 2420,
-  readingTime: 5,
-  category: { name: 'देश', slug: 'national' },
-  author: { fullName: 'आदित्य राज' },
-  featuredImage: { url: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80', altText: 'Quantum Research' },
-  content: {
-    blocks: [
-      { id: '1', type: 'paragraph', data: { text: 'भारत ने एक बार फिर अंतरिक्ष विज्ञान के क्षेत्र में अपनी ताकत का लोहा मनवाया है। इसरो (ISRO) के वैज्ञानिकों की दिन-रात की मेहनत के बाद <b>चंद्रयान-4</b> ने चंद्रमा के दक्षिणी ध्रुव पर सफलतापूर्वक कदम रख दिया है। यह सफलता भारत को दुनिया के उन चुनिंदा देशों की श्रेणी में सबसे आगे खड़ा करती है जो चांद के इस दुर्गम इलाके तक पहुंचे हैं।' } },
-      { id: '2', type: 'header', data: { text: 'मिशन की मुख्य बातें', level: 2 } },
-      { id: '3', type: 'paragraph', data: { text: 'इसरो द्वारा दी गई जानकारी के अनुसार, चंद्रयान-4 मिशन के निम्नलिखित मुख्य उद्देश्य हैं:' } },
-      { id: '4', type: 'list', data: { style: 'unordered', items: ['चंद्रमा की सतह से मिट्टी और चट्टानों के नमूने एकत्र कर सुरक्षित रूप से पृथ्वी पर वापस लाना।', 'पानी की खोज को और अधिक सघनता से आगे बढ़ाना तथा वहाँ के वातावरण का विस्तृत अध्ययन करना।', 'आने वाले भविष्य में मानवयुक्त मिशनों के लिए आधारभूत डेटा तैयार करना।'] } },
-      { id: '5', type: 'quote', data: { text: 'यह भारत के वैज्ञानिकों की अटूट प्रतिबद्धता और दृढ़ संकल्प का परिणाम है। पूरा देश इस गौरवपूर्ण क्षण पर गर्व महसूस कर रहा है।', caption: 'डॉ. एस. सोमनाथ, इसरो प्रमुख' } }
-    ]
-  }
-};
-
-const MOCK_RELATED = [
-  { id: 'rel1', title: 'इसरो का अगला मिशन: सूर्य के रहस्य सुलझाने को तैयार आदित्य-L2', slug: 'isro-aditya-l2-mission', category: { name: 'विज्ञान', slug: 'science' } },
-  { id: 'rel2', title: 'नासा ने भी माना भारत का लोहा, चंद्रयान-4 की सफलता पर दी बधाई', slug: 'nasa-congratulates-isro', category: { name: 'अंतरराष्ट्रीय', slug: 'world' } },
-  { id: 'rel3', title: 'स्पेस टेक्नोलॉजी में भारतीय स्टार्टअप्स का दबदबा: करोड़ों का नया निवेश', slug: 'space-tech-startups-india', category: { name: 'टेक', slug: 'technology' } },
-];
-
-import { ARTICLES_DATA } from '@/data/news-articles';
-
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { category: rawCat, slug: rawSlug } = await params;
   let slug = rawSlug;
+  let category = rawCat;
   try {
     slug = decodeURIComponent(rawSlug);
   } catch {}
-  let category = rawCat;
   try {
     category = decodeURIComponent(rawCat);
   } catch {}
 
-  const article: any = (await getArticleBySlug(category, slug)) || (await getArticleBySlug(category, rawSlug));
+  const article = ((await getArticleBySlug(category, slug)) ||
+    (await getArticleBySlug(category, rawSlug))) as RawArticleData | null;
+
   if (!article) {
     return {
-      title: 'खबर कट (Khabar Cut) - ताज़ा समाचार',
+      title: 'लेख नहीं मिला',
     };
   }
 
-  const title = article.title;
-  const description = article.excerpt || article.short_description || `${title} - पढ़ें पूरी खबर खबर कट पर।`;
-  const img = article.featured_image?.url || article.featured_image?.public_url || '/logo.png';
+  const seoMeta = await getArticleSeoMetadata(article.id);
+  const seoTitle = stripBrandSuffix(seoMeta?.meta_title?.trim() || article.title);
+  const description =
+    seoMeta?.meta_description?.trim() ||
+    article.excerpt ||
+    article.short_description ||
+    `${article.title} — पूरी रिपोर्ट पढ़ें खबर कट पर।`;
+  const tagNames = (article.tags || [])
+    .map((t) => t.name || t.tag?.name || '')
+    .filter(Boolean);
+  const keywords = Array.from(
+    new Set([seoMeta?.focus_keyword?.trim() || '', ...tagNames].filter(Boolean))
+  );
+  const img =
+    article.featured_image?.url ||
+    article.featured_image?.public_url ||
+    `${siteConfig.url}/images/og-default.jpg`;
+  const canonicalPath = getArticleUrl(article.category?.slug || category, article.slug);
+  const canonical = getAbsoluteUrl(canonicalPath);
 
   return {
-    title: `${title} | Khabar Cut`,
+    title: seoTitle,
     description,
+    keywords: keywords.length > 0 ? keywords : undefined,
+    alternates: { canonical },
     openGraph: {
-      title,
+      type: 'article',
+      url: canonical,
+      title: seoTitle,
       description,
-      images: [{ url: img }],
+      siteName: siteConfig.name,
+      locale: 'hi_IN',
+      publishedTime: article.published_at ? new Date(article.published_at).toISOString() : undefined,
+      modifiedTime: article.updated_at ? new Date(article.updated_at).toISOString() : undefined,
+      images: [{ url: img, width: 1200, height: 630, alt: seoTitle }],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
+      title: seoTitle,
       description,
       images: [img],
     },
@@ -200,131 +323,213 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const { category: rawCategorySlug, slug: rawSlug } = await params;
   let categorySlug = rawCategorySlug;
+  let slug = rawSlug;
   try {
     categorySlug = decodeURIComponent(rawCategorySlug);
   } catch {}
-  let slug = rawSlug;
   try {
     slug = decodeURIComponent(rawSlug);
   } catch {}
 
-  // 1. Try Supabase schema first (using decoded and raw slug)
-  const sbArticle = (await getArticleBySlug(categorySlug, slug)) || (await getArticleBySlug(categorySlug, rawSlug));
+  const sbArticle =
+    (await getArticleBySlug(categorySlug, slug)) ||
+    (await getArticleBySlug(categorySlug, rawSlug));
 
-  // 2. Fallback: static ARTICLES_DATA only if exact slug matches!
-  const matchedFromArticlesData = ARTICLES_DATA.find((a: any) => a.slug === slug || a.slug === rawSlug);
-  const rawData = sbArticle ?? matchedFromArticlesData ?? (slug === MOCK_ARTICLE.slug || rawSlug === MOCK_ARTICLE.slug ? MOCK_ARTICLE : null);
+  const matchedStatic = (ARTICLES_DATA as unknown as RawArticleData[]).find(
+    (a) => a.slug === slug || a.slug === rawSlug
+  );
+
+  const rawData: RawArticleData | null =
+    (sbArticle as unknown as RawArticleData | null) ?? matchedStatic ?? null;
 
   if (!rawData) {
     notFound();
   }
 
-  // Normalize fields: Supabase schema uses snake_case, legacy uses camelCase
-  const data: any = {
+  const data = {
     ...rawData,
-    // Supabase fields → legacy-compatible names for JSX below
-    title: (rawData as any).title,
-    slug: (rawData as any).slug,
-    excerpt: (rawData as any).short_description ?? (rawData as any).excerpt,
-    publishedAt: (rawData as any).published_at ?? (rawData as any).publishedAt,
-    viewCount: (rawData as any).views ?? (rawData as any).viewCount ?? 0,
-    readingTime: (rawData as any).reading_time ?? (rawData as any).readingTime,
-    author: (rawData as any).author
+    title: rawData.title,
+    slug: rawData.slug,
+    excerpt: rawData.short_description ?? rawData.excerpt ?? '',
+    publishedAt: rawData.published_at ?? rawData.publishedAt ?? '',
+    updatedAt: rawData.updated_at ?? null,
+    viewCount: Number(rawData.views ?? rawData.viewCount ?? rawData.view_count ?? 0),
+    readingTime: Number(rawData.reading_time ?? rawData.readingTime ?? rawData.readTime ?? 3),
+    author: {
+      fullName:
+        rawData.author?.full_name ??
+        rawData.author?.display_name ??
+        rawData.author?.fullName ??
+        'Khabar Cut Newsroom',
+      avatarUrl: rawData.author?.avatar_url ?? null,
+    },
+    category: rawData.category ?? null,
+    featuredImage: rawData.featured_image
       ? {
-          fullName: (rawData as any).author.full_name ?? (rawData as any).author.display_name ?? (rawData as any).author.fullName ?? 'Aman Vishwakarma',
-          ...(rawData as any).author,
+          url: rawData.featured_image.url || rawData.featured_image.public_url || '',
+          altText: rawData.featured_image.alt_text ?? rawData.title,
+          photoCredit: rawData.featured_image.caption?.trim() || null,
         }
-      : { fullName: 'Aman Vishwakarma' },
-    category: (rawData as any).category ?? null,
-    featuredImage: (rawData as any).featured_image
-      ? {
-          url: (rawData as any).featured_image.url || (rawData as any).featured_image.public_url,
-          altText: (rawData as any).featured_image.alt_text ?? (rawData as any).title,
-        }
-      : (rawData as any).featuredImage ?? null,
+      : rawData.featuredImage ?? null,
   };
 
-  if (!data) {
-    notFound();
-  }
+  const catSlug = data.category?.slug || categorySlug;
+  const catLabel = getCategoryLabel(catSlug, data.category?.name);
+  const articlePath = getArticleUrl(catSlug, data.slug);
+  const canonicalUrl = getAbsoluteUrl(articlePath);
 
-  // Parse Slate/JSON blocks, Editor.js blocks, or string paragraphs
-  let blocks: any[] = [];
+  const relatedFromDb = await getPublishedArticles({
+    categorySlug: catSlug,
+    limit: 6,
+  }).catch(() => []);
+  const relatedArticles = relatedFromDb
+    .filter((a: { id?: string; slug?: string }) => a.id !== data.id && a.slug && !a.slug.includes(' '))
+    .slice(0, 4);
+
+  // Parse Editor.js / Slate / HTML content safely
+  let blocks: EditorBlock[] = [];
+  let sanitizedHtmlBody: string | null = null;
+
   if (data.content && typeof data.content === 'object') {
-    const contentObj = data.content as any;
+    const contentObj = data.content as { blocks?: EditorBlock[] };
     if (Array.isArray(contentObj.blocks)) {
       blocks = contentObj.blocks;
-    } else if (Array.isArray(contentObj)) {
-      blocks = contentObj.map((item: any, idx: number) => ({
+    } else if (Array.isArray(data.content)) {
+      blocks = (
+        data.content as Array<{ type?: string; text?: string; children?: Array<{ text?: string }> }>
+      ).map((item, idx) => ({
         id: `b-${idx}`,
-        type: item.type === 'heading-2' ? 'header' : (item.type || 'paragraph'),
+        type: item.type === 'heading-2' ? 'header' : item.type || 'paragraph',
         data: {
-          text: item.children ? item.children.map((c: any) => c.text).join('') : (item.text || ''),
+          text: item.children ? item.children.map((c) => c.text || '').join('') : item.text || '',
           level: 2,
         },
       }));
     }
   } else if (typeof data.content === 'string') {
-    try {
-      const parsed = JSON.parse(data.content);
-      if (Array.isArray(parsed)) {
-        blocks = parsed.map((item: any, idx: number) => ({
-          id: `b-${idx}`,
-          type: item.type === 'heading-2' ? 'header' : (item.type || 'paragraph'),
-          data: {
-            text: item.children ? item.children.map((c: any) => c.text).join('') : (item.text || ''),
-            level: 2,
-          },
-        }));
-      } else if (parsed && Array.isArray(parsed.blocks)) {
-        blocks = parsed.blocks;
+    const trimmedContent = data.content.trim();
+    if (trimmedContent.startsWith('{') || trimmedContent.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmedContent) as
+          | { blocks?: EditorBlock[] }
+          | Array<{ type?: string; text?: string; children?: Array<{ text?: string }> }>;
+        if (Array.isArray(parsed)) {
+          blocks = parsed.map((item, idx) => ({
+            id: `b-${idx}`,
+            type: item.type === 'heading-2' ? 'header' : item.type || 'paragraph',
+            data: {
+              text: item.children ? item.children.map((c) => c.text || '').join('') : item.text || '',
+              level: 2,
+            },
+          }));
+        } else if (parsed && Array.isArray(parsed.blocks)) {
+          blocks = parsed.blocks;
+        }
+      } catch {
+        // fallback below
       }
-    } catch {
-      blocks = data.content.split('\n\n').filter(Boolean).map((para: string, idx: number) => ({
-        id: `p-${idx}`,
-        type: 'paragraph',
-        data: { text: para.trim() }
-      }));
+    }
+
+    if (blocks.length === 0 && trimmedContent) {
+      if (/<[a-z][\s\S]*>/i.test(trimmedContent)) {
+        sanitizedHtmlBody = sanitizeHtml(trimmedContent);
+      } else {
+        blocks = trimmedContent
+          .split('\n\n')
+          .filter(Boolean)
+          .map((para: string, idx: number) => ({
+            id: `p-${idx}`,
+            type: 'paragraph',
+            data: { text: para.trim() },
+          }));
+      }
     }
   }
 
-  // Schema.org Structured Data — NewsArticle (Google News compliant)
-  const jsonLd = {
+  // Inject deterministic IDs into headings for deep links
+  const headingIdMap = new Map<string, string>();
+  if (blocks.length > 0) {
+    blocks.forEach((blk, idx) => {
+      if (blk.type === 'header' && blk.data?.text) {
+        const clean = stripTags(blk.data.text);
+        if (clean) {
+          const id = headingSlug(clean, idx);
+          headingIdMap.set(blk.id, id);
+        }
+      }
+    });
+  } else if (sanitizedHtmlBody) {
+    let idx = 0;
+    sanitizedHtmlBody = sanitizedHtmlBody.replace(
+      /<(h[23])([^>]*)>([\s\S]*?)<\/\1>/gi,
+      (_match, tag: string, attrs: string, inner: string) => {
+        const clean = stripTags(inner);
+        const id = headingSlug(clean, idx++);
+        return `<${tag}${attrs} id="${id}" class="scroll-mt-28">${inner}</${tag}>`;
+      }
+    );
+  }
+
+  const tagList = (rawData.tags || [])
+    .map((t) => ({
+      name: t.name || t.tag?.name || '',
+      slug: t.slug || t.tag?.slug || '',
+    }))
+    .filter((t) => Boolean(t.name));
+
+  // Show Updated timestamp only when materially newer (> 10 minutes after publish)
+  const pubMs = data.publishedAt ? new Date(data.publishedAt).getTime() : 0;
+  const updMs = data.updatedAt ? new Date(data.updatedAt).getTime() : 0;
+  const showUpdated = Number.isFinite(pubMs) && Number.isFinite(updMs) && updMs - pubMs > 600_000;
+
+  const seoMeta = await getArticleSeoMetadata(data.id);
+  const schemaKeywords = Array.from(
+    new Set([seoMeta?.focus_keyword?.trim() || '', ...tagList.map((t) => t.name)].filter(Boolean))
+  ).join(', ');
+
+  // NewsArticle JSON-LD
+  const newsArticleJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
-    'headline': data.title,
-    'description': data.excerpt ?? '',
-    'datePublished': data.publishedAt ? new Date(data.publishedAt).toISOString() : new Date().toISOString(),
-    'dateModified': (rawData as any).updated_at ? new Date((rawData as any).updated_at).toISOString() : undefined,
-    'inLanguage': 'hi-IN',
-    'author': {
+    headline: data.title,
+    description: seoMeta?.meta_description?.trim() || data.excerpt || '',
+    datePublished: data.publishedAt ? new Date(data.publishedAt).toISOString() : undefined,
+    dateModified: data.updatedAt ? new Date(data.updatedAt).toISOString() : undefined,
+    inLanguage: 'hi-IN',
+    author: {
       '@type': 'Person',
-      'name': data.author?.fullName ?? 'Khabar Cut Newsroom',
+      name: data.author.fullName,
     },
-    'publisher': {
+    publisher: {
       '@type': 'NewsMediaOrganization',
-      'name': siteConfig.name,
-      'logo': {
+      name: siteConfig.name,
+      logo: {
         '@type': 'ImageObject',
-        'url': getAbsoluteUrl('/logo.png'),
-        'width': 512,
-        'height': 512,
+        url: getAbsoluteUrl('/logo.png'),
+        width: 512,
+        height: 512,
       },
     },
-    'mainEntityOfPage': {
+    mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': getAbsoluteUrl(getArticleUrl(categorySlug, slug)),
+      '@id': canonicalUrl,
     },
-    'image': data.featuredImage?.url
-      ? [{
-          '@type': 'ImageObject',
-          'url': data.featuredImage.url,
-          'width': 1200,
-          'height': 630,
-        }]
+    image: data.featuredImage?.url
+      ? [{ '@type': 'ImageObject', url: data.featuredImage.url, width: 1200, height: 630 }]
       : [],
-    'articleSection': data.category?.name ?? 'समाचार',
-    'keywords': (rawData as any).tags?.map((t: any) => t.name).join(', ') ?? '',
+    articleSection: catLabel,
+    keywords: schemaKeywords,
+  };
+
+  // BreadcrumbList JSON-LD
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'होम', item: siteConfig.url },
+      { '@type': 'ListItem', position: 2, name: catLabel, item: getAbsoluteUrl(`/${catSlug}`) },
+      { '@type': 'ListItem', position: 3, name: data.title, item: canonicalUrl },
+    ],
   };
 
   return (
@@ -332,153 +537,220 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       <ArticleViewTracker articleId={data.id} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(newsArticleJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
 
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-6 sm:py-8">
-        {/* Back Link */}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 hover:text-[#D90429] mb-6 transition-colors no-print"
+      <div className="mx-auto max-w-[1440px] px-3.5 sm:px-6 xl:px-10 py-6 sm:py-8">
+        {/* Breadcrumb Navigation */}
+        <nav
+          aria-label="Breadcrumb"
+          className="no-print flex items-center gap-1.5 text-xs font-semibold text-[#727B89] dark:text-slate-400 mb-6 overflow-x-auto scrollbar-hide whitespace-nowrap"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          वापस मुख्य पृष्ठ पर
-        </Link>
+          <Link href="/" className="hover:text-[#D71920] transition-colors">
+            होम
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          <Link href={`/${catSlug}`} className="text-[#D71920] font-bold hover:underline">
+            {catLabel}
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate max-w-[260px] sm:max-w-md text-[#171A21] dark:text-slate-200">
+            {data.title}
+          </span>
+        </nav>
 
-        {/* 2-Column Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Main Article Content (col-span-8) */}
+          {/* Main Editorial Article Column (8 Cols) */}
           <article className="lg:col-span-8 space-y-6">
-            
-            {/* Header info */}
-            <div className="space-y-4">
-              <div className="flex gap-2">
-                <span className="kc-badge bg-[#D90429] text-white border-none font-bold text-[9px]">
-                  {data.category?.name || 'समाचार'}
-                </span>
-                <span className="kc-badge bg-blue-500/10 text-[#0057FF] border border-blue-500/20 font-bold text-[9px] flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> सत्यापित (Verified)
+            {/* Editorial Headline & Summary */}
+            <header className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/${catSlug}`}
+                  className="px-2.5 py-1 bg-[#D71920] text-white text-[10.5px] font-extrabold uppercase tracking-[0.1em] rounded"
+                >
+                  {catLabel}
+                </Link>
+                <span className="px-2.5 py-1 border border-[#C8A45D]/50 text-[#8F6F2C] dark:text-[#C8A45D] text-[10.5px] font-bold rounded">
+                  खबर कट न्यूज़ रूम
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-black text-gray-900 dark:text-white leading-tight font-display tracking-tight text-pretty">
+              <h1 className="text-[26px] sm:text-[34px] xl:text-[40px] font-extrabold text-[#101A2C] dark:text-white leading-[1.24] tracking-tight text-balance">
                 {data.title}
               </h1>
 
-              <p className="text-[15px] sm:text-[17px] text-gray-500 dark:text-gray-400 font-semibold leading-relaxed border-l-4 border-[#0057FF] pl-4 py-0.5">
-                {data.excerpt}
-              </p>
-            </div>
+              {data.excerpt && (
+                <p className="text-base sm:text-[18px] text-[#555E6C] dark:text-slate-300 font-medium leading-relaxed border-l-4 border-[#C8A45D] pl-4 py-0.5">
+                  {data.excerpt}
+                </p>
+              )}
 
-            {/* Author / Metadata Row */}
-            <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-gray-200/60 dark:border-white/5 text-xs text-gray-500 dark:text-gray-400 font-semibold no-print">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center border border-gray-200 dark:border-white/5">
-                  <User className="w-4 h-4 text-gray-400" />
+              {/* Author & Timestamps Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-[#E2E6ED] dark:border-[#1F2D45] text-xs text-[#727B89] dark:text-slate-400">
+                <div className="flex items-center gap-3">
+                  {data.author.avatarUrl ? (
+                    <img
+                      src={data.author.avatarUrl}
+                      alt={data.author.fullName}
+                      className="w-10 h-10 rounded-full object-cover border border-[#E2E6ED] dark:border-[#1F2D45]"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-[#101A2C] text-[#C8A45D] flex items-center justify-center font-extrabold text-sm">
+                      <User className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-sm font-bold text-[#101A2C] dark:text-white">
+                      {data.author.fullName}
+                    </p>
+                    <p className="text-[11px] text-[#727B89] dark:text-slate-400">
+                      Khabar Cut Editorial Desk
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-gray-900 dark:text-white font-bold flex items-center gap-1">
-                    {data.author?.fullName}
-                    <CheckCircle2 className="w-3.5 h-3.5 fill-blue-500 text-white shrink-0" />
-                  </p>
-                  <p className="text-[10px] text-gray-400">वरिष्ठ पत्रकार</p>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-medium">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#D71920]" />
+                    प्रकाशन: {formatIstDateTime(data.publishedAt) || 'ताज़ा खबर'}
+                  </span>
+                  {showUpdated && (
+                    <span className="inline-flex items-center gap-1 text-[#101A2C] dark:text-[#C8A45D]">
+                      <RefreshCw className="w-3 h-3" />
+                      अपडेट: {formatIstDateTime(data.updatedAt)}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    {data.readingTime} मिनट पढ़ें
+                  </span>
+                  <LiveArticleViews articleId={data.id} initialViews={data.viewCount} />
                 </div>
               </div>
-              <div className="flex items-center gap-4 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {new Date(data.publishedAt || '').toLocaleDateString('hi-IN', { month: 'long', day: 'numeric', year: 'numeric' })}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  {(data as any).readTime || (data as any).readingTime || '4 मिनट'}
-                </span>
-                <span className="flex items-center gap-1 text-[#D90429] bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">
-                  <Eye className="w-3.5 h-3.5" />
-                  {data.viewCount?.toString()} लाइव पाठक
-                </span>
-              </div>
-            </div>
+            </header>
 
-            {/* Featured Image */}
+            {/* Hero Image with Caption & Credit */}
             {data.featuredImage?.url && (
-              <div className="aspect-[16/9] w-full rounded-3xl overflow-hidden border border-gray-150 dark:border-white/5 shadow-md">
-                <img
-                  src={data.featuredImage.url}
-                  alt={data.featuredImage.altText || data.title}
-                  className="w-full h-full object-cover"
-                />
+              <figure className="space-y-2">
+                <div className="aspect-[16/9] w-full rounded-xl overflow-hidden border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#ECEFF4] dark:bg-slate-900">
+                  <img
+                    src={data.featuredImage.url}
+                    alt={data.featuredImage.altText || data.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#727B89] dark:text-slate-400 border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-2">
+                  <span className="line-clamp-2">{data.featuredImage.altText || data.title}</span>
+                  <span className="font-semibold text-[#101A2C] dark:text-slate-300 shrink-0">
+                    फोटो क्रेडिट: {data.featuredImage.photoCredit || `${data.author.fullName} / Khabar Cut`}
+                  </span>
+                </figcaption>
+              </figure>
+            )}
+
+            {/* Reader Controls + Article Body */}
+            <ArticleReaderShell title={data.title} canonicalUrl={canonicalUrl}>
+              <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-8 shadow-sm">
+                {sanitizedHtmlBody ? (
+                  <div
+                    className="prose-kc [&>h2]:text-xl [&>h2]:sm:text-2xl [&>h2]:font-extrabold [&>h2]:text-[#101A2C] [&>h2]:dark:text-white [&>h2]:mt-8 [&>h2]:mb-3.5 [&>h2]:border-l-4 [&>h2]:border-[#D71920] [&>h2]:pl-3.5 [&>h3]:text-lg [&>h3]:font-bold [&>h3]:text-[#101A2C] [&>h3]:dark:text-white [&>h3]:mt-6 [&>h3]:mb-2.5 [&>p]:mb-5 [&>p]:text-[#171A21] [&>p]:dark:text-slate-200 [&>blockquote]:border-l-4 [&>blockquote]:border-[#C8A45D] [&>blockquote]:bg-[#F7F8FA] [&>blockquote]:dark:bg-white/5 [&>blockquote]:px-5 [&>blockquote]:py-3.5 [&>blockquote]:rounded-r-xl [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-5 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-5"
+                    dangerouslySetInnerHTML={{ __html: sanitizedHtmlBody }}
+                  />
+                ) : (
+                  <div className="prose-kc">
+                    {blocks.length > 0 ? (
+                      blocks.map((block) => renderEditorBlock(block, headingIdMap.get(block.id)))
+                    ) : (
+                      <p className="text-[#727B89] italic">इस लेख की सामग्री अभी उपलब्ध नहीं है।</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Honest Editorial & Correction Policy Notice */}
+                <div className="mt-7 p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#0B1220] border border-[#E2E6ED] dark:border-[#1F2D45] flex items-start gap-3 text-xs text-[#555E6C] dark:text-slate-300 leading-relaxed">
+                  <AlertCircle className="w-4 h-4 text-[#C8A45D] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-[#101A2C] dark:text-white mb-0.5">
+                      संपादकीय व संशोधन सूचना (Editorial & Corrections Notice)
+                    </p>
+                    <p>
+                      यह रिपोर्ट खबर कट के संपादकीय मानकों के अंतर्गत प्रकाशित की गई है। यदि आपको किसी तथ्य में त्रुटि या अपडेट की आवश्यकता लगे, तो कृपया हमारी{' '}
+                      <Link href="/correction-policy" className="text-[#D71920] font-bold hover:underline">
+                        संशोधन नीति
+                      </Link>{' '}
+                      या{' '}
+                      <Link href="/grievance" className="text-[#D71920] font-bold hover:underline">
+                        शिकायत निवारण डेस्क
+                      </Link>{' '}
+                      पर संपर्क करें।
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </ArticleReaderShell>
+
+            {/* Ad Placement After Reading Body (Readability First) */}
+            <InArticleAd />
+
+            {/* Reactions, Share & Bookmark */}
+            <ArticleActions
+              articleId={data.id}
+              articleTitle={data.title}
+              articleHref={articlePath}
+              initialShares={Number(rawData.share_count ?? 0)}
+            />
+
+            {/* Native Sponsored Content Banner */}
+            <MultiplexAd />
+
+            {/* Comments Section */}
+            <div id="comments" className="scroll-mt-24">
+              {data.id && <CommentsSection articleId={data.id} />}
+            </div>
+          </article>
+
+          {/* Sticky Sidebar Column (4 Cols) */}
+          <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-32 no-print">
+            <HomeNewsletterBanner variant="card" />
+
+            {relatedArticles.length > 0 && (
+              <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 space-y-4">
+                <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#101A2C] dark:text-white border-b-2 border-[#101A2C] dark:border-[#C8A45D] pb-2">
+                  संबंधित खबरें
+                </p>
+                <div className="divide-y divide-[#E2E6ED] dark:divide-[#1F2D45]">
+                  {relatedArticles.map(
+                    (item: {
+                      id: string;
+                      title: string;
+                      slug: string;
+                      category?: { name?: string; slug?: string } | null;
+                    }) => {
+                      const rCat = item.category?.slug || catSlug;
+                      return (
+                        <div key={item.id} className="py-3 first:pt-0 last:pb-0 group">
+                          <span className="text-[10px] font-extrabold text-[#D71920] uppercase tracking-wide">
+                            {getCategoryLabel(rCat, item.category?.name)}
+                          </span>
+                          <h4 className="text-[13.5px] font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors line-clamp-2 mt-0.5">
+                            <Link href={`/${rCat}/${item.slug}`} prefetch={false}>
+                              {item.title}
+                            </Link>
+                          </h4>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
               </div>
             )}
 
-            {/* Article Content Render */}
-            <div className="prose-kc pt-4">
-              {blocks.length > 0 ? (
-                blocks.map((block) => renderEditorBlock(block))
-              ) : (
-                <p className="text-gray-500 italic">No content available for this article.</p>
-              )}
-            </div>
-
-            {/* ✅ Google AdSense In-Article Ad */}
-            <InArticleAd />
-
-            {/* Reactions & Actions */}
-            <ArticleActions articleTitle={data.title} />
-
-            {/* Comments Section */}
-            {data.id && <CommentsSection articleId={data.id} />}
-
-          </article>
-
-          {/* Sidebar Columns (col-span-4) */}
-          <aside className="lg:col-span-4 space-y-6 sticky top-24 no-print">
-            
-            {/* Newsletter Subscription */}
-            <div className="bg-white dark:bg-[#0D1526] border border-gray-150 dark:border-white/5 rounded-2xl p-5 shadow-sm space-y-4">
-              <span className="kc-badge bg-[#0057FF]/10 text-[#0057FF] border border-[#0057FF]/20 font-bold text-[9px] flex items-center gap-1 w-fit">
-                <MessageSquare className="w-3.5 h-3.5" /> न्यूज़लेटर
-              </span>
-              <h3 className="text-sm font-extrabold text-gray-900 dark:text-white leading-tight">
-                सभी महत्वपूर्ण विश्लेषण अपने इनबॉक्स में प्राप्त करें
-              </h3>
-              <div className="space-y-2">
-                <input
-                  type="email"
-                  placeholder="अपना ईमेल दर्ज करें"
-                  className="w-full px-4 py-2.5 text-xs rounded-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white outline-none focus:border-[#D90429] transition-all"
-                />
-                <button className="w-full py-2.5 bg-[#D90429] hover:bg-[#A80320] text-white font-bold text-xs rounded-full transition-all">
-                  सदस्यता लें
-                </button>
-              </div>
-            </div>
-
-            {/* Related News Stack */}
-            <div className="bg-white dark:bg-[#0D1526] border border-gray-150 dark:border-white/5 rounded-2xl p-5 shadow-sm space-y-4">
-              <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-white/5 pb-2">
-                संबंधित खबरें (Related Articles)
-              </p>
-              <div className="space-y-4">
-                {MOCK_RELATED.map((item) => (
-                  <div key={item.id} className="space-y-1.5 group cursor-pointer">
-                    <span className="text-[9px] font-black text-[#0057FF] uppercase tracking-wide">
-                      {item.category.name}
-                    </span>
-                    <h4 className="text-xs font-bold leading-snug text-gray-900 dark:text-white group-hover:text-[#D90429] transition-colors line-clamp-2">
-                      <Link href={`/${item.category.slug}/${item.slug}`}>
-                        {item.title}
-                      </Link>
-                    </h4>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ✅ Google AdSense Sidebar Ad */}
             <SidebarAd />
-
           </aside>
         </div>
       </div>

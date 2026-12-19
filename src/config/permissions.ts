@@ -39,15 +39,15 @@ function generatePermissionsForRole(role: RoleSlug): string[] {
       RESOURCES.forEach(addAll);
       break;
     case 'ceo':
-      RESOURCES.forEach(res => add(res, 'read'));
-      addAll('users');
-      addAll('roles');
-      addAll('settings');
-      addAll('analytics');
-      addAll('audit_logs');
-      add('articles', 'create', 'update', 'delete', 'publish');
-      add('advertisements', 'create', 'update', 'delete');
-      add('newsletters', 'create', 'update', 'delete', 'publish');
+      // Executive oversight + business desk + full article authoring & publish/approve (no delete, team/roles/settings/audit logs)
+      add('analytics', 'read');
+      add('articles', 'create', 'read', 'update', 'publish', 'moderate');
+      add('categories', 'read');
+      add('media', 'create', 'read', 'update');
+      add('videos', 'create', 'read', 'update');
+      add('web_stories', 'create', 'read', 'update');
+      add('advertisements', 'create', 'read', 'update', 'delete');
+      add('newsletters', 'create', 'read', 'update', 'publish');
       break;
     case 'editor-in-chief':
       addAll('articles');
@@ -60,12 +60,8 @@ function generatePermissionsForRole(role: RoleSlug): string[] {
       addAll('live_blogs');
       addAll('seo_metadata');
       addAll('newsletters');
-      add('users', 'read');
-      add('roles', 'read');
-      add('settings', 'read');
       add('analytics', 'read');
       add('advertisements', 'read');
-      add('audit_logs', 'read');
       break;
     case 'managing-editor':
       addAll('articles');
@@ -78,11 +74,8 @@ function generatePermissionsForRole(role: RoleSlug): string[] {
       addAll('live_blogs');
       add('seo_metadata', 'read', 'update');
       add('newsletters', 'create', 'read', 'update', 'publish');
-      add('users', 'read');
       add('analytics', 'read');
-      add('settings', 'read');
       add('advertisements', 'read');
-      add('audit_logs', 'read');
       break;
     case 'state-editor':
       add('articles', 'create', 'read', 'update', 'publish', 'moderate');
@@ -96,7 +89,6 @@ function generatePermissionsForRole(role: RoleSlug): string[] {
       add('seo_metadata', 'read', 'update');
       add('analytics', 'read');
       add('newsletters', 'read');
-      add('users', 'read');
       break;
     case 'district-reporter':
       add('articles', 'create', 'read', 'update');

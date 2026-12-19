@@ -1,17 +1,55 @@
 import * as React from 'react';
-import { Header } from '@/components/layout/header';
+import { Header, type BreakingHeadline } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
+import { PageTranslator } from '@/components/providers/page-translator';
+import { getPublicClient } from '@/lib/supabase/server';
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+async function getInitialBreaking(): Promise<BreakingHeadline[]> {
+  try {
+    const supabase = getPublicClient();
+    const { data, error } = await supabase
+      .from('breaking_news')
+      .select('id, title, article:articles!article_id(slug, category:categories!category_id(slug))')
+      .eq('is_active', true)
+      .order('priority', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(12);
+
+    if (error || !Array.isArray(data)) return [];
+    return data
+      .map((row: {
+        id: string;
+        title?: string | null;
+        article?: { slug?: string | null; category?: { slug?: string | null } | Array<{ slug?: string | null }> | null } | Array<{ slug?: string | null; category?: { slug?: string | null } | Array<{ slug?: string | null }> | null }> | null;
+      }) => {
+        const title = (row.title || '').trim();
+        if (!title) return null;
+        const art = Array.isArray(row.article) ? row.article[0] : row.article;
+        const cat = art ? (Array.isArray(art.category) ? art.category[0] : art.category) : null;
+        const href = art?.slug && !art.slug.includes(' ')
+          ? `/${cat?.slug || 'national'}/${art.slug}`
+          : `/search?q=${encodeURIComponent(title.slice(0, 48))}`;
+        return { id: row.id, title, href };
+      })
+      .filter((x): x is BreakingHeadline => x !== null);
+  } catch {
+    return [];
+  }
+}
+
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const initialBreaking = await getInitialBreaking();
+
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-1 bg-white dark:bg-zinc-950 transition-colors pb-16 lg:pb-0">
+    <div className="flex flex-col min-h-screen bg-[#F7F8FA] dark:bg-[#0B1220]">
+      <Header initialBreaking={initialBreaking} />
+      <main className="flex-1 bg-[#F7F8FA] dark:bg-[#0B1220] pb-20 lg:pb-0">
         {children}
       </main>
       <Footer />
       <MobileBottomNav />
+      <PageTranslator />
     </div>
   );
 }

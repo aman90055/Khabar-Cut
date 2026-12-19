@@ -1,6 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import {
+  AdsterraBanner,
+  ResponsiveAdsterraLeaderboard,
+  AdsterraNativeBanner,
+} from './adsterra-banner';
 
 interface GoogleAdProps {
   adSlot: string;
@@ -18,8 +23,25 @@ declare global {
   }
 }
 
-// Your AdSense Publisher ID – replace ca-pub-XXXXXXXXXXXXXXXX with actual ID
-const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-XXXXXXXXXXXXXXXX';
+const RAW_ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
+const ADSENSE_CLIENT =
+  RAW_ADSENSE_CLIENT &&
+  RAW_ADSENSE_CLIENT !== 'ca-pub-XXXXXXXXXXXXXXXX' &&
+  RAW_ADSENSE_CLIENT.startsWith('ca-pub-')
+    ? RAW_ADSENSE_CLIENT
+    : 'ca-pub-4830449684268109';
+
+const PLACEHOLDER_SLOTS = new Set([
+  '1234567890',
+  '0987654321',
+  '1122334455',
+  '9988776655',
+  '',
+]);
+
+// Adsterra stays ON by default until you set NEXT_PUBLIC_DISABLE_ADSTERRA=true
+// (or provide real AdSense slot IDs via NEXT_PUBLIC_ADSENSE_SLOT_*)
+const ENABLE_ADSTERRA = process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true';
 
 export function GoogleAd({
   adSlot,
@@ -32,41 +54,40 @@ export function GoogleAd({
 }: GoogleAdProps) {
   const adRef = useRef<HTMLModElement>(null);
   const initialized = useRef(false);
+  const hasRealSlot = Boolean(adSlot && !PLACEHOLDER_SLOTS.has(adSlot));
 
   useEffect(() => {
-    // Only push once per ad unit
-    if (initialized.current) return;
+    if (!hasRealSlot || initialized.current) return;
     initialized.current = true;
     try {
       if (typeof window !== 'undefined') {
         window.adsbygoogle = window.adsbygoogle || [];
         window.adsbygoogle.push({});
       }
-    } catch (err) {
+    } catch {
       // Silently handle ad errors
     }
-  }, []);
+  }, [hasRealSlot]);
 
-  if (ADSENSE_CLIENT === 'ca-pub-XXXXXXXXXXXXXXXX') {
-    // Show premium brand promotion when AdSense is pending/unconfigured
-    return (
-      <a
-        href="/advertise"
-        className={`ad-placeholder group flex flex-col items-center justify-center text-center border border-dashed border-gray-200 dark:border-white/10 rounded-2xl bg-gradient-to-br from-red-500/5 via-transparent to-blue-500/5 p-4 hover:border-[#D90429]/40 transition-all ${className}`}
-        style={style}
-      >
-        <span className="text-[9px] uppercase font-bold tracking-widest text-gray-400 mb-1">Advertisement</span>
-        <span className="text-xs font-black text-gray-700 dark:text-gray-300 group-hover:text-[#D90429] transition-colors">
-          Khabar Cut Media Network
-        </span>
-        <span className="text-[10px] text-gray-400 mt-0.5">Advertise With Us • विज्ञापन दें</span>
-      </a>
-    );
+  if (!hasRealSlot) {
+    if (ENABLE_ADSTERRA) {
+      if (adFormat === 'horizontal') {
+        return <ResponsiveAdsterraLeaderboard className={className} />;
+      }
+      if (adFormat === 'autorelaxed') {
+        return <AdsterraNativeBanner className={className} />;
+      }
+      return <AdsterraBanner variant="300x250" className={className} />;
+    }
+    // Clean empty render during AdSense Review / Auto Ads (no dummy 400 errors)
+    return null;
   }
 
   return (
     <div className={`ad-container no-print ${className}`} aria-label="Advertisement">
-      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest text-center mb-1">Advertisement</p>
+      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest text-center mb-1">
+        Advertisement
+      </p>
       <ins
         ref={adRef}
         className="adsbygoogle"
@@ -82,11 +103,11 @@ export function GoogleAd({
   );
 }
 
-// Pre-configured ad units for common placements
+// Pre-configured ad units (replace env vars or slot IDs after AdSense approval)
 export function InArticleAd() {
   return (
     <GoogleAd
-      adSlot="1234567890" // Replace with real in-article ad slot
+      adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_ARTICLE || ''}
       adFormat="fluid"
       adLayout="in-article"
       className="my-8"
@@ -98,7 +119,7 @@ export function InArticleAd() {
 export function SidebarAd() {
   return (
     <GoogleAd
-      adSlot="0987654321" // Replace with real sidebar ad slot
+      adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR || ''}
       adFormat="auto"
       className="sticky-ad"
       style={{ minHeight: '250px', minWidth: '300px' }}
@@ -109,7 +130,7 @@ export function SidebarAd() {
 export function HeaderBannerAd() {
   return (
     <GoogleAd
-      adSlot="1122334455" // Replace with real header ad slot
+      adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HEADER || ''}
       adFormat="horizontal"
       className="w-full"
       style={{ minHeight: '90px' }}
@@ -120,10 +141,9 @@ export function HeaderBannerAd() {
 export function MultiplexAd() {
   return (
     <GoogleAd
-      adSlot="5544332211" // Replace with real multiplex slot
+      adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_MULTIPLEX || ''}
       adFormat="autorelaxed"
-      className="w-full my-6"
-      style={{ minHeight: '300px' }}
+      className="my-6"
     />
   );
 }

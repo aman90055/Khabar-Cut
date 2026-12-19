@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 export const metadata = {
-  title: 'Cookie Policy | Khabar Cut News',
+  title: 'Cookie Policy',
   description: 'Cookie Policy explaining the use of cookies, analytics, and AdSense ad personalization on Khabar Cut News.',
 };
 

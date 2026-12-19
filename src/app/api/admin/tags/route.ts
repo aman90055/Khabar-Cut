@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { z } from 'zod';
 import { generateSlug } from '@/lib/utils';
-import { requireAuth } from '@/middleware/rbac';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import crypto from 'crypto';
 
 const adminSupabase = createAdminClient();
 
 export async function GET() {
   try {
-    await requireAuth();
+    await requireStaff();
     const { data: tags, error } = await adminSupabase
       .from('tags')
       .select('id, name, slug, description, created_at')
@@ -20,26 +20,25 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const formatted = (tags || []).map((t: any) => ({
+    const formatted = (tags || []).map((t: Record<string, unknown>) => ({
       ...t,
       _count: { articles: 0 },
     }));
 
     return NextResponse.json({ data: formatted });
-  } catch (error: any) {
-    const status = error.statusCode || 500;
-    return NextResponse.json({ error: error.message || 'Server error' }, { status });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Server error');
   }
 }
 
 const createTagSchema = z.object({
-  name: z.string().min(1, 'Tag name is required'),
-  description: z.string().optional(),
+  name: z.string().trim().min(1, 'Tag name is required').max(60),
+  description: z.string().trim().max(300).optional(),
 });
 
 export async function POST(request: Request) {
   try {
-    const user = await requireAuth();
+    const user = await requireStaff();
     if (user.role.level > 6) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -84,8 +83,7 @@ export async function POST(request: Request) {
       success: true,
       data: { ...tag, _count: { articles: 0 } },
     }, { status: 201 });
-  } catch (error: any) {
-    const status = error.statusCode || 500;
-    return NextResponse.json({ error: error.message || 'Server error' }, { status });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Server error');
   }
 }

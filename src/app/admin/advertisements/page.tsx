@@ -1,17 +1,33 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Megaphone, Plus, Trash2, Power, Eye, MousePointer } from 'lucide-react';
+import { Megaphone, Plus, Trash2, Power, ShieldCheck, Radio, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import { revalidatePath } from 'next/cache';
 
 export const dynamic = 'force-dynamic';
 
+interface AdRow {
+  id: string;
+  title: string;
+  type: string;
+  position: string;
+  image_url: string | null;
+  target_url: string | null;
+  is_active: boolean;
+  start_date: string | null;
+  end_date: string | null;
+  impressions: number | null;
+  clicks: number | null;
+}
+
 export default async function AdvertisementsAdminPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
 
   const { data: rawAds } = await supabase
     .from('advertisements')
@@ -19,7 +35,7 @@ export default async function AdvertisementsAdminPage() {
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
 
-  const serializedAds = (rawAds || []).map((ad: any) => ({
+  const serializedAds = ((rawAds || []) as AdRow[]).map((ad) => ({
     id: ad.id,
     title: ad.title,
     type: ad.type,
@@ -33,59 +49,175 @@ export default async function AdvertisementsAdminPage() {
     clicks: ad.clicks || 0,
   }));
 
+  const adsterraEnabled = process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true';
+  const adsenseClient =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() || 'ca-pub-4830449684268109';
+  const configuredSlots = [
+    { label: 'Header', val: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HEADER },
+    { label: 'Sidebar', val: process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR },
+    { label: 'In-Article', val: process.env.NEXT_PUBLIC_ADSENSE_SLOT_IN_ARTICLE },
+    { label: 'Multiplex', val: process.env.NEXT_PUBLIC_ADSENSE_SLOT_MULTIPLEX },
+  ].filter((s) => Boolean(s.val && s.val.trim().length > 0)).length;
+
   async function handleToggle(id: string, currentStatus: boolean) {
     'use server';
-    const supabase = await createClient();
-    await supabase.from('advertisements').update({ is_active: !currentStatus, updated_at: new Date().toISOString() }).eq('id', id);
+    await requireStaff();
+    const adminClient = createAdminClient();
+    await adminClient
+      .from('advertisements')
+      .update({ is_active: !currentStatus, updated_at: new Date().toISOString() })
+      .eq('id', id);
     revalidatePath('/admin/advertisements');
   }
 
   async function handleDelete(id: string) {
     'use server';
-    const supabase = await createClient();
-    await supabase.from('advertisements').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+    await requireStaff();
+    const adminClient = createAdminClient();
+    await adminClient
+      .from('advertisements')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id);
     revalidatePath('/admin/advertisements');
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-8">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Advertisements</h1>
-          <p className="text-sm text-zinc-500 mt-1">Manage advertising campaigns, positions, and track performance metrics.</p>
+          <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-50">
+            Advertisements &amp; Monetization
+          </h1>
+          <p className="text-sm text-zinc-500 mt-1">
+            लाइव विज्ञापन नेटवर्क स्थिति और डायरेक्ट स्पॉन्सर्ड कैंपेन प्रबंधन।
+          </p>
         </div>
-        <Link href="/admin/advertisements/new">
-          <Button className="font-semibold gap-2">
-            <Plus className="h-4 w-4" />
-            New Campaign
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/admin/advertisers">
+            <Button variant="outline" className="font-semibold">
+              Advertisers
+            </Button>
+          </Link>
+          <Link href="/admin/advertisements/new">
+            <Button className="font-semibold gap-2 bg-[#D71920] hover:bg-red-700 text-white">
+              <Plus className="h-4 w-4" />
+              New Campaign
+            </Button>
+          </Link>
+        </div>
       </div>
 
-      {/* Grid of ads */}
+      {/* Live Network Status (real env status — zero simulated revenue) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <CardContent className="p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#101A2C] dark:text-[#C8A45D]" />
+                <h2 className="text-sm font-black text-zinc-900 dark:text-zinc-50">
+                  Google AdSense
+                </h2>
+              </div>
+              <Badge className="bg-blue-500/10 text-blue-700 dark:text-blue-400 border-none text-[10px] font-bold">
+                {configuredSlots > 0 ? `${configuredSlots}/4 Slots Active` : 'Auto / Ready'}
+              </Badge>
+            </div>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Publisher ID:{' '}
+              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-200">
+                {adsenseClient}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+              <Link
+                href="/ads.txt"
+                target="_blank"
+                className="inline-flex items-center gap-1 text-[#D71920] hover:underline"
+              >
+                /ads.txt देखें <ExternalLink className="w-3 h-3" />
+              </Link>
+              <span className="text-zinc-400">•</span>
+              <span className="text-zinc-500">
+                रिवेन्यू रिपोर्ट: Google AdSense Dashboard
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <CardContent className="p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Radio className="w-5 h-5 text-[#D71920]" />
+                <h2 className="text-sm font-black text-zinc-900 dark:text-zinc-50">
+                  Adsterra Fallback Units
+                </h2>
+              </div>
+              <Badge
+                className={`border-none text-[10px] font-bold ${
+                  adsterraEnabled
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                }`}
+              >
+                {adsterraEnabled ? 'ON (Active)' : 'OFF (Disabled)'}
+              </Badge>
+            </div>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Units: <span className="font-mono">320×50</span>,{' '}
+              <span className="font-mono">300×250</span>,{' '}
+              <span className="font-mono">728×90</span>, Native{' '}
+              <span className="font-mono">4:1</span>
+            </p>
+            <p className="text-[11px] text-zinc-500">
+              बंद करने के लिए Vercel env में{' '}
+              <code className="font-mono text-[10px]">NEXT_PUBLIC_DISABLE_ADSTERRA=true</code>{' '}
+              सेट करें।
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/70 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+        थर्ड-पार्टी विज्ञापनों के वास्तविक impressions और कमाई Google AdSense / Adsterra डैशबोर्ड से आते हैं। यहाँ नीचे केवल डायरेक्ट डेटाबेस कैंपेन के असली impressions व clicks दिखते हैं — कोई नकली या अनुमानित संख्या नहीं।
+      </div>
+
+      {/* Grid of direct campaigns */}
       {serializedAds.length === 0 ? (
-        <div className="text-center py-16 border border-dashed rounded-2xl bg-zinc-50/50 dark:bg-zinc-900/10 dark:border-zinc-800">
-          <Megaphone className="h-12 w-12 text-zinc-300 dark:text-zinc-700 mx-auto" />
-          <h3 className="text-base font-bold mt-4 text-zinc-900 dark:text-zinc-50">No Ad Campaigns</h3>
-          <p className="text-xs text-zinc-500 mt-1">Configure your first banner or native script ad slot.</p>
+        <div className="text-center py-14 border border-dashed rounded-2xl bg-zinc-50/50 dark:bg-zinc-900/10 dark:border-zinc-800">
+          <Megaphone className="h-11 w-11 text-zinc-300 dark:text-zinc-700 mx-auto" />
+          <h3 className="text-base font-bold mt-4 text-zinc-900 dark:text-zinc-50">
+            अभी कोई डायरेक्ट कैंपेन नहीं है
+          </h3>
+          <p className="text-xs text-zinc-500 mt-1">
+            स्पॉन्सर्ड बैनर या लोकल विज्ञापनदाता जोड़ने के लिए &ldquo;New Campaign&rdquo; चुनें।
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {serializedAds.map((ad: any) => {
-            const ctr = ad.impressions > 0 ? ((Number(ad.clicks) / Number(ad.impressions)) * 100).toFixed(2) : '0.00';
+          {serializedAds.map((ad) => {
+            const ctr =
+              ad.impressions > 0
+                ? ((Number(ad.clicks) / Number(ad.impressions)) * 100).toFixed(2)
+                : '0.00';
             return (
-              <Card key={ad.id} className="border border-zinc-200 dark:border-zinc-800 relative bg-white dark:bg-zinc-950 flex flex-col justify-between">
+              <Card
+                key={ad.id}
+                className="border border-zinc-200 dark:border-zinc-800 relative bg-white dark:bg-zinc-950 flex flex-col justify-between"
+              >
                 <CardContent className="p-6 space-y-4">
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
                         {ad.title}
                       </h3>
-                      <p className="text-xs text-zinc-400 mt-0.5">Slot: <span className="font-bold">{ad.position}</span></p>
+                      <p className="text-xs text-zinc-400 mt-0.5">
+                        Slot: <span className="font-bold">{ad.position}</span> · Sponsored
+                      </p>
                     </div>
                     <Badge
-                      className={`border-none font-bold uppercase text-[8px] shrink-0 ${
+                      className={`border-none font-bold uppercase text-[9px] shrink-0 ${
                         ad.isActive
                           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                           : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
@@ -97,38 +229,66 @@ export default async function AdvertisementsAdminPage() {
 
                   {ad.imageUrl && (
                     <div className="aspect-[4/1] rounded-lg overflow-hidden bg-zinc-100 dark:bg-zinc-900 border">
-                      <img src={ad.imageUrl} alt={ad.title} className="w-full h-full object-cover" />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={ad.imageUrl}
+                        alt={ad.title}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                   )}
 
                   <div className="grid grid-cols-3 gap-2 py-2 border-y border-zinc-100 dark:border-zinc-800 text-center">
                     <div>
-                      <span className="text-[10px] text-zinc-400 font-bold block uppercase">Views</span>
-                      <span className="text-xs font-black text-zinc-800 dark:text-zinc-200">{Number(ad.impressions).toLocaleString()}</span>
+                      <span className="text-[10px] text-zinc-400 font-bold block uppercase">
+                        Views
+                      </span>
+                      <span className="text-xs font-black text-zinc-800 dark:text-zinc-200 tabular-nums">
+                        {Number(ad.impressions).toLocaleString('en-IN')}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-zinc-400 font-bold block uppercase">Clicks</span>
-                      <span className="text-xs font-black text-zinc-800 dark:text-zinc-200">{Number(ad.clicks).toLocaleString()}</span>
+                      <span className="text-[10px] text-zinc-400 font-bold block uppercase">
+                        Clicks
+                      </span>
+                      <span className="text-xs font-black text-zinc-800 dark:text-zinc-200 tabular-nums">
+                        {Number(ad.clicks).toLocaleString('en-IN')}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-zinc-400 font-bold block uppercase">CTR</span>
-                      <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">{ctr}%</span>
+                      <span className="text-[10px] text-zinc-400 font-bold block uppercase">
+                        CTR
+                      </span>
+                      <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {ctr}%
+                      </span>
                     </div>
                   </div>
 
                   <div className="flex justify-between items-center pt-2">
                     <span className="text-[10px] text-zinc-400">
-                      {ad.startDate ? format(new Date(ad.startDate), 'dd/MM/yy') : ''} - {ad.endDate ? format(new Date(ad.endDate), 'dd/MM/yy') : 'Ongoing'}
+                      {ad.startDate ? format(new Date(ad.startDate), 'dd/MM/yy') : ''} -{' '}
+                      {ad.endDate ? format(new Date(ad.endDate), 'dd/MM/yy') : 'Ongoing'}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <form action={handleToggle.bind(null, ad.id, ad.isActive)}>
-                        <Button variant="outline" size="sm" type="submit" className="font-semibold text-xs h-8 gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          type="submit"
+                          className="font-semibold text-xs h-8 gap-1.5"
+                        >
                           <Power className="h-3.5 w-3.5" />
                           {ad.isActive ? 'Pause' : 'Resume'}
                         </Button>
                       </form>
                       <form action={handleDelete.bind(null, ad.id)}>
-                        <Button variant="ghost" size="sm" type="submit" className="h-8 text-red-500 hover:text-red-600">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          type="submit"
+                          className="h-8 text-red-500 hover:text-red-600"
+                        >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </form>

@@ -1,61 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import crypto from 'crypto';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { validateUploadedFile } from '@/lib/security/upload-validation';
 
 const BUCKET = 'article-images';
-const MAX_SIZE_MB = 10;
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
 
 export async function POST(request: NextRequest) {
   try {
+    const staffUser = await requireStaff();
+    const supabase = createAdminClient();
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    const altText = (formData.get('alt_text') as string) || '';
-    const caption = (formData.get('caption') as string) || '';
-    const credit = (formData.get('credit') as string) || '';
+    const altText = String(formData.get('alt_text') || '').slice(0, 300);
+    const caption = String(formData.get('caption') || '').slice(0, 500);
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    // Validate type
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        { error: `Invalid file type. Allowed: JPG, PNG, WebP, GIF, AVIF` },
-        { status: 400 }
-      );
-    }
-
-    // Validate size
-    const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > MAX_SIZE_MB) {
-      return NextResponse.json(
-        { error: `File too large. Max ${MAX_SIZE_MB}MB allowed.` },
-        { status: 400 }
-      );
-    }
-
-    // Generate unique path
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const timestamp = Date.now();
-    const safeName = file.name
-      .replace(/[^a-zA-Z0-9.-]/g, '-')
-      .replace(/-+/g, '-')
-      .toLowerCase();
-    const filePath = `articles/${new Date().getFullYear()}/${new Date().getMonth() + 1}/${timestamp}-${safeName}`;
-
-    // Upload to Supabase Storage
+    // Read bytes and verify real file signature (magic bytes) + size cap
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    const validation = validateUploadedFile(buffer, file.type, 'image');
+    if (!validation.ok) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    const { mime: verifiedMime, ext: verifiedExt } = validation.file;
+
+    // Generate unique safe path with verified canonical extension
+    const timestamp = Date.now();
+    const safeName = `${timestamp}-${crypto.randomUUID().slice(0, 12)}.${verifiedExt}`;
+    const safeOriginalName = file.name.slice(0, 180).replace(/[^\w.\-\s()]/g, '_');
+    const filePath = `articles/${new Date().getFullYear()}/${new Date().getMonth() + 1}/${safeName}`;
 
     let { error: uploadError } = await supabase.storage
       .from(BUCKET)
       .upload(filePath, buffer, {
-        contentType: file.type,
+        contentType: verifiedMime,
         cacheControl: '31536000', // 1 year
         upsert: false,
       });
@@ -65,7 +48,7 @@ export async function POST(request: NextRequest) {
       const retry = await supabase.storage
         .from(BUCKET)
         .upload(filePath, buffer, {
-          contentType: file.type,
+          contentType: verifiedMime,
           cacheControl: '31536000',
           upsert: false,
         });
@@ -83,25 +66,29 @@ export async function POST(request: NextRequest) {
       .getPublicUrl(filePath);
 
     // Save to media table
+    const now = new Date().toISOString();
     const { data: mediaRecord, error: dbError } = await supabase
       .from('media')
       .insert({
-        file_name: file.name,
-        file_path: filePath,
-        public_url: publicUrl,
-        media_type: 'image',
-        mime_type: file.type,
-        file_size: file.size,
+        id: crypto.randomUUID(),
+        filename: safeName,
+        original_name: safeOriginalName,
+        mime_type: verifiedMime,
+        size: buffer.length,
+        url: publicUrl,
         alt_text: altText || null,
         caption: caption || null,
-        credit: credit || null,
-        source: 'upload',
+        storage_path: filePath,
+        bucket: BUCKET,
+        uploaded_by_id: staffUser.id,
+        type: 'IMAGE',
+        updated_at: now,
       })
       .select()
-      .single();
+      .maybeSingle();
 
-    if (dbError) {
-      console.error('[Upload] DB error:', dbError.message);
+    if (dbError || !mediaRecord) {
+      console.error('[Upload] DB error:', dbError?.message);
       // Still return the URL even if media record fails
       return NextResponse.json({
         success: true,
@@ -120,28 +107,35 @@ export async function POST(request: NextRequest) {
       media: mediaRecord,
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Upload failed';
-    console.error('[Upload] Error:', msg);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return handleApiAuthError(err, 'Upload failed');
   }
 }
 
 // GET — list recent uploads from media table
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const limit = parseInt(searchParams.get('limit') || '20', 10);
-  const type = searchParams.get('type') || 'image';
+  try {
+    await requireStaff();
+    const supabase = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
+    const rawType = (searchParams.get('type') || 'IMAGE').toUpperCase();
+    const allowedMediaTypes = ['IMAGE', 'VIDEO', 'DOCUMENT', 'AUDIO'];
+    const mediaType = allowedMediaTypes.includes(rawType) ? rawType : 'IMAGE';
 
-  const { data, error } = await supabase
-    .from('media')
-    .select('*')
-    .eq('media_type', type)
-    .order('created_at', { ascending: false })
-    .limit(limit);
+    const { data, error } = await supabase
+      .from('media')
+      .select('*')
+      .eq('type', mediaType)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(limit);
 
-  if (error) {
-    return NextResponse.json({ data: [] });
+    if (error) {
+      return NextResponse.json({ data: [] });
+    }
+
+    return NextResponse.json({ data: data ?? [] });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to load uploads');
   }
-
-  return NextResponse.json({ data: data ?? [] });
 }

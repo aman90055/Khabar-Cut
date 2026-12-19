@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Clock, Eye, Bookmark } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/cn';
+import { formatIstDate } from '@/lib/date';
 
 export interface ArticleCardProps {
   article: {
@@ -29,9 +30,7 @@ export interface ArticleCardProps {
 export function ArticleCard({ article, variant = 'default', className }: ArticleCardProps) {
   const articleUrl = `/${article.category?.slug || 'national'}/${article.slug}`;
   const viewCount = article.viewCount?.toString() ?? '0';
-  const readDate = article.publishedAt
-    ? new Date(article.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-    : '';
+  const readDate = formatIstDate(article.publishedAt, true);
 
   if (variant === 'horizontal') {
     return (

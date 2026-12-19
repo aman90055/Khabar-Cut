@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ const wireCreateSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
+    await requireStaff();
     const { searchParams } = new URL(request.url);
     const params = wireQuerySchema.parse({
       priority: searchParams.get('priority') || undefined,
@@ -80,13 +82,13 @@ export async function GET(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Fetch wire error:', error);
-    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+    return handleApiAuthError(error, 'Internal Server Error');
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    await requireStaff();
     const body = await request.json();
     const data = wireCreateSchema.parse(body);
     const supabase = createAdminClient();
@@ -116,7 +118,6 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Create wire error:', error);
-    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+    return handleApiAuthError(error, 'Internal Server Error');
   }
 }

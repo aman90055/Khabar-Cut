@@ -1,6 +1,8 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
+import { escapePostgrestFilter } from '@/utils/sanitize';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,13 +22,14 @@ export default async function MediaLibraryPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await requireStaff();
   const params = await searchParams;
   const type = params.type || '';
   const page = Number(params.page) || 1;
   const query = params.q || '';
   const pageSize = 24;
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let queryBuilder = supabase
     .from('media')
@@ -38,7 +41,10 @@ export default async function MediaLibraryPage({
   }
 
   if (query) {
-    queryBuilder = queryBuilder.or(`filename.ilike.%${query}%,original_name.ilike.%${query}%`);
+    const safeQuery = escapePostgrestFilter(query);
+    if (safeQuery) {
+      queryBuilder = queryBuilder.or(`filename.ilike.%${safeQuery}%,original_name.ilike.%${safeQuery}%`);
+    }
   }
 
   const { data: mediaItems, count } = await queryBuilder

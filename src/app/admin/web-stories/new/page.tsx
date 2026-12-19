@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Plus, Trash2, ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { ImageUploader } from "@/components/editor/image-uploader";
+import { toast } from "sonner";
+import { buildFallbackSeoSlug } from "@/lib/seo/slug";
 
 interface Slide {
   image_url: string;
@@ -42,18 +44,13 @@ export default function NewWebStory() {
   };
 
   const generateSlug = (val: string) => {
-    setSlug(
-      val
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)+/g, "")
-    );
+    setSlug(buildFallbackSeoSlug(val));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !slug || !coverImage) {
-      alert("Please fill required fields (Title, Slug, Cover Image)");
+      toast.error("Please fill required fields (Title, Slug, Cover Image)");
       return;
     }
 
@@ -72,15 +69,16 @@ export default function NewWebStory() {
       });
 
       if (res.ok) {
+        toast.success("वेब स्टोरी सेव हो गई!");
         router.push("/admin/web-stories");
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to create web story");
+        toast.error(error.error || "Failed to create web story");
       }
     } catch (error) {
       console.error(error);
-      alert("An error occurred");
+      toast.error("An error occurred");
     } finally {
       setLoading(false);
     }

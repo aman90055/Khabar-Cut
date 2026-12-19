@@ -312,7 +312,7 @@ export default function EnterprisePortal() {
                 </div>
                 <div className="space-y-3.5 text-xs font-semibold">
                   <div className="flex justify-between">
-                    <span className="text-gray-500">"Khabar Cut" Brand Trademark</span>
+                    <span className="text-gray-500">&ldquo;Khabar Cut&rdquo; Brand Trademark</span>
                     <Badge className="bg-emerald-600 text-white text-[8px] font-black">Registered</Badge>
                   </div>
                   <div className="flex justify-between">

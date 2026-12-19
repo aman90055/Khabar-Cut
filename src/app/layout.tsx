@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter, Noto_Sans_Devanagari, Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/store/providers";
 import { siteConfig } from "@/config/site";
 import { AdSenseScript } from "@/components/ads/adsense-script";
 import { PageViewTracker } from "@/components/analytics/pageview-tracker";
+import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { safeJsonLd } from "@/utils/sanitize";
 import { Suspense } from "react";
 import Script from "next/script";
 
@@ -20,10 +22,30 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+const interFont = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const poppinsFont = Poppins({
+  variable: "--font-poppins",
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const notoDevanagari = Noto_Sans_Devanagari({
+  variable: "--font-noto-devanagari",
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["devanagari", "latin"],
+  display: "swap",
+});
+
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#101A2C" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -53,6 +75,9 @@ export const metadata: Metadata = {
     languages: {
       "hi-IN": `${siteConfig.url}/hi`,
       "en-IN": siteConfig.url,
+    },
+    types: {
+      "application/rss+xml": `${siteConfig.url}/rss.xml`,
     },
   },
   openGraph: {
@@ -84,7 +109,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: "/apple-icon.png",
     other: [
-      { rel: "mask-icon", url: "/favicon.ico", color: "#D90429" },
+      { rel: "mask-icon", url: "/favicon.ico", color: "#D71920" },
     ],
   },
   manifest: "/manifest.json",
@@ -177,33 +202,34 @@ export default function RootLayout({
   return (
     <html
       lang="hi"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${notoDevanagari.variable} ${interFont.variable} ${geistSans.variable} ${geistMono.variable} ${poppinsFont.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
+        {/* Google Analytics 4 */}
+        <GoogleAnalytics />
+
         {/* Google AdSense */}
         <AdSenseScript />
 
-        {/* Preconnect to Google domains for faster ad loading */}
-        <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
-        <link rel="preconnect" href="https://www.googletagservices.com" />
-        <link rel="preconnect" href="https://tpc.googlesyndication.com" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        {/* Preconnect only to core external assets */}
+        <link rel="preconnect" href="https://wpqpcdqgovgflrpusgkx.supabase.co" />
+        <link rel="preconnect" href="https://images.unsplash.com" />
 
         {/* Organization Structured Data (Google News) */}
         <Script
           id="org-schema"
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(orgSchema) }}
         />
         {/* WebSite Schema with Sitelinks Searchbox */}
         <Script
           id="website-schema"
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(webSiteSchema) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
+      <body className="min-h-full flex flex-col bg-[#F7F8FA] text-[#171A21] dark:bg-[#0B1220] dark:text-[#F1F4F9]">
         <Providers>
           <Suspense fallback={null}>
             <PageViewTracker />

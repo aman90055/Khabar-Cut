@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import { LiveBlogReader } from './LiveBlogReader';
 
@@ -11,7 +11,7 @@ interface PageParams {
 
 export default async function LiveBlogDetailPage({ params }: PageParams) {
   const { id } = await params;
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   const { data: blog } = await supabase
     .from('live_blogs')

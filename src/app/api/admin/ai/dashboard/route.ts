@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export async function GET() {
   try {
+    await requireStaff();
     const supabase = createAdminClient();
 
     // Fetch relevant settings from Supabase
@@ -40,13 +43,14 @@ export async function GET() {
         claude: 'Active',
       },
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Server error');
   }
 }
 
 export async function POST(request: Request) {
   try {
+    await requireStaff();
     const supabase = createAdminClient();
     const { prompts } = await request.json();
 
@@ -54,6 +58,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Prompts data is required' }, { status: 400 });
     }
 
+    const now = new Date().toISOString();
     const { data: existing } = await supabase
       .from('settings')
       .select('id')
@@ -65,22 +70,25 @@ export async function POST(request: Request) {
         .from('settings')
         .update({
           value: prompts,
-          updated_at: new Date().toISOString(),
+          updated_at: now,
         })
         .eq('key', 'ai_prompt_templates');
     } else {
       await supabase
         .from('settings')
         .insert({
+          id: crypto.randomUUID(),
           key: 'ai_prompt_templates',
           value: prompts,
           group: 'ai',
           description: 'AI prompt template libraries',
+          is_public: false,
+          updated_at: now,
         });
     }
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to save prompts');
   }
 }

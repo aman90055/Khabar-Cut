@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { Portal } from '@/components/ui/portal';
 import {
   Building2, Plus, Search, Filter, ExternalLink, CheckCircle2, XCircle,
   Clock, Ban, Mail, Phone, Globe, Megaphone, TrendingUp, Eye,
@@ -61,7 +62,12 @@ export default function AdvertisersPage() {
     setLoading(false);
   }, [page, search, statusFilter]);
 
-  useEffect(() => { fetchAdvertisers(); }, [fetchAdvertisers]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchAdvertisers();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchAdvertisers]);
 
   const updateStatus = async (id: string, status: string) => {
     await fetch(`/api/admin/advertisers/${id}`, {
@@ -242,7 +248,8 @@ export default function AdvertisersPage() {
 
       {/* Detail Drawer */}
       {selected && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4" onClick={() => setSelected(null)}>
+        <Portal lockScroll onEscape={() => setSelected(null)}>
+          <div className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[9000] flex items-end sm:items-center justify-center p-4 overflow-y-auto" onClick={() => setSelected(null)}>
           <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-lg shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
               <h3 className="font-bold text-lg text-gray-900 dark:text-white">{selected.companyName}</h3>
@@ -291,7 +298,8 @@ export default function AdvertisersPage() {
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   );

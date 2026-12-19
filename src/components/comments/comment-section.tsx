@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, ThumbsUp, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import { GoogleSignInButton } from '@/components/auth/google-signin-button';
 
 const commentSchema = z.object({
   content: z.string().min(3, 'Comment must be at least 3 characters').max(2000),
@@ -33,6 +35,7 @@ interface CommentSectionProps {
 }
 
 export function CommentSection({ articleId, initialComments = [] }: CommentSectionProps) {
+  const pathname = usePathname();
   const { user, isAuthenticated } = useAuth();
   const [comments, setComments] = React.useState<Comment[]>(
     initialComments.filter(c => !c.parentId)
@@ -106,11 +109,18 @@ export function CommentSection({ articleId, initialComments = [] }: CommentSecti
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-6 text-center space-y-3 bg-zinc-50 dark:bg-zinc-900">
           <MessageSquare className="h-8 w-8 text-zinc-400 mx-auto" />
           <p className="text-sm text-zinc-600 dark:text-zinc-400 font-semibold">
-            Sign in to join the discussion
+            चर्चा में शामिल होने के लिए लॉगिन करें (Sign in to join the discussion)
           </p>
-          <Link href="/login">
-            <Button size="sm" className="font-bold">Sign In</Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 max-w-md mx-auto pt-1">
+            <div className="w-full sm:w-auto flex-1">
+              <GoogleSignInButton compact redirectTo={pathname} />
+            </div>
+            <Link href={`/login?redirectTo=${encodeURIComponent(pathname || '/')}`}>
+              <Button size="sm" variant="outline" className="font-bold h-9">
+                ईमेल से लॉगिन करें
+              </Button>
+            </Link>
+          </div>
         </div>
       )}
 

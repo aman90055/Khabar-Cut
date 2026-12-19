@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createClient as createServerClient } from '@/lib/supabase/server';
-import { createClient } from '@supabase/supabase-js';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { AuthService } from '@/server/services/auth-service';
 
-const adminSupabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
-export async function GET(_request: Request) {
+export async function GET(request: Request) {
   try {
+    const cookieHeader = request.headers.get('cookie') || '';
+    if (!cookieHeader.includes('sb-')) {
+      return NextResponse.json({ data: null }, { status: 200 });
+    }
+
     const supabase = await createServerClient();
     const {
       data: { user },
@@ -16,10 +17,11 @@ export async function GET(_request: Request) {
     } = await supabase.auth.getUser();
 
     if (error || !user) {
-      return NextResponse.json({ data: null }, { status: 401 });
+      return NextResponse.json({ data: null }, { status: 200 });
     }
 
-    const { data: dbUser, error: dbError } = await adminSupabase
+    const adminSupabase = createAdminClient();
+    const { data: dbUser } = await adminSupabase
       .from('users')
       .select(`
         id, full_name, email, avatar_url, is_active,
@@ -27,10 +29,24 @@ export async function GET(_request: Request) {
       `)
       .eq('auth_id', user.id)
       .is('deleted_at', null)
-      .single();
+      .maybeSingle();
 
-    if (dbError || !dbUser) {
-      return NextResponse.json({ data: null }, { status: 404 });
+    if (!dbUser) {
+      const synced = await AuthService.handleAuthCallback(user);
+      return NextResponse.json({
+        data: {
+          id: synced.id,
+          fullName: synced.fullName,
+          email: synced.email,
+          avatarUrl: synced.avatarUrl,
+          isActive: synced.isActive,
+          role: synced.role,
+        },
+      });
+    }
+
+    if (dbUser.is_active === false) {
+      return NextResponse.json({ data: null }, { status: 403 });
     }
 
     return NextResponse.json({

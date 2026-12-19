@@ -1,13 +1,14 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, FileText, Twitter, Facebook, Instagram, Clock, ChevronRight } from 'lucide-react';
+import { formatIstDate } from '@/lib/date';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 interface PageParams {
   params: Promise<{ slug: string }>;
@@ -15,31 +16,33 @@ interface PageParams {
 
 export async function generateMetadata({ params }: PageParams) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data: author } = await supabase
     .from('authors')
     .select('display_name')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
-  if (!author) return { title: 'Author Not Found | Khabar Cut' };
-  return { title: `${author.display_name} - पत्रकार | Khabar Cut` };
+  if (!author) return { title: 'Author Not Found' };
+  const authorData = author as any;
+  return { title: `${authorData.display_name} - पत्रकार` };
 }
 
 export default async function PublicAuthorProfilePage({ params }: PageParams) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   // Fetch author details
-  const { data: author } = await supabase
+  const { data: rawAuthor } = await supabase
     .from('authors')
     .select('*')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
-  if (!author) {
+  if (!rawAuthor) {
     notFound();
   }
+  const author = rawAuthor as any;
 
   // Fetch articles written by this author
   const authorUserId = author.user_id || author.id;
@@ -84,9 +87,9 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
           <CardContent className="p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
             {/* Avatar */}
             <div className="h-24 w-24 rounded-full overflow-hidden shrink-0 border-2 border-[#D90429]/20 bg-zinc-50 dark:bg-zinc-900 shadow">
-              {author.photo_url ? (
+              {(author.avatar_url || author.photo_url) ? (
                 <img
-                  src={author.photo_url}
+                  src={author.avatar_url || author.photo_url}
                   alt={author.display_name}
                   className="h-full w-full object-cover"
                 />
@@ -200,7 +203,7 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
                     <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800">
                       <span className="text-[10px] text-zinc-400 font-semibold flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        {art.published_at ? new Date(art.published_at).toLocaleDateString('hi-IN') : ''}
+                        {formatIstDate(art.published_at, true)}
                       </span>
                       <Link href={`/${(art.category as any)?.slug}/${art.slug}`}>
                         <Button variant="ghost" size="sm" className="h-7 text-xs font-bold gap-1 p-0 hover:bg-transparent text-[#D90429]">

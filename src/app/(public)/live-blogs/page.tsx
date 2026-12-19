@@ -1,6 +1,6 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { format } from 'date-fns';
 export const revalidate = 30;
 
 export default async function LiveBlogsPublicPage() {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   const { data: rawBlogs } = await supabase
     .from('live_blogs')

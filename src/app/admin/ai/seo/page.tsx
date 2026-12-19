@@ -8,10 +8,20 @@ import { LineChart, ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
+interface AiSeoResult {
+  metaTitle?: string;
+  metaDescription?: string;
+  focusKeyword?: string;
+  slug?: string;
+  seoScore?: number;
+  readabilityScore?: number;
+  internalLinkSuggestions?: string[];
+}
+
 export default function AISeoPage() {
   const [title, setTitle] = React.useState('');
   const [content, setContent] = React.useState('');
-  const [seoResult, setSeoResult] = React.useState<any>(null);
+  const [seoResult, setSeoResult] = React.useState<AiSeoResult | null>(null);
   const [isAuditing, setIsAuditing] = React.useState(false);
 
   const handleAudit = async () => {
@@ -120,6 +130,10 @@ export default function AISeoPage() {
                   <div>
                     <span className="text-[10px] font-bold text-zinc-400 uppercase">Suggested URL Slug</span>
                     <p className="text-zinc-500 mt-1 font-mono">{seoResult.slug}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase">SEO Rank Math Score</span>
+                    <p className="text-zinc-850 dark:text-zinc-150 mt-1">{seoResult.seoScore ?? 0} / 100</p>
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-zinc-400 uppercase">Readability Index</span>

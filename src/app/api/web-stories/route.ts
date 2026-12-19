@@ -1,18 +1,34 @@
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 
 export async function GET(req: NextRequest) {
-  const supabase = await createClient();
+  let isStaff = false;
+  try {
+    await requireStaff();
+    isStaff = true;
+  } catch {
+    isStaff = false;
+  }
+
+  const supabase = isStaff ? createAdminClient() : getPublicClient();
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get('slug');
 
   if (slug) {
-    const { data: story, error: storyError } = await supabase
+    let storyQuery = supabase
       .from('web_stories')
       .select('*')
       .eq('slug', slug)
-      .maybeSingle();
+      .is('deleted_at', null);
+
+    if (!isStaff) {
+      storyQuery = storyQuery.eq('status', 'PUBLISHED');
+    }
+
+    const { data: story, error: storyError } = await storyQuery.maybeSingle();
 
     if (storyError) {
       return NextResponse.json({ error: storyError.message }, { status: 500 });
@@ -43,9 +59,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(formattedStory);
   }
 
-  const { data: stories, error } = await supabase
+  let storiesQuery = supabase
     .from('web_stories')
     .select('*')
+    .is('deleted_at', null);
+
+  if (!isStaff) {
+    storiesQuery = storiesQuery.eq('status', 'PUBLISHED');
+  }
+
+  const { data: stories, error } = await storiesQuery
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -61,7 +84,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
+  let staffUser;
+  try {
+    staffUser = await requireStaff();
+  } catch (authError) {
+    return handleApiAuthError(authError);
+  }
+
+  const supabase = createAdminClient();
   
   try {
     const body = await req.json();
@@ -77,13 +107,51 @@ export async function POST(req: NextRequest) {
       position: index,
     }));
 
+    let resolvedAuthorId: string | undefined;
+    const { data: staffAuthor } = await supabase
+      .from('authors')
+      .select('id')
+      .eq('user_id', staffUser.id)
+      .is('deleted_at', null)
+      .maybeSingle();
+
+    resolvedAuthorId = staffAuthor?.id;
+    if (!resolvedAuthorId) {
+      const { data: fallbackAuthor } = await supabase
+        .from('authors')
+        .select('id')
+        .is('deleted_at', null)
+        .limit(1)
+        .maybeSingle();
+      resolvedAuthorId = fallbackAuthor?.id;
+    }
+
+    if (!resolvedAuthorId) {
+      const generatedAuthorId = crypto.randomUUID();
+      const { data: createdAuthor, error: authorCreateError } = await supabase
+        .from('authors')
+        .insert({
+          id: generatedAuthorId,
+          user_id: staffUser.id,
+          display_name: staffUser.fullName || 'Khabar Cut Desk',
+          slug: `staff-${staffUser.id.slice(0, 8)}`,
+          updated_at: now,
+        })
+        .select('id')
+        .single();
+      if (authorCreateError || !createdAuthor) {
+        return NextResponse.json({ error: 'Failed to resolve author profile' }, { status: 500 });
+      }
+      resolvedAuthorId = createdAuthor.id;
+    }
+
     const newStory = {
       id: crypto.randomUUID(),
       title,
       slug,
       cover_image: cover_image_url || cover_image || '',
       slides: formattedSlides,
-      author_id: 'a1051d10-73a2-4042-975f-19c9cc3ddb54',
+      author_id: resolvedAuthorId,
       status: storyStatus,
       published_at: now,
       updated_at: now,

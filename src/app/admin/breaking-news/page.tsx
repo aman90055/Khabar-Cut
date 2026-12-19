@@ -1,6 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { revalidatePath } from 'next/cache';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,12 +11,9 @@ import { format } from 'date-fns';
 
 export const dynamic = 'force-dynamic';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 export default async function BreakingNewsAdminPage() {
+  await requireStaff();
+  const supabase = createAdminClient();
   const { data: rawAlerts } = await supabase
     .from('breaking_news')
     .select('id, article_id, title, priority, is_active, expires_at, created_at, article:articles!article_id(id, title, slug)')
@@ -34,6 +32,8 @@ export default async function BreakingNewsAdminPage() {
 
   async function handleToggle(id: string, currentStatus: boolean) {
     'use server';
+    await requireStaff();
+    const supabase = createAdminClient();
     await supabase
       .from('breaking_news')
       .update({ is_active: !currentStatus })
@@ -43,6 +43,8 @@ export default async function BreakingNewsAdminPage() {
 
   async function handleDelete(id: string) {
     'use server';
+    await requireStaff();
+    const supabase = createAdminClient();
     await supabase
       .from('breaking_news')
       .delete()

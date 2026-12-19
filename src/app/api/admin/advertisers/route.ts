@@ -3,6 +3,8 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { escapePostgrestFilter } from '@/utils/sanitize';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +27,7 @@ const advertiserSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
+    await requireStaff();
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
@@ -43,7 +46,10 @@ export async function GET(request: NextRequest) {
 
     if (status) query = query.eq('status', status);
     if (search) {
-      query = query.or(`company_name.ilike.%${search}%,email.ilike.%${search}%,contact_name.ilike.%${search}%`);
+      const safeSearch = escapePostgrestFilter(search);
+      if (safeSearch) {
+        query = query.or(`company_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,contact_name.ilike.%${safeSearch}%`);
+      }
     }
 
     const { data: advertisers, count, error } = await query;
@@ -85,13 +91,13 @@ export async function GET(request: NextRequest) {
       totalPages: Math.ceil((count || 0) / limit),
     });
   } catch (error) {
-    console.error('Get advertisers error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch advertisers' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch advertisers');
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    await requireStaff();
     const body = await request.json();
     const data = advertiserSchema.parse(body);
     const supabase = createAdminClient();
@@ -125,7 +131,6 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Create advertiser error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to create advertiser' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to create advertiser');
   }
 }

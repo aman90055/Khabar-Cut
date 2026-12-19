@@ -7,6 +7,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Portal } from '@/components/ui/portal';
 import { toast } from 'sonner';
 
 interface Channel {
@@ -186,7 +187,8 @@ export default function TvStreamsAdminPage() {
 
       {/* Add Channel Modal */}
       {showAddChannel && (
-        <div className="fixed inset-0 bg-black/50 z-[300] flex items-center justify-center p-4" onClick={() => setShowAddChannel(false)}>
+        <Portal lockScroll onEscape={() => setShowAddChannel(false)}>
+          <div className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[9000] flex items-center justify-center p-4 overflow-y-auto" onClick={() => setShowAddChannel(false)}>
           <div className="bg-white dark:bg-[#0D1526] rounded-2xl w-full max-w-md shadow-2xl p-6 border border-gray-100 dark:border-white/5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-black text-sm text-gray-900 dark:text-white uppercase mb-4">Add Channel Stream</h3>
             <form onSubmit={handleAddChannel} className="space-y-4">
@@ -218,12 +220,14 @@ export default function TvStreamsAdminPage() {
               </div>
             </form>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
 
       {/* Add Program Modal */}
       {showAddProgram && (
-        <div className="fixed inset-0 bg-black/50 z-[300] flex items-center justify-center p-4" onClick={() => setShowAddProgram(false)}>
+        <Portal lockScroll onEscape={() => setShowAddProgram(false)}>
+          <div className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[9000] flex items-center justify-center p-4 overflow-y-auto" onClick={() => setShowAddProgram(false)}>
           <div className="bg-white dark:bg-[#0D1526] rounded-2xl w-full max-w-md shadow-2xl p-6 border border-gray-100 dark:border-white/5" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-black text-sm text-gray-900 dark:text-white uppercase mb-4">Add EPG Schedule</h3>
             <form onSubmit={handleAddProgram} className="space-y-4">
@@ -274,7 +278,8 @@ export default function TvStreamsAdminPage() {
               </div>
             </form>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   );

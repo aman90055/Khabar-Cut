@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
 import { AIService } from '@/lib/ai/service';
-import { createClient } from '@/lib/supabase/server';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    await requireStaff();
 
     const { headline, topic, keywords, category, language, location, type } = await request.json();
 
@@ -43,7 +38,7 @@ Write a comprehensive article. Do not use placeholders. Write the full text.`;
       modelUsed: res.modelUsed,
       creditsUsed: res.creditsUsed,
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Internal server error');
   }
 }

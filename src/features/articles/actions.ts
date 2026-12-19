@@ -1,8 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
+import crypto from 'crypto';
 import { revalidateTag } from '@/lib/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { generateSlug, calculateWordCount, calculateReadingTime } from '@/lib/utils';
 import { 
   createArticleSchema, 
@@ -10,22 +13,22 @@ import {
 } from './schemas';
 import type { CreateArticleInput, UpdateArticleInput } from './types';
 import { CACHE_TAGS, CACHE_PATHS } from '@/lib/constants';
+import { pingIndexNowForArticle } from '@/lib/seo/indexnow';
 
 export async function createArticle(input: CreateArticleInput) {
+  const staffUser = await requireStaff();
   const validated = createArticleSchema.parse(input);
   const supabase = createAdminClient();
 
   const slug = validated.slug || generateSlug(validated.title);
   const wordCount = calculateWordCount(validated.content);
   const readingTime = calculateReadingTime(wordCount);
-
-  // Find author
-  const { data: authors } = await supabase.from('authors').select('id').limit(1);
-  const authorId = authors && authors.length > 0 ? authors[0].id : null;
+  const now = new Date().toISOString();
 
   const { data: article, error } = await supabase
     .from('articles')
     .insert({
+      id: crypto.randomUUID(),
       title: validated.title,
       slug,
       excerpt: validated.excerpt || null,
@@ -34,7 +37,7 @@ export async function createArticle(input: CreateArticleInput) {
       featured_image_id: validated.featuredImageId || null,
       status: validated.status || 'DRAFT',
       visibility: validated.visibility || 'PUBLIC',
-      priority: validated.priority || 'STANDARD',
+      priority: validated.priority || 0,
       is_featured: validated.isFeatured ?? false,
       is_breaking: validated.isBreaking ?? false,
       state_id: validated.stateId || null,
@@ -42,10 +45,11 @@ export async function createArticle(input: CreateArticleInput) {
       scheduled_at: validated.scheduledAt || null,
       word_count: wordCount,
       reading_time: readingTime,
-      author_id: authorId,
-      published_at: validated.status === 'PUBLISHED' ? new Date().toISOString() : null,
+      author_id: staffUser.id,
+      published_at: validated.status === 'PUBLISHED' ? now : null,
+      updated_at: now,
     })
-    .select('*')
+    .select('*, category:categories!category_id(slug)')
     .single();
 
   if (error) {
@@ -55,11 +59,17 @@ export async function createArticle(input: CreateArticleInput) {
   revalidateTag(CACHE_TAGS.ARTICLES);
   revalidatePath(CACHE_PATHS.HOME);
   revalidatePath(CACHE_PATHS.ADMIN_ARTICLES);
+  if (article.status === 'PUBLISHED') {
+    const cat = Array.isArray(article.category) ? article.category[0] : article.category;
+    const catSlug = (cat as { slug?: string } | null)?.slug;
+    after(() => pingIndexNowForArticle(article.slug, catSlug, { includeFeeds: true }));
+  }
 
   return { success: true, data: article };
 }
 
 export async function updateArticle(id: string, input: UpdateArticleInput) {
+  await requireStaff();
   const validated = updateArticleSchema.parse({ ...input, id });
   const supabase = createAdminClient();
 
@@ -77,7 +87,7 @@ export async function updateArticle(id: string, input: UpdateArticleInput) {
   const readingTime = validated.content ? calculateReadingTime(wordCount) : (oldArticle.reading_time ?? 1);
   const slug = validated.title ? (validated.slug || generateSlug(validated.title)) : oldArticle.slug;
 
-  const updateData: Record<string, any> = {
+  const updateData: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
 
@@ -102,7 +112,7 @@ export async function updateArticle(id: string, input: UpdateArticleInput) {
     .from('articles')
     .update(updateData)
     .eq('id', id)
-    .select('*')
+    .select('*, category:categories!category_id(slug)')
     .single();
 
   if (updateErr) {
@@ -112,11 +122,21 @@ export async function updateArticle(id: string, input: UpdateArticleInput) {
   revalidateTag(CACHE_TAGS.ARTICLES);
   revalidatePath(CACHE_PATHS.HOME);
   revalidatePath(CACHE_PATHS.ADMIN_ARTICLES);
+  if (article.status === 'PUBLISHED' || oldArticle.status === 'PUBLISHED') {
+    const cat = Array.isArray(article.category) ? article.category[0] : article.category;
+    const catSlug = (cat as { slug?: string } | null)?.slug;
+    after(() =>
+      pingIndexNowForArticle(article.slug, catSlug, {
+        includeFeeds: oldArticle.status !== article.status,
+      })
+    );
+  }
 
   return { success: true, data: article };
 }
 
 export async function deleteArticle(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -136,6 +156,7 @@ export async function deleteArticle(id: string) {
 }
 
 export async function publishArticle(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { data: article, error } = await supabase
@@ -161,6 +182,7 @@ export async function publishArticle(id: string) {
 }
 
 export async function archiveArticle(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { data: article, error } = await supabase

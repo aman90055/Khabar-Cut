@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,7 @@ const affiliateSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
+    await requireStaff();
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '20');
@@ -71,13 +73,13 @@ export async function GET(request: NextRequest) {
       totalPages: Math.ceil((count || 0) / limit),
     });
   } catch (error) {
-    console.error('Get affiliates error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch affiliates' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch affiliates');
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    await requireStaff();
     const body = await request.json();
     const data = affiliateSchema.parse(body);
     const supabase = createAdminClient();
@@ -124,7 +126,6 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Create affiliate error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to create affiliate profile' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to create affiliate profile');
   }
 }

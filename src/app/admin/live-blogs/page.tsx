@@ -1,6 +1,7 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,8 @@ import { revalidatePath } from 'next/cache';
 export const dynamic = 'force-dynamic';
 
 export default async function LiveBlogsAdminPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
 
   const { data: rawBlogs } = await supabase
     .from('live_blogs')
@@ -23,38 +25,66 @@ export default async function LiveBlogsAdminPage() {
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
 
-  const serializedBlogs = (rawBlogs || []).map((b: any) => ({
-    id: b.id,
-    title: b.title,
-    slug: b.slug,
-    description: b.description,
-    status: b.status,
-    createdAt: b.created_at || b.started_at,
-    author: {
-      displayName: b.author?.display_name || 'Admin',
-    },
-    _count: {
-      entries: b.entries?.[0]?.count || 0,
-    },
-  }));
+  interface RawLiveBlogRow {
+    id: string;
+    title: string;
+    slug: string;
+    description: string | null;
+    status: string;
+    started_at: string | null;
+    created_at: string | null;
+    author?: { display_name?: string | null } | Array<{ display_name?: string | null }> | null;
+    entries?: Array<{ count?: number }> | null;
+  }
+
+  const serializedBlogs = ((rawBlogs || []) as RawLiveBlogRow[]).map((b) => {
+    const authorObj = Array.isArray(b.author) ? b.author[0] : b.author;
+    return {
+      id: b.id,
+      title: b.title,
+      slug: b.slug,
+      description: b.description,
+      status: b.status,
+      createdAt: b.created_at || b.started_at || new Date().toISOString(),
+      author: {
+        displayName: authorObj?.display_name || 'Admin',
+      },
+      _count: {
+        entries: b.entries?.[0]?.count || 0,
+      },
+    };
+  });
 
   async function handleEnd(id: string) {
     'use server';
-    const supabase = await createClient();
-    await supabase.from('live_blogs').update({ status: 'ENDED', ended_at: new Date().toISOString() }).eq('id', id);
+    await requireStaff();
+    const supabase = createAdminClient();
+    const now = new Date().toISOString();
+    await supabase.from('live_blogs').update({ status: 'ENDED', ended_at: now, updated_at: now }).eq('id', id);
+    revalidatePath('/admin/live-blogs');
+  }
+
+  async function handleDelete(id: string) {
+    'use server';
+    await requireStaff();
+    const supabase = createAdminClient();
+    const now = new Date().toISOString();
+    await supabase.from('live_blogs').update({ deleted_at: now, updated_at: now }).eq('id', id);
     revalidatePath('/admin/live-blogs');
   }
 
   async function handlePause(id: string) {
     'use server';
-    const supabase = await createClient();
+    await requireStaff();
+    const supabase = createAdminClient();
     await supabase.from('live_blogs').update({ status: 'PAUSED', updated_at: new Date().toISOString() }).eq('id', id);
     revalidatePath('/admin/live-blogs');
   }
 
   async function handleResume(id: string) {
     'use server';
-    const supabase = await createClient();
+    await requireStaff();
+    const supabase = createAdminClient();
     await supabase.from('live_blogs').update({ status: 'ACTIVE', updated_at: new Date().toISOString() }).eq('id', id);
     revalidatePath('/admin/live-blogs');
   }
@@ -84,7 +114,7 @@ export default async function LiveBlogsAdminPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {serializedBlogs.map((blog: any) => (
+          {serializedBlogs.map((blog) => (
             <Card key={blog.id} className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden">
               <CardContent className="p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="space-y-2 flex-1">
@@ -118,7 +148,12 @@ export default async function LiveBlogsAdminPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link href={`/admin/live-blogs/${blog.id}`}>
+                    <Button size="sm" className="text-xs font-semibold">
+                      Manage Console
+                    </Button>
+                  </Link>
                   <Link href={`/live-blogs/${blog.id}`}>
                     <Button variant="outline" size="sm" className="text-xs">
                       View Public Feed
@@ -145,11 +180,17 @@ export default async function LiveBlogsAdminPage() {
 
                   {blog.status !== 'ENDED' && (
                     <form action={handleEnd.bind(null, blog.id)}>
-                      <Button variant="ghost" size="sm" type="submit" className="text-xs text-red-500 hover:text-red-600">
+                      <Button variant="ghost" size="sm" type="submit" className="text-xs text-amber-600 hover:text-amber-700">
                         End Blog
                       </Button>
                     </form>
                   )}
+
+                  <form action={handleDelete.bind(null, blog.id)}>
+                    <Button variant="ghost" size="sm" type="submit" className="text-xs text-red-500 hover:text-red-600" title="Remove Live Blog">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </form>
                 </div>
               </CardContent>
             </Card>

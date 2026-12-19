@@ -74,22 +74,32 @@ export async function fetchRazorpayOrder(orderId: string): Promise<RazorpayOrder
 
 // ---- Payment Verification ---------------------------------------------------
 
+function safeHexCompare(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function verifyRazorpaySignature(params: {
   orderId: string;
   paymentId: string;
   signature: string;
 }): boolean {
+  if (!RAZORPAY_KEY_SECRET || !params.signature) return false;
   const hmac = crypto.createHmac('sha256', RAZORPAY_KEY_SECRET);
   hmac.update(`${params.orderId}|${params.paymentId}`);
   const expectedSignature = hmac.digest('hex');
-  return expectedSignature === params.signature;
+  return safeHexCompare(expectedSignature, params.signature);
 }
 
 export function verifyRazorpayWebhook(payload: string, signature: string, secret: string): boolean {
+  if (!secret || !signature) return false;
   const hmac = crypto.createHmac('sha256', secret);
   hmac.update(payload);
   const expectedSignature = hmac.digest('hex');
-  return expectedSignature === signature;
+  return safeHexCompare(expectedSignature, signature);
 }
 
 // ---- Refunds ----------------------------------------------------------------
@@ -150,7 +160,11 @@ export interface RazorpaySubscription {
 export async function createRazorpaySubscription(
   params: RazorpaySubscriptionRequest
 ): Promise<RazorpaySubscription> {
-  return razorpayRequest<RazorpaySubscription>('POST', '/subscriptions', params as any);
+  return razorpayRequest<RazorpaySubscription>(
+    'POST',
+    '/subscriptions',
+    params as unknown as Record<string, unknown>
+  );
 }
 
 

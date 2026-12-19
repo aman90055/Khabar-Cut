@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { CategoriesTable } from './CategoriesTable';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -7,7 +8,8 @@ import { Plus } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 export default async function CategoriesPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
 
   const { data: rawCategories } = await supabase
     .from('categories')

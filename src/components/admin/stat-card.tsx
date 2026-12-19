@@ -20,8 +20,8 @@ export function StatCard({
   title,
   value,
   icon,
-  iconBg = 'bg-zinc-100 dark:bg-zinc-800',
-  iconColor = 'text-zinc-600 dark:text-zinc-400',
+  iconBg = 'bg-slate-100 dark:bg-white/[0.06]',
+  iconColor = 'text-slate-700 dark:text-slate-200',
   trend,
   href,
   className,
@@ -29,29 +29,28 @@ export function StatCard({
   const card = (
     <motion.div
       whileHover={{ y: -2 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
+      transition={{ duration: 0.16, ease: 'easeOut' }}
       className={cn(
-        'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6',
-        'flex items-center justify-between shadow-sm hover:shadow-md transition-shadow',
+        'group relative rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0D1320] p-5',
+        'flex items-center justify-between gap-3 shadow-sm hover:shadow-md hover:border-slate-300 dark:hover:border-white/15 transition-all',
         href && 'cursor-pointer',
-        className,
+        className
       )}
     >
-      {/* Left: value + label + optional trend */}
       <div className="flex flex-col gap-1 min-w-0">
-        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 truncate">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
           {title}
         </p>
-        <p className="text-3xl font-black text-zinc-900 dark:text-zinc-50 tabular-nums leading-none">
-          {typeof value === 'number' ? value.toLocaleString() : value}
+        <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums leading-none mt-1">
+          {typeof value === 'number' ? value.toLocaleString('en-IN') : value}
         </p>
         {trend && (
           <div
             className={cn(
-              'flex items-center gap-1 text-xs font-semibold mt-1',
+              'flex items-center gap-1 text-[11px] font-bold mt-1.5',
               trend.up
                 ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-red-500 dark:text-red-400',
+                : 'text-rose-600 dark:text-rose-400'
             )}
           >
             {trend.up ? (
@@ -67,9 +66,8 @@ export function StatCard({
         )}
       </div>
 
-      {/* Right: icon box */}
-      <div className={cn('flex-shrink-0 rounded-xl p-3', iconBg)}>
-        <div className={cn('h-6 w-6', iconColor)}>{icon}</div>
+      <div className={cn('flex-shrink-0 rounded-2xl p-3 ring-1 ring-inset ring-black/5 dark:ring-white/10', iconBg)}>
+        <div className={cn('h-5 w-5 flex items-center justify-center', iconColor)}>{icon}</div>
       </div>
     </motion.div>
   );

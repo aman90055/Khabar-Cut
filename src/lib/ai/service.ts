@@ -1,4 +1,5 @@
-import { prisma } from '@/lib/prisma';
+import crypto from 'crypto';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export interface AIServiceResponse {
   text: string;
@@ -11,7 +12,16 @@ export interface AIServiceOptions {
   temperature?: number;
   maxTokens?: number;
   systemInstruction?: string;
+  timeoutMs?: number;
 }
+
+// Primary fast model verified live (2026-12) with safe fallbacks.
+// Legacy gemini-1.5-flash / gemini-2.0-flash / gemini-2.5-flash are retired for new keys.
+const GEMINI_MODEL_CHAIN = [
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash',
+] as const;
 
 export class AIService {
   private static async getApiKey(provider: 'gemini' | 'openai' | 'claude'): Promise<string | null> {
@@ -20,21 +30,29 @@ export class AIService {
       openai: 'openai_api_key',
       claude: 'claude_api_key',
     };
-
-    const keySetting = await prisma.setting.findUnique({
-      where: { key: keyMap[provider] },
-    }).catch(() => null);
-
-    const val = (keySetting?.value as string) || '';
-    if (val) return val;
-
-    // Fallbacks to env
     const envMap = {
       gemini: 'GEMINI_API_KEY',
       openai: 'OPENAI_API_KEY',
       claude: 'CLAUDE_API_KEY',
     };
-    return process.env[envMap[provider]] || null;
+
+    try {
+      const supabase = createAdminClient();
+      const { data: keySetting } = await supabase
+        .from('settings')
+        .select('value')
+        .eq('key', keyMap[provider])
+        .is('deleted_at', null)
+        .maybeSingle();
+
+      const val = typeof keySetting?.value === 'string' ? keySetting.value.trim() : '';
+      if (val && val !== '••••••••') return val;
+    } catch {
+      // Fall back to environment variable if settings query fails
+    }
+
+    const envVal = process.env[envMap[provider]]?.trim();
+    return envVal || null;
   }
 
   /**
@@ -42,9 +60,11 @@ export class AIService {
    */
   public static async generate(prompt: string, options: AIServiceOptions = {}): Promise<AIServiceResponse> {
     const model = options.model || 'gemini';
-    const systemPrompt = options.systemInstruction || 'You are an AI assistant for Khabar Cut enterprise Indian newsroom.';
+    const systemPrompt =
+      options.systemInstruction ||
+      'You are an AI assistant for Khabar Cut, an Indian digital newsroom. Be accurate, concise, and professional.';
 
-    // Try selected model
+    // Try selected non-Gemini model first
     try {
       if (model === 'openai') {
         const res = await this.callOpenAI(prompt, systemPrompt, options);
@@ -54,56 +74,101 @@ export class AIService {
         if (res) return res;
       }
     } catch (err) {
-      console.warn(`AI model ${model} failed, falling back to Gemini. Error:`, err);
+      console.warn(`AI model ${model} failed, falling back to Gemini.`, err instanceof Error ? err.message : '');
     }
 
-    // Default Fallback: Gemini
+    // Default / Fallback: Gemini
     return this.callGemini(prompt, systemPrompt, options);
   }
 
-  private static async callGemini(prompt: string, systemPrompt: string, options: AIServiceOptions): Promise<AIServiceResponse> {
+  private static async callGemini(
+    prompt: string,
+    systemPrompt: string,
+    options: AIServiceOptions
+  ): Promise<AIServiceResponse> {
     const apiKey = await this.getApiKey('gemini');
     if (!apiKey) {
       return {
-        text: 'Gemini API key is not configured. Please configure it in system settings.',
+        text: 'Gemini API key is not configured. Please configure GEMINI_API_KEY in Vercel or Admin Settings > API Keys.',
         modelUsed: 'gemini-fallback-failed',
         creditsUsed: 0,
       };
     }
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Prompt: ${prompt}` }] }],
-          generationConfig: {
-            temperature: options.temperature ?? 0.7,
-            maxOutputTokens: options.maxTokens ?? 2000,
-          },
-        }),
-      }
-    );
+    let lastStatus = 0;
+    for (const modelName of GEMINI_MODEL_CHAIN) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 25000);
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nUser Prompt: ${prompt}` }] }],
+              generationConfig: {
+                temperature: options.temperature ?? 0.7,
+                maxOutputTokens: options.maxTokens ?? 2000,
+              },
+            }),
+            signal: controller.signal,
+          }
+        );
 
-    if (!res.ok) {
-      throw new Error(`Gemini API returned status ${res.status}`);
+        if (!res.ok) {
+          lastStatus = res.status;
+          // Try next fallback model on 404/429/503
+          if (res.status === 404 || res.status === 429 || res.status >= 500) {
+            continue;
+          }
+          throw new Error(`Gemini API returned status ${res.status}`);
+        }
+
+        const data = (await res.json()) as {
+          candidates?: Array<{
+            content?: {
+              parts?: Array<{ text?: string; thought?: boolean }>;
+            };
+          }>;
+        };
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const text =
+          parts
+            .filter((p) => !p.thought && typeof p.text === 'string')
+            .map((p) => p.text)
+            .join('')
+            .trim() || 'No content generated.';
+
+        await this.logUsage(modelName, 1);
+
+        return {
+          text,
+          modelUsed: modelName,
+          creditsUsed: 1,
+        };
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          lastStatus = 408;
+          continue;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
-    const data = await res.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No content generated.';
-
-    // Log AI Usage Credit Simulation
-    await this.logUsage('gemini-1.5-flash', 1);
-
-    return {
-      text,
-      modelUsed: 'gemini-1.5-flash',
-      creditsUsed: 1,
-    };
+    throw new Error(`Gemini API failed across all configured models (last status ${lastStatus})`);
   }
 
-  private static async callOpenAI(prompt: string, systemPrompt: string, options: AIServiceOptions): Promise<AIServiceResponse | null> {
+  private static async callOpenAI(
+    prompt: string,
+    systemPrompt: string,
+    options: AIServiceOptions
+  ): Promise<AIServiceResponse | null> {
     const apiKey = await this.getApiKey('openai');
     if (!apiKey) return null;
 
@@ -131,7 +196,6 @@ export class AIService {
     const data = await res.json();
     const text = data.choices?.[0]?.message?.content || 'No content generated.';
 
-    // Log credit usage (OpenAI mini = 2 credits)
     await this.logUsage('gpt-4o-mini', 2);
 
     return {
@@ -141,7 +205,11 @@ export class AIService {
     };
   }
 
-  private static async callClaude(prompt: string, systemPrompt: string, options: AIServiceOptions): Promise<AIServiceResponse | null> {
+  private static async callClaude(
+    prompt: string,
+    systemPrompt: string,
+    options: AIServiceOptions
+  ): Promise<AIServiceResponse | null> {
     const apiKey = await this.getApiKey('claude');
     if (!apiKey) return null;
 
@@ -168,7 +236,6 @@ export class AIService {
     const data = await res.json();
     const text = data.content?.[0]?.text || 'No content generated.';
 
-    // Log credit usage (Claude 3.5 = 5 credits)
     await this.logUsage('claude-3-5-sonnet', 5);
 
     return {
@@ -180,61 +247,69 @@ export class AIService {
 
   private static async logUsage(modelName: string, credits: number): Promise<void> {
     try {
-      // Fetch or seed credits count in database Settings
-      const usageKey = 'ai_credits_used';
-      const existing = await prisma.setting.findUnique({
-        where: { key: usageKey },
-      }).catch(() => null);
+      const supabase = createAdminClient();
+      const now = new Date().toISOString();
 
-      let currentVal = 0;
+      const usageKey = 'ai_credits_used';
+      const { data: existing } = await supabase
+        .from('settings')
+        .select('id, value')
+        .eq('key', usageKey)
+        .is('deleted_at', null)
+        .maybeSingle();
+
       if (existing) {
-        currentVal = Number(existing.value) || 0;
-        await prisma.setting.update({
-          where: { key: usageKey },
-          data: { value: currentVal + credits },
-        });
+        const currentVal = Number(existing.value) || 0;
+        await supabase
+          .from('settings')
+          .update({ value: currentVal + credits, updated_at: now })
+          .eq('id', existing.id);
       } else {
-        await prisma.setting.create({
-          data: {
-            key: usageKey,
-            value: credits,
-            group: 'ai',
-            description: 'Total AI credit usage counter',
-          },
+        await supabase.from('settings').insert({
+          id: crypto.randomUUID(),
+          key: usageKey,
+          value: credits,
+          group: 'ai',
+          description: 'Total AI credit usage counter',
+          is_public: false,
+          updated_at: now,
         });
       }
 
-      // Log details inside audit_logs or settings array
       const logsKey = 'ai_usage_history';
-      const historyRecord = await prisma.setting.findUnique({
-        where: { key: logsKey },
-      }).catch(() => null);
+      const { data: historyRecord } = await supabase
+        .from('settings')
+        .select('id, value')
+        .eq('key', logsKey)
+        .is('deleted_at', null)
+        .maybeSingle();
 
       const newLog = {
-        timestamp: new Date().toISOString(),
+        timestamp: now,
         model: modelName,
         credits,
       };
 
       if (historyRecord) {
         const list = Array.isArray(historyRecord.value) ? historyRecord.value : [];
-        const updatedList = [newLog, ...list].slice(0, 50); // limit to 50 logs
-        await prisma.setting.update({
-          where: { key: logsKey },
-          data: { value: updatedList },
-        });
+        const updatedList = [newLog, ...list].slice(0, 50);
+        await supabase
+          .from('settings')
+          .update({ value: updatedList, updated_at: now })
+          .eq('id', historyRecord.id);
       } else {
-        await prisma.setting.create({
-          data: {
-            key: logsKey,
-            value: [newLog],
-            group: 'ai',
-            description: 'AI interaction history log',
-          },
+        await supabase.from('settings').insert({
+          id: crypto.randomUUID(),
+          key: logsKey,
+          value: [newLog],
+          group: 'ai',
+          description: 'AI interaction history log',
+          is_public: false,
+          updated_at: now,
         });
       }
     } catch (e) {
-      console.error('Failed to log AI credit usage:', e);
+      console.error('Failed to log AI credit usage:', e instanceof Error ? e.message : 'unknown');
     }
   }
 }

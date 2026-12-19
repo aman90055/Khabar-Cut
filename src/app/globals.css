@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
 
@@ -7,91 +6,96 @@
    Premium News Platform CSS
    ============================================================================ */
 
-/* ── Brand Tokens ── */
+/* ── Brand Tokens — Master Editorial Design System ── */
 
 :root {
-  /* Primary Colors */
-  --kc-red:        #D90429;
-  --kc-red-dark:   #A80320;
-  --kc-red-light:  #FF1744;
-  --kc-blue:       #0057FF;
-  --kc-blue-dark:  #003FBB;
-  --kc-navy:       #071330;
-  --kc-gold:       #F6B100;
-  --kc-gold-light: #FFD740;
+  /* Core Brand Palette */
+  --kc-navy:       #101A2C;
+  --kc-navy-light: #1B2A44;
+  --kc-red:        #D71920;
+  --kc-red-dark:   #AE1218;
+  --kc-red-light:  #EB2A31;
+  --kc-gold:       #C8A45D;
+  --kc-gold-light: #DEC285;
+  --kc-charcoal:   #171A21;
+  --kc-muted:      #727B89;
+  --kc-blue:       #1D4E89;
+  --kc-blue-dark:  #143A68;
 
-  /* Neutral */
+  /* Neutrals */
   --kc-white:      #FFFFFF;
-  --kc-bg:         #FFFFFF;
+  --kc-off-white:  #F7F8FA;
+  --kc-bg:         #F7F8FA;
   --kc-bg-card:    #FFFFFF;
-  --kc-gray-50:    #F8FAFC;
-  --kc-gray-100:   #F0F2F5;
-  --kc-gray-200:   #E4E7EB;
-  --kc-gray-300:   #CBD5E1;
-  --kc-gray-400:   #94A3B8;
-  --kc-gray-500:   #64748B;
-  --kc-gray-600:   #475569;
-  --kc-gray-700:   #334155;
-  --kc-gray-800:   #1E293B;
-  --kc-gray-900:   #0F172A;
-  --kc-dark:       #1B1B1B;
+  --kc-gray-50:    #F7F8FA;
+  --kc-gray-100:   #ECEFF4;
+  --kc-gray-200:   #E2E6ED;
+  --kc-gray-300:   #CBD3DE;
+  --kc-gray-400:   #97A0AE;
+  --kc-gray-500:   #727B89;
+  --kc-gray-600:   #555E6C;
+  --kc-gray-700:   #3B4350;
+  --kc-gray-800:   #1F2A3D;
+  --kc-gray-900:   #101A2C;
+  --kc-dark:       #171A21;
 
   /* Semantic */
-  --kc-success:    #00C853;
-  --kc-warning:    #FF9800;
-  --kc-danger:     #FF1744;
+  --kc-success:    #16794F;
+  --kc-warning:    #B4690E;
+  --kc-danger:     #D71920;
 
   /* Background / Foreground (light) */
-  --background:    #FFFFFF;
-  --foreground:    #0F172A;
+  --background:    #F7F8FA;
+  --foreground:    #171A21;
   --card-bg:       #FFFFFF;
-  --border:        #E4E7EB;
-  --muted:         #F0F2F5;
-  --muted-fg:      #64748B;
+  --border:        #E2E6ED;
+  --muted:         #ECEFF4;
+  --muted-fg:      #727B89;
 
-  /* Typography */
-  --font-sans:     'Inter', 'Poppins', system-ui, sans-serif;
-  --font-display:  'Poppins', 'Inter', system-ui, sans-serif;
+  /* Typography — Hindi Devanagari + Inter */
+  --font-sans:     var(--font-noto-devanagari), var(--font-inter), var(--font-geist-sans), system-ui, sans-serif;
+  --font-display:  var(--font-noto-devanagari), var(--font-inter), var(--font-poppins), system-ui, sans-serif;
 
-  /* Shadows */
-  --shadow-sm:     0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
-  --shadow-md:     0 4px 16px 0 rgb(0 0 0 / 0.10), 0 2px 6px -2px rgb(0 0 0 / 0.08);
-  --shadow-lg:     0 10px 40px -4px rgb(0 0 0 / 0.14), 0 4px 16px -4px rgb(0 0 0 / 0.08);
-  --shadow-xl:     0 24px 64px -8px rgb(0 0 0 / 0.18), 0 8px 24px -8px rgb(0 0 0 / 0.10);
-  --shadow-red:    0 8px 32px -4px rgb(217 4 41 / 0.35);
-  --shadow-blue:   0 8px 32px -4px rgb(0 87 255 / 0.30);
-  --shadow-gold:   0 8px 32px -4px rgb(246 177 0 / 0.30);
+  /* Refined Editorial Shadows */
+  --shadow-sm:     0 1px 2px 0 rgb(16 26 44 / 0.05);
+  --shadow-md:     0 4px 14px -2px rgb(16 26 44 / 0.08), 0 1px 4px -1px rgb(16 26 44 / 0.05);
+  --shadow-lg:     0 12px 30px -6px rgb(16 26 44 / 0.12), 0 4px 12px -4px rgb(16 26 44 / 0.06);
+  --shadow-xl:     0 20px 48px -10px rgb(16 26 44 / 0.16);
+  --shadow-red:    0 6px 20px -4px rgb(215 25 32 / 0.28);
+  --shadow-blue:   0 6px 20px -4px rgb(29 78 137 / 0.24);
+  --shadow-gold:   0 6px 20px -4px rgb(200 164 93 / 0.26);
 
-  /* Radii */
-  --radius-sm:     6px;
-  --radius-md:     10px;
-  --radius-lg:     16px;
-  --radius-xl:     20px;
-  --radius-2xl:    28px;
+  /* Crisp Broadsheet Radii */
+  --radius-sm:     4px;
+  --radius-md:     8px;
+  --radius-lg:     10px;
+  --radius-xl:     12px;
+  --radius-2xl:    16px;
   --radius-full:   9999px;
 
   /* Header */
-  --header-height: 64px;
-  --ticker-height: 40px;
+  --header-height: 68px;
+  --ticker-height: 36px;
 
-  /* Z-index scale */
+  /* Z-index scale (synchronized with src/components/ui/portal.tsx) */
   --z-base:        1;
   --z-sticky:      100;
   --z-header:      200;
-  --z-modal:       300;
-  --z-toast:       400;
+  --z-modal:       9000;
+  --z-picker:      9950;
+  --z-progress:    9999;
 }
 
 /* Dark Mode Tokens */
 .dark {
-  --background:    #070C18;
-  --foreground:    #F1F5F9;
-  --card-bg:       #0D1526;
-  --border:        #1E293B;
-  --muted:         #111827;
-  --muted-fg:      #94A3B8;
-  --kc-bg:         #070C18;
-  --kc-bg-card:    #0D1526;
+  --background:    #0B1220;
+  --foreground:    #F1F4F9;
+  --card-bg:       #101A2C;
+  --border:        #1F2D45;
+  --muted:         #152136;
+  --muted-fg:      #9AA4B5;
+  --kc-bg:         #0B1220;
+  --kc-bg-card:    #101A2C;
 }
 
 /* ── Base Reset ── */
@@ -268,9 +272,25 @@ body {
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee 35s linear infinite;
+  animation: marquee 38s linear infinite;
 }
-.animate-marquee:hover { animation-play-state: paused; }
+.animate-marquee:hover,
+.animate-marquee.ticker-paused {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation-play-state: paused !important;
+  }
+}
+
+/* ── Editorial Hairline Divider ── */
+.editorial-rule {
+  border-top: 2px solid var(--kc-navy);
+}
+.dark .editorial-rule {
+  border-top-color: var(--kc-gold);
+}
 
 /* ── Skeleton Loading ── */
 @keyframes shimmer {
@@ -690,9 +710,8 @@ body {
 .ad-rectangle  { height: 250px; max-width: 336px; }
 .ad-sidebar    { height: 600px; width: 160px; }
 
-/* ── Dark Mode Transition ── */
-* { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease; }
-img, video, svg, canvas { transition: none !important; }
+/* ── Surface Smooth Scrolling (Avoid global * transitions for 60fps mobile scroll) ── */
+.theme-surface { transition: background-color 0.2s ease, border-color 0.2s ease; }
 
 /* ── Responsive Helpers ── */
 @media (max-width: 640px) {
@@ -705,8 +724,37 @@ img, video, svg, canvas { transition: none !important; }
   .hide-tablet { display: none !important; }
 }
 
+/* ── Newsprint E-Paper Texture & Print ── */
+.epaper-sheet {
+  background-color: #FAF6EC;
+  background-image:
+    radial-gradient(rgba(20, 20, 20, 0.03) 1px, transparent 0),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.35), rgba(235, 226, 204, 0.25));
+  background-size: 18px 18px, 100% 100%;
+  color: #141414;
+}
+
+.epaper-justified {
+  text-align: justify;
+  hyphens: auto;
+}
+
 /* ── Print ── */
 @media print {
   .no-print { display: none !important; }
-  body { background: white; color: black; }
+  body { background: white !important; color: black !important; }
+  .epaper-desk { background: white !important; padding: 0 !important; }
+  .epaper-sheet {
+    box-shadow: none !important;
+    border: 1px solid #141414 !important;
+    max-width: none !important;
+    width: 100% !important;
+    transform: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  @page {
+    size: A3 portrait;
+    margin: 8mm;
+  }
 }

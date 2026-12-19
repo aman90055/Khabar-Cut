@@ -1,25 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import { requireAuth } from '@/middleware/rbac';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireSuperAdmin, handleApiAuthError } from '@/middleware/rbac';
+import { createAuditLog } from '@/middleware/audit';
 
-const adminSupabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+export const dynamic = 'force-dynamic';
 
 export async function PATCH(request: NextRequest) {
   try {
-    const currentUser = await requireAuth();
-
-    // Only Super Admin (level 0) or CEO can assign roles
-    if (currentUser.role.slug !== 'super-admin' && currentUser.role.level !== 0) {
-      return NextResponse.json({ error: 'Only Super Admin can change user roles' }, { status: 403 });
-    }
-
+    const currentUser = await requireSuperAdmin();
     const { userId, roleId } = await request.json();
 
     if (!userId || !roleId) {
       return NextResponse.json({ error: 'User ID and Role ID are required' }, { status: 400 });
+    }
+
+    const adminSupabase = createAdminClient();
+    const [{ data: existingUser }, { data: nextRole }] = await Promise.all([
+      adminSupabase
+        .from('users')
+        .select('id, role_id, email, full_name, role:role_id(id, name, slug, level)')
+        .eq('id', userId)
+        .maybeSingle(),
+      adminSupabase
+        .from('roles')
+        .select('id, name, slug, level')
+        .eq('id', roleId)
+        .is('deleted_at', null)
+        .maybeSingle(),
+    ]);
+
+    if (!existingUser) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+    if (!nextRole) {
+      return NextResponse.json({ error: 'Role not found' }, { status: 404 });
+    }
+
+    if (userId === currentUser.id && nextRole.slug !== 'super-admin' && nextRole.level !== 0) {
+      return NextResponse.json(
+        { error: 'आप अपने स्वयं के Super Admin खाते को किसी अन्य पद पर डिमोट नहीं कर सकते।' },
+        { status: 400 }
+      );
     }
 
     const { data: updatedUser, error } = await adminSupabase
@@ -29,15 +50,24 @@ export async function PATCH(request: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', userId)
-      .select('*, role:role_id(*)')
+      .select('*, role:role_id(id, name, slug, level)')
       .single();
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error || !updatedUser) {
+      return NextResponse.json({ error: error?.message || 'Failed to update role' }, { status: 500 });
     }
 
+    await createAuditLog({
+      userId: currentUser.id,
+      action: 'CHANGE_USER_ROLE',
+      entityType: 'user',
+      entityId: userId,
+      oldValues: { roleId: existingUser.role_id },
+      newValues: { roleId, roleSlug: nextRole.slug },
+    });
+
     return NextResponse.json({ success: true, user: updatedUser });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to update role' }, { status: 500 });
+  } catch (err) {
+    return handleApiAuthError(err, 'Failed to update role');
   }
 }

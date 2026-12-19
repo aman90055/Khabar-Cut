@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { generateSlug } from '@/lib/utils';
 import { z } from 'zod';
 
@@ -20,6 +21,7 @@ const districtSchema = z.object({
 });
 
 export async function createState(input: z.infer<typeof stateSchema>) {
+  await requireStaff();
   const validated = stateSchema.parse(input);
   const slug = generateSlug(validated.name);
   const supabase = createAdminClient();
@@ -45,6 +47,7 @@ export async function createState(input: z.infer<typeof stateSchema>) {
 }
 
 export async function updateState(id: string, input: z.infer<typeof stateSchema>) {
+  await requireStaff();
   const validated = stateSchema.parse(input);
   const slug = generateSlug(validated.name);
   const supabase = createAdminClient();
@@ -72,6 +75,7 @@ export async function updateState(id: string, input: z.infer<typeof stateSchema>
 }
 
 export async function deleteState(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -88,6 +92,7 @@ export async function deleteState(id: string) {
 }
 
 export async function createDistrict(input: z.infer<typeof districtSchema>) {
+  await requireStaff();
   const validated = districtSchema.parse(input);
   const slug = generateSlug(validated.name);
   const supabase = createAdminClient();
@@ -113,6 +118,7 @@ export async function createDistrict(input: z.infer<typeof districtSchema>) {
 }
 
 export async function updateDistrict(id: string, input: z.infer<typeof districtSchema>) {
+  await requireStaff();
   const validated = districtSchema.parse(input);
   const slug = generateSlug(validated.name);
   const supabase = createAdminClient();
@@ -140,6 +146,7 @@ export async function updateDistrict(id: string, input: z.infer<typeof districtS
 }
 
 export async function deleteDistrict(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase

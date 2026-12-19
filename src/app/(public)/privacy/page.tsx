@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 export const metadata = {
-  title: 'Privacy Policy | Khabar Cut News',
+  title: 'Privacy Policy',
   description: 'Privacy Policy for Khabar Cut News explaining how we collect, use, protect personal information, cookies, and Google AdSense data.',
 };
 

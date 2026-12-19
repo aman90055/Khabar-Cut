@@ -1,8 +1,8 @@
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import type { BreakingNews } from '@/types/supabase';
 
 export async function getActiveBreakingNews(): Promise<BreakingNews[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const now = new Date().toISOString();
 
   const { data, error } = await supabase
@@ -26,8 +26,8 @@ export async function setBreakingNews(
   priority = 1,
   expiresAt?: string
 ): Promise<boolean> {
-  const supabase = await createClient();
-  const { error } = await supabase.from('breaking_news').insert({
+  const supabase = getPublicClient();
+  const { error } = await (supabase as any).from('breaking_news').insert({
     article_id: articleId,
     title,
     priority,

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, use } from "react";
 import { useRouter } from "next/navigation";
 import { X, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
+import { Portal } from "@/components/ui/portal";
 
 interface Slide {
   id: string;
@@ -81,20 +82,24 @@ export default function WebStoryViewer({ params }: { params: Promise<{ slug: str
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black flex items-center justify-center z-50">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-      </div>
+      <Portal lockScroll>
+        <div className="fixed inset-0 bg-black flex items-center justify-center z-[9000]">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      </Portal>
     );
   }
 
   if (!story || !story.web_story_slides || story.web_story_slides.length === 0) {
     return (
-      <div className="fixed inset-0 bg-black flex flex-col items-center justify-center z-50 text-white">
-        <p>Story not found or has no slides.</p>
-        <button onClick={() => router.back()} className="mt-4 px-4 py-2 bg-white/20 rounded-full hover:bg-white/30 transition">
-          Go Back
-        </button>
-      </div>
+      <Portal lockScroll onEscape={() => router.back()}>
+        <div className="fixed inset-0 bg-black flex flex-col items-center justify-center z-[9000] text-white">
+          <p>Story not found or has no slides.</p>
+          <button onClick={() => router.back()} className="mt-4 px-4 py-2 bg-white/20 rounded-full hover:bg-white/30 transition">
+            Go Back
+          </button>
+        </div>
+      </Portal>
     );
   }
 
@@ -102,7 +107,8 @@ export default function WebStoryViewer({ params }: { params: Promise<{ slug: str
   const currentSlide = slides[currentSlideIndex];
 
   return (
-    <div className="fixed inset-0 bg-black z-50 flex justify-center items-center overflow-hidden">
+    <Portal lockScroll onEscape={() => router.back()}>
+    <div className="fixed inset-0 bg-black z-[9000] flex justify-center items-center overflow-hidden">
       {/* Desktop wrapper to constrain width */}
       <div className="relative w-full h-full sm:w-[400px] sm:h-[800px] sm:max-h-[95vh] sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-2xl">
         
@@ -184,5 +190,6 @@ export default function WebStoryViewer({ params }: { params: Promise<{ slug: str
 
       </div>
     </div>
+    </Portal>
   );
 }

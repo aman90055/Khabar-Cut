@@ -1,33 +1,60 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { getPublicClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import crypto from 'crypto';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const adminScope = searchParams.get('scope') === 'admin';
+  let isStaff = false;
+  if (adminScope) {
+    try {
+      await requireStaff();
+      isStaff = true;
+    } catch {
+      isStaff = false;
+    }
+  }
 
-export async function GET(_request: Request) {
-  const { data: breakingNews, error } = await supabase
+  const supabase = isStaff ? createAdminClient() : getPublicClient();
+
+  let query = supabase
     .from('breaking_news')
-    .select('id, article_id, title, priority, is_active, expires_at, created_at, article:articles!article_id(id, title, slug)')
+    .select('id, article_id, title, priority, is_active, expires_at, created_at, article:articles!article_id(id, title, slug, category:categories!category_id(slug))')
     .order('priority', { ascending: false })
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  if (!isStaff) {
+    query = query.eq('is_active', true);
+  }
+
+  const { data: breakingNews, error } = await query;
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  
+
   // Format for frontend backward compatibility
-  const formatted = (breakingNews ?? []).map((b: any) => ({
+  const formatted = (breakingNews ?? []).map((b: Record<string, unknown>) => ({
     ...b,
     headline: b.title,
     end_at: b.expires_at,
   }));
 
-  return NextResponse.json({ data: formatted });
+  return NextResponse.json(
+    { data: formatted },
+    {
+      headers: isStaff
+        ? { 'Cache-Control': 'no-store' }
+        : { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
+    }
+  );
 }
 
 export async function POST(request: Request) {
   try {
+    await requireStaff();
+    const supabase = createAdminClient();
     const body = await request.json();
     const title = body.title || body.headline;
     if (!title) {
@@ -52,15 +79,17 @@ export async function POST(request: Request) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ data: { ...data, headline: data.title } });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 400 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to create breaking news');
   }
 }
 
 export async function PATCH(request: Request) {
   try {
+    await requireStaff();
+    const supabase = createAdminClient();
     const body = await request.json();
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Record<string, string | number | boolean> = {
       updated_at: new Date().toISOString(),
     };
     if (typeof body.is_active === 'boolean') updatePayload.is_active = body.is_active;
@@ -76,22 +105,28 @@ export async function PATCH(request: Request) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ data: { ...data, headline: data?.title } });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 400 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to update breaking news');
   }
 }
 
 export async function DELETE(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const id = searchParams.get('id');
+  try {
+    await requireStaff();
+    const supabase = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
 
-  if (!id) return NextResponse.json({ error: 'Missing ID' }, { status: 400 });
+    if (!id) return NextResponse.json({ error: 'Missing ID' }, { status: 400 });
 
-  const { error } = await supabase
-    .from('breaking_news')
-    .delete()
-    .eq('id', id);
+    const { error } = await supabase
+      .from('breaking_news')
+      .delete()
+      .eq('id', id);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ success: true });
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to delete breaking news');
+  }
 }

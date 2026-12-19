@@ -2,46 +2,29 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/store/query-keys';
-import { 
-  createVideo, 
-  updateVideo, 
-  deleteVideo, 
-  publishVideo 
+import {
+  createVideo,
+  updateVideo,
+  deleteVideo,
+  publishVideo,
 } from './actions';
 import type { VideoFilters, CreateVideoInput, UpdateVideoInput } from './types';
 
 export function useVideos(filters?: VideoFilters) {
   return useQuery({
-    queryKey: queryKeys.videos.list(filters),
+    queryKey: queryKeys.reels.list(filters),
     queryFn: async () => {
-      const queryStr = filters 
-        ? '?' + new URLSearchParams(
-            Object.entries(filters).reduce((acc, [key, val]) => {
-              if (val !== undefined && val !== null && val !== '') {
-                acc[key] = val.toString();
-              }
-              return acc;
-            }, {} as Record<string, string>)
-          ).toString()
-        : '';
-      const res = await fetch(`/api/videos${queryStr}`);
-      if (!res.ok) throw new Error('Failed to fetch videos list');
-      const json = await res.json();
-      return json.data;
+      const params = new URLSearchParams();
+      if (filters) {
+        Object.entries(filters).forEach(([k, v]) => {
+          if (v !== undefined) params.set(k === 'categorySlug' ? 'category' : k, String(v));
+        });
+      }
+      const queryStr = params.toString() ? `?${params.toString()}` : '';
+      const res = await fetch(`/api/reels${queryStr}`);
+      if (!res.ok) throw new Error('Failed to fetch reels');
+      return res.json();
     },
-  });
-}
-
-export function useVideo(slug: string) {
-  return useQuery({
-    queryKey: queryKeys.videos.detail(slug),
-    queryFn: async () => {
-      const res = await fetch(`/api/videos/by-slug/${slug}`);
-      if (!res.ok) throw new Error('Failed to fetch video');
-      const json = await res.json();
-      return json.data;
-    },
-    enabled: !!slug,
   });
 }
 
@@ -50,11 +33,12 @@ export function useCreateVideo() {
   return useMutation({
     mutationFn: async (data: CreateVideoInput) => {
       const res = await createVideo(data);
-      if (!res.success) throw new Error('Failed to create video');
+      if (!res.success) throw new Error('Failed to create reel');
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.videos.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reels.all });
     },
   });
 }
@@ -64,13 +48,14 @@ export function useUpdateVideo() {
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateVideoInput }) => {
       const res = await updateVideo(id, data);
-      if (!res.success) throw new Error('Failed to update video');
+      if (!res.success) throw new Error('Failed to update reel');
       return res.data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.videos.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reels.all });
       if (data?.slug) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.videos.detail(data.slug) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.reels.detail(data.slug) });
       }
     },
   });
@@ -81,11 +66,12 @@ export function useDeleteVideo() {
   return useMutation({
     mutationFn: async (id: string) => {
       const res = await deleteVideo(id);
-      if (!res.success) throw new Error('Failed to delete video');
+      if (!res.success) throw new Error('Failed to delete reel');
       return res;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.videos.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reels.all });
     },
   });
 }
@@ -95,14 +81,22 @@ export function usePublishVideo() {
   return useMutation({
     mutationFn: async (id: string) => {
       const res = await publishVideo(id);
-      if (!res.success) throw new Error('Failed to publish video');
+      if (!res.success) throw new Error('Failed to publish reel');
       return res.data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.videos.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reels.all });
       if (data?.slug) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.videos.detail(data.slug) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.reels.detail(data.slug) });
       }
     },
   });
 }
+
+// Semantic Reels aliases
+export const useReels = useVideos;
+export const useCreateReel = useCreateVideo;
+export const useUpdateReel = useUpdateVideo;
+export const useDeleteReel = useDeleteVideo;
+export const usePublishReel = usePublishVideo;

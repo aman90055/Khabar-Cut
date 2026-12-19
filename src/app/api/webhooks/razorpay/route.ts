@@ -11,11 +11,16 @@ const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || '';
 
 export async function POST(request: NextRequest) {
   try {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 503 });
+    }
+
     const payload = await request.text();
     const signature = request.headers.get('x-razorpay-signature') || '';
 
-    // Verify webhook signature
-    if (!verifyRazorpayWebhook(payload, signature, RAZORPAY_WEBHOOK_SECRET)) {
+    // Verify webhook signature (fail-closed, timing-safe)
+    if (!verifyRazorpayWebhook(payload, signature, webhookSecret)) {
       console.warn('Invalid Razorpay webhook signature');
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
     }
@@ -170,7 +175,10 @@ function getEndDate(start: Date, cycle: string): Date {
   return end;
 }
 
-async function generateInvoice(supabase: any, paymentId: string, razorpayPayment: {
+async function generateInvoice(
+  supabase: ReturnType<typeof createAdminClient>,
+  paymentId: string,
+  razorpayPayment: {
   id: string;
   amount: number;
   notes: Record<string, string>;

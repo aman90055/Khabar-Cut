@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { revalidateTag } from '@/lib/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { generateSlug } from '@/lib/utils';
 import { CACHE_TAGS, CACHE_PATHS } from '@/lib/constants';
 import { 
@@ -13,10 +14,13 @@ import {
 import type { CreateCategoryInput, UpdateCategoryInput } from './types';
 
 export async function createCategory(input: CreateCategoryInput) {
+  await requireStaff();
   const validated = createCategorySchema.parse(input);
   const supabase = createAdminClient();
 
-  const slug = validated.slug || generateSlug(validated.name);
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const slug = validated.slug || generateSlug(validated.name) || `category-${id.slice(0, 6)}`;
 
   // Check if slug exists
   const { data: existing } = await supabase
@@ -33,6 +37,7 @@ export async function createCategory(input: CreateCategoryInput) {
   const { data: category, error } = await supabase
     .from('categories')
     .insert({
+      id,
       name: validated.name,
       slug,
       description: validated.description || null,
@@ -41,6 +46,7 @@ export async function createCategory(input: CreateCategoryInput) {
       parent_id: validated.parentId || null,
       sort_order: validated.sortOrder ?? 0,
       is_active: validated.isActive ?? true,
+      updated_at: now,
     })
     .select('*')
     .single();
@@ -57,6 +63,7 @@ export async function createCategory(input: CreateCategoryInput) {
 }
 
 export async function updateCategory(id: string, input: UpdateCategoryInput) {
+  await requireStaff();
   const validated = updateCategorySchema.parse({ ...input, id });
   const supabase = createAdminClient();
 
@@ -86,7 +93,7 @@ export async function updateCategory(id: string, input: UpdateCategoryInput) {
     }
   }
 
-  const updateData: Record<string, any> = {
+  const updateData: Record<string, string | number | boolean | null> = {
     updated_at: new Date().toISOString(),
   };
 
@@ -118,6 +125,7 @@ export async function updateCategory(id: string, input: UpdateCategoryInput) {
 }
 
 export async function deleteCategory(id: string) {
+  await requireStaff();
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -137,6 +145,7 @@ export async function deleteCategory(id: string) {
 }
 
 export async function reorderCategories(items: Array<{ id: string; sortOrder: number }>) {
+  await requireStaff();
   const validated = reorderCategoriesSchema.parse(items);
   const supabase = createAdminClient();
 

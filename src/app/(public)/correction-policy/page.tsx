@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 export const metadata = {
-  title: 'Correction Policy | Khabar Cut News',
+  title: 'Correction Policy',
   description: 'Correction and Retraction Policy for Khabar Cut News explaining how errors, updates, and retractions are handled.',
 };
 
@@ -27,9 +27,9 @@ export default function CorrectionPolicyPage() {
 
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">2. सुधार की प्रक्रिया (How Corrections Are Made)</h2>
         <p>
-          - **तथ्यात्मक सुधार (Fact Correction):** खबर में सुधार करने के साथ-साथ लेख के अंत में एक 'Correction Note' जोड़ा जाता है, जिसमें बताया जाता है कि क्या सुधारा गया है और कब सुधारा गया।
+          • <strong>तथ्यात्मक सुधार (Fact Correction):</strong> खबर में सुधार करने के साथ-साथ लेख के अंत में एक &lsquo;Correction Note&rsquo; जोड़ा जाता है, जिसमें बताया जाता है कि क्या सुधारा गया है और कब सुधारा गया।
           <br />
-          - **अद्यतन (Updates):** लगातार विकसित हो रही खबरों में नए तथ्य जुड़ने पर 'Updated' समय के साथ लेख को अपडेट किया जाता है।
+          • <strong>अद्यतन (Updates):</strong> लगातार विकसित हो रही खबरों में नए तथ्य जुड़ने पर &lsquo;Updated&rsquo; समय के साथ लेख को अपडेट किया जाता है।
         </p>
 
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">3. टेकडाउन व रिट्रैक्शन (Retraction)</h2>

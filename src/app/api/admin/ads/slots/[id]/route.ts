@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ const updateSchema = z.object({
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
     const { id } = await params;
     const body = await request.json();
     const data = updateSchema.parse(body);
@@ -66,7 +68,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Update slot error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to update ad slot' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to update ad slot');
   }
 }

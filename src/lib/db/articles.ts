@@ -3,7 +3,7 @@
 // Supabase JS Client — No Prisma
 // ============================================================
 
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import type { ArticleListItem, ArticleWithRelations } from '@/types/supabase';
 
 const ARTICLE_LIST_SELECT = `
@@ -18,7 +18,7 @@ const ARTICLE_LIST_SELECT = `
 const ARTICLE_FULL_SELECT = `
   *,
   category:categories!category_id (*),
-  author:users!author_id (id, full_name, email, avatar_url),
+  author:users!author_id (id, full_name, avatar_url),
   featured_image:media!featured_image_id (*),
   tags:article_tags (tag:tags (*))
 `;
@@ -26,26 +26,48 @@ const ARTICLE_FULL_SELECT = `
 const CATEGORY_SLUG_ALIASES: Record<string, string> = {
   'tech': 'technology',
   'takneek': 'technology',
+  'ai': 'technology',
+  'gadgets': 'technology',
+  'cyber': 'technology',
+  'gaming': 'technology',
   'khel': 'sports',
   'rajniti': 'politics',
+  'elections': 'politics',
   'vigyan': 'science',
   'vyapar': 'business',
+  'startup': 'business',
   'arthavyavastha': 'economy',
+  'market': 'economy',
+  'fuel-price': 'economy',
   'raksha': 'defense',
+  'defence': 'defense',
+  'auto': 'automobile',
   'shiksha': 'education',
+  'literature': 'education',
   'antarrashtriy': 'world',
   'international': 'world',
+  'entertainment': 'world',
   'parivahan': 'transport',
   'paryavaran': 'environment',
+  'weather': 'environment',
   'krishi': 'agriculture',
   'swasthya': 'health',
   'buniyadidhanca': 'infrastructure',
+  'realestate': 'infrastructure',
   'states': 'national',
   'rajyasamachar': 'national',
+  'trending': 'national',
+  'archive': 'national',
+  'information': 'national',
+  'explained': 'national',
+  'full-coverage': 'national',
+  'foryou': 'national',
   'sarkariyojana': 'schemes',
   'paryatan': 'travel',
   'nyaypalika': 'legal',
+  'crime': 'legal',
   'dharm': 'religion',
+  'culture': 'religion',
   'suraksha': 'security',
 };
 
@@ -58,7 +80,7 @@ export async function getPublishedArticles(opts?: {
   trending?: boolean;
   breaking?: boolean;
 }): Promise<ArticleListItem[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const limit = opts?.limit ?? 10;
   const offset = opts?.offset ?? 0;
 
@@ -77,7 +99,7 @@ export async function getPublishedArticles(opts?: {
       .select('id')
       .eq('slug', normSlug)
       .eq('is_active', true)
-      .single();
+      .maybeSingle();
 
     if (!cat) {
       const fallback = await supabase
@@ -85,12 +107,12 @@ export async function getPublishedArticles(opts?: {
         .select('id')
         .eq('slug', opts.categorySlug)
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
       cat = fallback.data;
     }
 
     if (cat) {
-      query = query.eq('category_id', cat.id);
+      query = query.eq('category_id', (cat as { id: string }).id);
     } else {
       return [];
     }
@@ -119,7 +141,7 @@ export async function getArticleBySlug(
   categorySlug: string,
   articleSlug: string
 ): Promise<ArticleWithRelations | null> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   let decodedSlug = articleSlug;
   try {
@@ -127,13 +149,14 @@ export async function getArticleBySlug(
   } catch {}
 
   // 1. Try with decodedSlug
-  let { data, error } = await supabase
+  const { data: initialData, error } = await supabase
     .from('articles')
     .select(ARTICLE_FULL_SELECT)
     .eq('slug', decodedSlug)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
     .maybeSingle();
+  let data = initialData;
 
   // 2. If not found, try with raw articleSlug
   if (!data && decodedSlug !== articleSlug) {
@@ -166,9 +189,11 @@ export async function getArticleBySlug(
   }
 
   // Normalize tags from join table
+  const rawRow = data as Record<string, unknown>;
+  const rawTags = Array.isArray(rawRow.tags) ? (rawRow.tags as Array<{ tag?: unknown }>) : [];
   const normalized = {
-    ...data,
-    tags: (data as any).tags?.map((t: any) => t.tag) ?? [],
+    ...rawRow,
+    tags: rawTags.map((t) => t.tag),
   };
 
   return normalized as unknown as ArticleWithRelations;
@@ -194,7 +219,7 @@ export async function incrementArticleViews(
   articleId: string,
   sessionId?: string
 ): Promise<void> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   await supabase.rpc('increment_article_views', {
     p_article_id: articleId,
     p_session_id: sessionId ?? null,
@@ -206,7 +231,7 @@ export async function getArticlesByState(
   stateId: string,
   limit = 10
 ): Promise<ArticleListItem[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   const { data, error } = await supabase
     .from('articles')
@@ -226,7 +251,7 @@ export async function searchArticles(
   query: string,
   limit = 10
 ): Promise<ArticleListItem[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   const { data, error } = await supabase
     .from('articles')
@@ -246,20 +271,20 @@ export async function getArticlesByStateSlug(
   stateSlug: string,
   limit = 10
 ): Promise<ArticleListItem[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   // Get state id first
   const { data: state } = await supabase
     .from('states')
     .select('id')
     .eq('slug', stateSlug)
-    .single();
+    .maybeSingle();
   if (!state) return [];
   const { data, error } = await supabase
     .from('articles')
     .select(ARTICLE_LIST_SELECT)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
-    .eq('state_id', state.id)
+    .eq('state_id', (state as { id: string }).id)
     .order('published_at', { ascending: false })
     .limit(limit);
   if (error) return [];
@@ -271,19 +296,19 @@ export async function getArticlesByDistrictSlug(
   districtSlug: string,
   limit = 10
 ): Promise<ArticleListItem[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data: district } = await supabase
     .from('districts')
     .select('id')
     .eq('slug', districtSlug)
-    .single();
+    .maybeSingle();
   if (!district) return [];
   const { data, error } = await supabase
     .from('articles')
     .select(ARTICLE_LIST_SELECT)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
-    .eq('district_id', district.id)
+    .eq('district_id', (district as { id: string }).id)
     .order('published_at', { ascending: false })
     .limit(limit);
   if (error) return [];

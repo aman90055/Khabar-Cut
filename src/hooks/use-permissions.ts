@@ -41,12 +41,14 @@ export function usePermissions() {
     return roleLevel <= requiredLevel;
   };
 
-  const isAdmin = userRole === 'super-admin' || userRole === 'ceo' || userRole === 'editor-in-chief' || userRole === 'managing-editor';
+  const isSuperAdmin = userRole === 'super-admin' || roleLevel === 0;
+  const isAdmin = isSuperAdmin || userRole === 'ceo' || userRole === 'editor-in-chief' || userRole === 'managing-editor';
 
   return {
     hasPermission,
     canAccess,
     userRole,
+    isSuperAdmin,
     isAdmin,
     isLoading,
   };

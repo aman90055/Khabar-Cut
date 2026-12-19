@@ -1,41 +1,26 @@
-import { getStateBySlug, getDistrictsByState } from '@/lib/db/states';
-import { getPublishedArticles } from '@/lib/db/articles';
-import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { format } from 'date-fns';
-import { hi } from 'date-fns/locale';
+import { notFound } from 'next/navigation';
+import { ChevronRight, Clock, MapPin, Newspaper, User } from 'lucide-react';
+import { getStateBySlug, getDistrictsByState } from '@/lib/db/states';
+import { getArticlesByState, getPublishedArticles } from '@/lib/db/articles';
 import { SidebarAd } from '@/components/ads/google-ad';
-import type { Metadata } from 'next';
-import { Clock, User } from 'lucide-react';
+import { siteConfig } from '@/config/site';
+import { safeJsonLd } from '@/utils/sanitize';
+import { formatIstDate } from '@/lib/date';
+import { getCategoryLabel } from '@/lib/category-labels';
 import type { ArticleListItem } from '@/types/supabase';
 
 export const revalidate = 60;
 
-// Helper functions
-const imgUrl = (article: any) => 
-  article.featured_image?.public_url || article.featuredImage?.url || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&q=80';
-const authorName = (article: any) => 
-  article.author?.display_name || article.author?.fullName || 'खबर कट';
-const pubDate = (article: any) => 
-  article.published_at ? format(new Date(article.published_at), 'dd MMM yyyy', { locale: hi }) : '';
-
-const FALLBACK_STATES = [
-  { id: '1', name: 'झारखंड', slug: 'jharkhand', code: 'JH', is_active: true, created_at: '' },
-  { id: '2', name: 'बिहार', slug: 'bihar', code: 'BR', is_active: true, created_at: '' },
-  { id: '3', name: 'उत्तर प्रदेश', slug: 'uttar-pradesh', code: 'UP', is_active: true, created_at: '' },
-  { id: '4', name: 'दिल्ली', slug: 'delhi', code: 'DL', is_active: true, created_at: '' },
-  { id: '5', name: 'महाराष्ट्र', slug: 'maharashtra', code: 'MH', is_active: true, created_at: '' },
-  { id: '6', name: 'राजस्थान', slug: 'rajasthan', code: 'RJ', is_active: true, created_at: '' },
-  { id: '7', name: 'मध्य प्रदेश', slug: 'madhya-pradesh', code: 'MP', is_active: true, created_at: '' },
-  { id: '8', name: 'छत्तीसगढ़', slug: 'chhattisgarh', code: 'CG', is_active: true, created_at: '' },
-  { id: '9', name: 'पश्चिम बंगाल', slug: 'west-bengal', code: 'WB', is_active: true, created_at: '' },
-  { id: '10', name: 'ओडिशा', slug: 'odisha', code: 'OD', is_active: true, created_at: '' },
-];
-
-type Props = {
+interface Props {
   params: Promise<{ slug: string }>;
-};
+}
+
+const getImgUrl = (article: ArticleListItem) =>
+  article.featured_image?.public_url ||
+  'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&q=80';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug: rawSlug } = await params;
@@ -43,13 +28,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     slug = decodeURIComponent(rawSlug);
   } catch {}
-  let state = await getStateBySlug(slug);
+  const state = (await getStateBySlug(slug)) || (await getStateBySlug(rawSlug));
   if (!state) {
-    state = FALLBACK_STATES.find((s) => s.slug === slug || s.slug === rawSlug) as any;
+    return { title: 'राज्य नहीं मिला' };
   }
+  const canonical = `${siteConfig.url}/states/${encodeURIComponent(state.slug)}`;
   return {
-    title: `${state?.name || slug} समाचार | Khabar Cut`,
-    description: `${state?.name || slug} की ताज़ा खबरें, विश्लेषण और विशेष रिपोर्ट।`,
+    title: `${state.name} समाचार — ताज़ा खबरें व जिलेवार रिपोर्ट`,
+    description: `${state.name} की ताज़ा खबरें, राजनीति, विकास और जिलावार विशेष रिपोर्ट — Khabar Cut।`,
+    alternates: { canonical },
+    openGraph: {
+      title: `${state.name} समाचार`,
+      description: `${state.name} की ताज़ा हिंदी खबरें और जिलेवार अपडेट्स।`,
+      url: canonical,
+      type: 'website',
+    },
   };
 }
 
@@ -59,79 +52,172 @@ export default async function StatePage({ params }: Props) {
   try {
     slug = decodeURIComponent(rawSlug);
   } catch {}
-  
-  let state = (await getStateBySlug(slug)) || (await getStateBySlug(rawSlug));
-  
+
+  const state = (await getStateBySlug(slug)) || (await getStateBySlug(rawSlug));
   if (!state) {
-    const fallbackState = FALLBACK_STATES.find(s => s.slug === slug || s.slug === rawSlug);
-    if (!fallbackState) {
-      notFound();
-    }
-    state = fallbackState as any;
+    notFound();
   }
 
-  const articles = await getPublishedArticles({ categorySlug: slug, limit: 12 });
-  const districts = await getDistrictsByState(state!.id);
+  const [stateArticles, districts, categoryArticles] = await Promise.all([
+    getArticlesByState(state.id, 18),
+    getDistrictsByState(state.id),
+    // Merge category-slug tagged stories only when a matching category exists (e.g. jharkhand)
+    getPublishedArticles({ categorySlug: state.slug, limit: 12 }),
+  ]);
+
+  // Deduplicate real articles tagged by state_id or matching state category slug
+  const seen = new Set<string>();
+  const articles: ArticleListItem[] = [];
+  for (const item of [...stateArticles, ...categoryArticles]) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      articles.push(item);
+    }
+  }
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'होम', item: siteConfig.url },
+      { '@type': 'ListItem', position: 2, name: 'राज्य समाचार', item: `${siteConfig.url}/states` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: state.name,
+        item: `${siteConfig.url}/states/${encodeURIComponent(state.slug)}`,
+      },
+    ],
+  };
 
   return (
-    <main className="container mx-auto px-4 py-8">
+    <main className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-8 bg-[#F7F8FA] dark:bg-transparent">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
+
+      {/* Breadcrumbs */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#727B89] mb-5">
+        <Link href="/" className="hover:text-[#D71920]">
+          होम
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <Link href="/states" className="hover:text-[#D71920]">
+          राज्य समाचार
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <span className="font-bold text-[#101A2C] dark:text-white">{state.name}</span>
+      </nav>
+
       <div className="flex flex-col lg:flex-row gap-8">
-        <div className="flex-1">
-          <h1 className="text-4xl font-bold mb-6">{state?.name} समाचार</h1>
-          
-          {districts && districts.length > 0 && (
-            <div className="mb-8 overflow-x-auto pb-4 hide-scrollbar">
-              <div className="flex gap-2">
+        <div className="flex-1 min-w-0">
+          <header className="mb-6 pb-5 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white font-black text-sm flex items-center justify-center shrink-0">
+                {state.code}
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-black text-[#101A2C] dark:text-white">
+                  {state.name} समाचार
+                </h1>
+                <p className="text-xs sm:text-sm text-[#727B89] dark:text-slate-400">
+                  {articles.length} प्रकाशित खबरें
+                  {districts.length > 0 ? ` • ${districts.length} जिले` : ''}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/states"
+              className="text-xs font-bold text-[#D71920] hover:underline"
+            >
+              ← सभी 28 राज्य व 8 UT
+            </Link>
+          </header>
+
+          {/* Districts Navigation */}
+          {districts.length > 0 && (
+            <section aria-label="जिलेवार खबरें" className="mb-7">
+              <h2 className="text-xs font-black uppercase tracking-wider text-[#727B89] mb-2.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#D71920]" /> प्रमुख जिले
+              </h2>
+              <div className="flex flex-wrap gap-2">
                 {districts.map((district) => (
                   <Link
                     key={district.id}
-                    href={`/districts/${district.slug}`}
-                    className="whitespace-nowrap px-4 py-2 rounded-full border border-white/10 bg-white/5 hover:bg-primary/20 hover:text-primary transition-colors text-sm"
+                    href={`/states/${encodeURIComponent(state.slug)}/${encodeURIComponent(district.slug)}`}
+                    className="px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1526] text-xs font-semibold text-[#171A21] dark:text-slate-200 hover:border-[#D71920] hover:text-[#D71920] transition-colors"
                   >
                     {district.name}
                   </Link>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
           {articles.length === 0 ? (
-            <div className="p-8 text-center rounded-xl border border-white/10 bg-white/5">
-              <p className="text-xl text-muted-foreground">अभी कोई खबर नहीं है</p>
+            <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-white/15 bg-white dark:bg-[#0D1526] space-y-3">
+              <Newspaper className="w-10 h-10 text-[#727B89] mx-auto" />
+              <h2 className="text-base font-bold text-[#101A2C] dark:text-white">
+                {state.name} के लिए अभी कोई टैग की गई खबर नहीं है
+              </h2>
+              <p className="text-xs text-[#727B89] max-w-md mx-auto">
+                संपादकीय टीम द्वारा इस राज्य की खबरें प्रकाशित होते ही वे यहाँ दिखाई देंगी। तब तक राष्ट्रीय व अन्य राज्यों की खबरें पढ़ें।
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-2">
+                <Link
+                  href="/national"
+                  className="px-4 py-2 rounded-lg bg-[#D71920] text-white text-xs font-bold hover:bg-red-700"
+                >
+                  देश की खबरें पढ़ें
+                </Link>
+                <Link
+                  href="/states"
+                  className="px-4 py-2 rounded-lg border border-slate-300 dark:border-white/15 text-xs font-bold text-[#101A2C] dark:text-white hover:border-[#D71920]"
+                >
+                  अन्य राज्य चुनें
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {articles.map((article: any) => (
+              {articles.map((article) => (
                 <Link
                   key={article.id}
                   href={`/${article.category?.slug || 'national'}/${article.slug}`}
-                  className="group rounded-xl border border-white/10 bg-white/5 overflow-hidden flex flex-col hover:border-primary/50 transition-colors"
+                  className="group rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1526] overflow-hidden flex flex-col hover:border-[#D71920] hover:shadow-md transition-all"
                 >
-                  <div className="aspect-[16/9] relative overflow-hidden">
+                  <div className="aspect-[16/9] relative overflow-hidden bg-slate-100 dark:bg-slate-900">
                     <Image
-                      src={imgUrl(article)}
+                      src={getImgUrl(article)}
                       alt={article.title || ''}
                       fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     {article.category && (
-                      <span className="absolute top-4 left-4 px-3 py-1 bg-primary text-white text-xs font-bold rounded-full">
-                        {article.category.name}
+                      <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#D71920] text-white text-[10px] font-bold rounded">
+                        {getCategoryLabel(article.category.slug, article.category.name)}
                       </span>
                     )}
                   </div>
                   <div className="p-4 flex flex-col flex-1">
-                    <h3 className="text-lg font-bold mb-3 group-hover:text-primary transition-colors line-clamp-2">
+                    <h2 className="text-base font-bold text-[#171A21] dark:text-white mb-2 group-hover:text-[#D71920] transition-colors line-clamp-2 leading-snug">
                       {article.title}
-                    </h3>
-                    <div className="mt-auto flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <User className="h-3 w-3" />
-                        {authorName(article)}
+                    </h2>
+                    {article.excerpt && (
+                      <p className="text-xs text-[#727B89] dark:text-slate-400 line-clamp-2 mb-3">
+                        {article.excerpt}
+                      </p>
+                    )}
+                    <div className="mt-auto pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px] text-[#727B89]">
+                      <span className="flex items-center gap-1 truncate">
+                        <User className="h-3 w-3 shrink-0" />
+                        {article.author?.display_name || 'खबर कट'}
                       </span>
-                      <span className="flex items-center gap-1">
+                      <span className="flex items-center gap-1 shrink-0">
                         <Clock className="h-3 w-3" />
-                        {pubDate(article)}
+                        {formatIstDate(article.published_at, true)}
                       </span>
                     </div>
                   </div>
@@ -140,9 +226,9 @@ export default async function StatePage({ params }: Props) {
             </div>
           )}
         </div>
-        
-        <aside className="lg:w-[300px] xl:w-[336px]">
-          <div className="sticky top-24">
+
+        <aside className="lg:w-[320px] xl:w-[336px] shrink-0">
+          <div className="lg:sticky lg:top-32">
             <SidebarAd />
           </div>
         </aside>

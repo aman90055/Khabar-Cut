@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
 import { AIService } from '@/lib/ai/service';
-import { createClient } from '@/lib/supabase/server';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    await requireStaff();
 
     const { content } = await request.json();
 
@@ -43,7 +38,7 @@ Output raw JSON strictly containing keys:
     }
 
     return NextResponse.json(socialData);
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Server error');
   }
 }

@@ -1,13 +1,53 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { after, NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { getPublicClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { hasPermission } from '@/config/permissions';
+import { escapePostgrestFilter, sanitizeHtml } from '@/utils/sanitize';
+import {
+  computeWordCount,
+  resolveFeaturedImageId,
+  revalidateArticleCaches,
+  syncArticlePhotoCredit,
+  syncArticleSeo,
+  syncArticleTags,
+} from '@/lib/db/article-mutations';
+import { generateEnglishSeoSlug } from '@/lib/seo/ai-slug';
+import {
+  buildFallbackSeoSlug,
+  containsNonAscii,
+  isCleanEnglishSlug,
+  sanitizeAsciiSlug,
+} from '@/lib/seo/slug';
+import { pingIndexNowForArticle } from '@/lib/seo/indexnow';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const ALLOWED_ARTICLE_STATUSES = new Set([
+  'DRAFT',
+  'IN_REVIEW',
+  'APPROVED',
+  'PUBLISHED',
+  'ARCHIVED',
+  'REJECTED',
+]);
+
+function normalizeArticleStatus(raw?: string | null): string {
+  const upper = (raw || 'DRAFT').toUpperCase();
+  if (upper === 'REVIEW') return 'IN_REVIEW';
+  return ALLOWED_ARTICLE_STATUSES.has(upper) ? upper : 'DRAFT';
+}
 
 export async function GET(request: Request) {
   try {
+    let staffUser: Awaited<ReturnType<typeof requireStaff>> | null = null;
+    try {
+      staffUser = await requireStaff();
+    } catch {
+      staffUser = null;
+    }
+    const isStaff = Boolean(staffUser);
+
+    const supabase = isStaff ? createAdminClient() : getPublicClient();
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10));
     const rawPageSize = parseInt(searchParams.get('pageSize') ?? '20', 10);
@@ -15,29 +55,44 @@ export async function GET(request: Request) {
     const status = searchParams.get('status') ?? undefined;
     const search = searchParams.get('search') ?? undefined;
 
-    // Matches our 25-table schema exactly
     let query = supabase
       .from('articles')
       .select(
         `
         id, title, slug, excerpt, status,
-        published_at, created_at, views:view_count,
+        published_at, created_at, view_count, views:view_count,
         is_featured, is_breaking,
-        category:categories!category_id ( name, slug ),
-        author:users!author_id ( display_name:full_name )
+        category:categories!category_id ( id, name, slug ),
+        author:users!author_id ( id, full_name, display_name:full_name ),
+        featured_image:media!featured_image_id ( id, url, alt_text )
         `,
         { count: 'exact' }
       )
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .range((page - 1) * pageSize, page * pageSize - 1);
 
-    if (status && status !== 'ALL') {
-      const mappedStatus = status.toUpperCase();
-      query = query.eq('status', mappedStatus);
+    if (!isStaff) {
+      query = query.eq('status', 'PUBLISHED').eq('visibility', 'PUBLIC');
+    } else {
+      if (status && status !== 'ALL') {
+        query = query.eq('status', normalizeArticleStatus(status));
+      }
+      // Reporters, contributors, and CEO see only their own authored articles inside CMS
+      const roleSlug = staffUser?.role?.slug || '';
+      if (
+        staffUser &&
+        ['reporter', 'district-reporter', 'contributor', 'ceo'].includes(roleSlug)
+      ) {
+        query = query.eq('author_id', staffUser.id);
+      }
     }
 
     if (search) {
-      query = query.or(`title.ilike.%${search}%,excerpt.ilike.%${search}%`);
+      const safeSearch = escapePostgrestFilter(search);
+      if (safeSearch) {
+        query = query.or(`title.ilike.%${safeSearch}%,excerpt.ilike.%${safeSearch}%`);
+      }
     }
 
     const { data: articles, count, error } = await query;
@@ -50,8 +105,25 @@ export async function GET(request: Request) {
     const total = count ?? 0;
     const totalPages = Math.ceil(total / pageSize);
 
+    const formattedArticles = (articles ?? []).map((a: Record<string, unknown>) => {
+      const authorObj = (Array.isArray(a.author) ? a.author[0] : a.author) as Record<string, unknown> | null;
+      return {
+        ...a,
+        categories: a.category,
+        view_count: a.view_count ?? a.views ?? 0,
+        views: a.views ?? a.view_count ?? 0,
+        author: authorObj
+          ? {
+              ...authorObj,
+              full_name: authorObj.full_name || authorObj.display_name || 'Aman Vishwakarma',
+              display_name: authorObj.display_name || authorObj.full_name || 'Aman Vishwakarma',
+            }
+          : { full_name: 'Aman Vishwakarma', display_name: 'Aman Vishwakarma' },
+      };
+    });
+
     return NextResponse.json({
-      data: articles ?? [],
+      data: formattedArticles,
       meta: { total, page, pageSize, totalPages },
     });
   } catch (err) {
@@ -62,48 +134,94 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const staffUser = await requireStaff();
+    if (!hasPermission(staffUser.role.slug, 'articles', 'create')) {
+      return NextResponse.json(
+        { error: 'आपके पद को नया आर्टिकल बनाने की अनुमति नहीं है।' },
+        { status: 403 }
+      );
+    }
+    const supabase = createAdminClient();
     const body = await request.json();
     const {
-      title, slug, short_description, excerpt, content,
-      category_id, status, is_featured, is_breaking, is_trending,
-      author_id, seo_title, seo_description, tags,
+      title,
+      slug,
+      short_description,
+      excerpt,
+      content,
+      category_id,
+      status,
+      is_featured,
+      is_breaking,
+      author_id,
+      seo_title,
+      seo_description,
+      focus_keyword,
+      featured_image_url,
+      featured_image_media_id,
+      featured_image_id,
+      photo_credit,
+      tags,
     } = body;
 
-    if (!title) {
+    if (!title || typeof title !== 'string' || !title.trim()) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
 
-    // Auto-generate slug from Hindi/English title (supports Unicode characters)
-    const generatedSlug = title
-      .toLowerCase()
-      .trim()
-      .replace(/[^\p{L}\p{N}\s-]/gu, '')
-      .replace(/\s+/g, '-')
-      .replace(/(^-|-$)/g, '')
-      .substring(0, 100);
-
-    const articleSlug = slug || generatedSlug || `news-${Date.now()}`;
-
-    const articleStatus = status || 'draft';
+    const rawIncomingSlug = typeof slug === 'string' ? slug.trim() : '';
+    let articleSlug = '';
+    if (rawIncomingSlug && !containsNonAscii(rawIncomingSlug)) {
+      const sanitized = sanitizeAsciiSlug(rawIncomingSlug);
+      if (isCleanEnglishSlug(sanitized)) {
+        articleSlug = sanitized;
+      }
+    }
+    if (!articleSlug) {
+      const generated = await generateEnglishSeoSlug(title.trim());
+      articleSlug = generated.slug || buildFallbackSeoSlug(title.trim()) || `news-${Date.now().toString(36)}`;
+    }
+    const roleSlug = staffUser.role.slug;
+    const isOwnOnlyRole = ['reporter', 'district-reporter', 'contributor', 'ceo'].includes(roleSlug);
+    const cannotPublishRole = ['reporter', 'district-reporter', 'contributor'].includes(roleSlug);
+    const requestedStatus = normalizeArticleStatus(status);
+    const normalizedStatus =
+      cannotPublishRole && ['PUBLISHED', 'APPROVED', 'ARCHIVED', 'REJECTED'].includes(requestedStatus)
+        ? 'IN_REVIEW'
+        : requestedStatus;
+    const now = new Date().toISOString();
+    const resolvedAuthorId = isOwnOnlyRole ? staffUser.id : (author_id || staffUser.id);
+    const resolvedFeaturedId = await resolveFeaturedImageId(
+      supabase,
+      featured_image_media_id || featured_image_id,
+      featured_image_url,
+      staffUser.id,
+      title.trim()
+    );
+    const wordCount = computeWordCount(content);
+    const sanitizedContent = typeof content === 'string' ? sanitizeHtml(content) : (content || '');
 
     const { data: article, error } = await supabase
       .from('articles')
       .insert({
-        title,
-        slug: articleSlug,
+        id: crypto.randomUUID(),
+        title: title.trim(),
+        slug: `${articleSlug}-${crypto.randomUUID().slice(0, 5)}`,
         excerpt: excerpt || short_description || null,
-        content: content || '',
+        content: sanitizedContent,
+        featured_image_id: resolvedFeaturedId,
         category_id: category_id || null,
-        author_id: author_id || null,
-        status: articleStatus.toUpperCase(),
-        is_featured: is_featured || false,
-        is_breaking: is_breaking || false,
-        published_at: articleStatus.toUpperCase() === 'PUBLISHED' ? new Date().toISOString() : null,
+        author_id: resolvedAuthorId,
+        status: normalizedStatus,
+        is_featured: Boolean(is_featured),
+        is_breaking: Boolean(is_breaking),
+        published_at: normalizedStatus === 'PUBLISHED' ? now : null,
         visibility: 'PUBLIC',
         view_count: 0,
-        reading_time: Math.max(1, Math.ceil((content?.length || 0) / 1500)),
+        word_count: wordCount,
+        reading_time: Math.max(1, Math.ceil(wordCount / 200)),
+        updated_at: now,
       })
-      .select()
+      .select('*, category:categories!category_id(slug)')
       .single();
 
     if (error) {
@@ -111,18 +229,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Attach tags if provided
-    if (tags && Array.isArray(tags) && tags.length > 0 && article) {
-      const tagRows = tags.map((tagId: string) => ({
-        article_id: article.id,
-        tag_id: tagId,
-      }));
-      await supabase.from('article_tags').insert(tagRows);
+    if (article) {
+      await Promise.all([
+        syncArticleTags(supabase, article.id, tags),
+        syncArticleSeo(supabase, article.id, seo_title, seo_description, focus_keyword),
+        syncArticlePhotoCredit(supabase, resolvedFeaturedId, photo_credit),
+      ]);
+      const cat = Array.isArray(article.category) ? article.category[0] : article.category;
+      const catSlug = (cat as { slug?: string } | null)?.slug;
+      revalidateArticleCaches(article.slug, catSlug);
+      if (article.status === 'PUBLISHED') {
+        after(() => pingIndexNowForArticle(article.slug, catSlug, { includeFeeds: true }));
+      }
     }
 
-    return NextResponse.json({ data: article, success: true });
+    return NextResponse.json({ data: article, success: true }, { status: 201 });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to create article');
   }
 }

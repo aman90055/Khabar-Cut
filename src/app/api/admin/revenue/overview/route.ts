@@ -3,11 +3,13 @@
 // =============================================================================
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    await requireStaff();
     const supabase = createAdminClient();
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
@@ -146,7 +148,6 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error('Revenue overview error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch revenue overview' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch revenue overview');
   }
 }

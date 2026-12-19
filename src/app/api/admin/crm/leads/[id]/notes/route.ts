@@ -3,12 +3,11 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
-
-const adminSupabase = createAdminClient();
 
 const noteSchema = z.object({
   authorId: z.string().min(1).default('admin'),
@@ -18,6 +17,8 @@ const noteSchema = z.object({
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { id } = await params;
     const { data: notes, error } = await adminSupabase
       .from('lead_notes')
@@ -40,13 +41,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }));
 
     return NextResponse.json({ success: true, data: formatted });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to fetch notes' }, { status: 500 });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Failed to fetch notes');
   }
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const staffUser = await requireStaff();
+    const adminSupabase = createAdminClient();
     const { id } = await params;
     const body = await request.json();
     const data = noteSchema.parse(body);
@@ -54,12 +57,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const now = new Date().toISOString();
     const newId = crypto.randomUUID();
 
+    const isUuid = (v?: string) => v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    const validAuthorId = isUuid(data.authorId) ? data.authorId : staffUser.id;
+
     const { data: note, error: noteError } = await adminSupabase
       .from('lead_notes')
       .insert({
         id: newId,
         lead_id: id,
-        author_id: data.authorId || 'admin',
+        author_id: validAuthorId,
         type: data.type,
         content: data.content,
         created_at: now,
@@ -93,10 +99,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         createdAt: note.created_at,
       }
     }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to create note' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to create note');
   }
 }

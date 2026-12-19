@@ -3,11 +3,10 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
-
-const adminSupabase = createAdminClient();
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
@@ -30,6 +29,8 @@ const updateSchema = z.object({
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { id } = await params;
     const { data: lead, error: leadError } = await adminSupabase
       .from('leads')
@@ -100,14 +101,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       success: true,
       data: formattedLead,
     });
-  } catch (error: any) {
-    console.error('Fetch lead error:', error);
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to fetch lead' }, { status: 500 });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Failed to fetch lead');
   }
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { id } = await params;
     const body = await request.json();
     const data = updateSchema.parse(body);
@@ -162,17 +164,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     };
 
     return NextResponse.json({ success: true, data: formattedLead });
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Update lead error:', error);
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to update lead' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to update lead');
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
     const { id } = await params;
     const { error } = await adminSupabase
       .from('leads')
@@ -184,7 +187,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     return NextResponse.json({ success: true, message: 'Lead deleted' });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message || 'Failed to delete lead' }, { status: 500 });
+  } catch (error: unknown) {
+    return handleApiAuthError(error, 'Failed to delete lead');
   }
 }

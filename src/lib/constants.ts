@@ -7,6 +7,7 @@ export const PAGINATION = {
 
 export const MEDIA = {
   MAX_FILE_SIZE: 10 * 1024 * 1024, // 10MB
+  MAX_VIDEO_SIZE: 50 * 1024 * 1024, // 50MB
   ALLOWED_IMAGE_TYPES: [
     'image/jpeg',
     'image/png',
@@ -14,7 +15,13 @@ export const MEDIA = {
     'image/gif',
     'image/svg+xml',
   ] as const,
-  ALLOWED_VIDEO_TYPES: ['video/mp4', 'video/webm'] as const,
+  ALLOWED_VIDEO_TYPES: [
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/x-m4v',
+    'video/ogg',
+  ] as const,
   ALLOWED_DOCUMENT_TYPES: [
     'application/pdf',
     'application/msword',
@@ -58,6 +65,7 @@ export const CACHE_TAGS = {
   BREAKING_NEWS: 'breaking-news',
   WEB_STORIES: 'web-stories',
   VIDEOS: 'videos',
+  REELS: 'reels',
   LIVE_BLOGS: 'live-blogs',
   ANALYTICS: 'analytics',
   ADVERTISEMENTS: 'advertisements',
@@ -68,6 +76,7 @@ export const CACHE_TAGS = {
 export const CACHE_PATHS = {
   HOME: '/',
   ARTICLES: '/articles',
+  REELS: '/reels',
   ADMIN_ARTICLES: '/admin/articles',
   ADMIN_CATEGORIES: '/admin/categories',
   ADMIN_USERS: '/admin/users',
@@ -80,5 +89,6 @@ export const CACHE_PATHS = {
   ADMIN_BREAKING: '/admin/breaking-news',
   ADMIN_WEB_STORIES: '/admin/web-stories',
   ADMIN_VIDEOS: '/admin/videos',
+  ADMIN_REELS: '/admin/reels',
   ADMIN_LIVE_BLOGS: '/admin/live-blogs',
 } as const;

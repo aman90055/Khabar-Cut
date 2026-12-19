@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireSuperAdmin, handleApiAuthError } from '@/middleware/rbac';
+import { escapePostgrestFilter } from '@/utils/sanitize';
 
 export async function GET(request: Request) {
   try {
+    await requireSuperAdmin();
+    const supabase = createAdminClient();
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10));
     const pageSize = 50;
@@ -25,7 +24,10 @@ export async function GET(request: Request) {
       .range((page - 1) * pageSize, page * pageSize - 1);
 
     if (search) {
-      query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
+      const safeSearch = escapePostgrestFilter(search);
+      if (safeSearch) {
+        query = query.or(`full_name.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%`);
+      }
     }
 
     const { data: users, count, error } = await query;
@@ -48,7 +50,6 @@ export async function GET(request: Request) {
       meta: { total: count ?? 0, page, pageSize },
     });
   } catch (err) {
-    console.error('Users route error:', err);
-    return NextResponse.json({ data: [], meta: { total: 0 } });
+    return handleApiAuthError(err, 'Failed to fetch users');
   }
 }

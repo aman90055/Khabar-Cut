@@ -18,8 +18,8 @@ export default function AdminError({
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 shadow-xl text-center space-y-6">
-        <div className="w-16 h-16 bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-2xl flex items-center justify-center mx-auto">
+      <div className="max-w-md w-full bg-white dark:bg-[#0D1320] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-8 shadow-2xl text-center space-y-6">
+        <div className="w-16 h-16 bg-red-500/10 text-[#D90429] dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto ring-1 ring-red-500/20">
           <AlertCircle className="w-8 h-8" />
         </div>
 

@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
 import { AIService } from '@/lib/ai/service';
-import { createClient } from '@/lib/supabase/server';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    await requireStaff();
 
     const systemPrompt = `You are a Digital Strategy Analyst at Khabar Cut.
 Formulate trending Indian search topics, hashtags, and keywords based on current national events.
@@ -36,7 +31,7 @@ Output raw JSON strictly matching the keys:
     }
 
     return NextResponse.json(trends);
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Server error');
   }
 }

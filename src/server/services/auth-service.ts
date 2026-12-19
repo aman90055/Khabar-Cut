@@ -11,14 +11,27 @@ const adminSupabase = createClient(
 export class AuthService {
   public static async handleAuthCallback(supabaseUser: SupabaseUser) {
     const email = supabaseUser.email!;
-    const fullName = supabaseUser.user_metadata?.full_name || supabaseUser.user_metadata?.name || 'Reader';
-    const avatarUrl = supabaseUser.user_metadata?.avatar_url || null;
+    const metaName =
+      supabaseUser.user_metadata?.full_name ||
+      supabaseUser.user_metadata?.name ||
+      email?.split('@')[0] ||
+      'Reader';
+    const avatarUrl =
+      supabaseUser.user_metadata?.avatar_url ||
+      supabaseUser.user_metadata?.picture ||
+      null;
+    const provider =
+      supabaseUser.app_metadata?.provider ||
+      (Array.isArray(supabaseUser.app_metadata?.providers)
+        ? supabaseUser.app_metadata.providers[0]
+        : null) ||
+      'email';
 
     let { data: readerRole } = await adminSupabase
       .from('roles')
       .select('id')
       .eq('slug', 'reader')
-      .single();
+      .maybeSingle();
 
     if (!readerRole) {
       const { data: newRole } = await adminSupabase
@@ -30,13 +43,13 @@ export class AuthService {
           description: 'Default reader role',
           level: 100,
           is_system: true,
+          updated_at: new Date().toISOString(),
         })
         .select('id')
-        .single();
+        .maybeSingle();
       readerRole = newRole;
     }
 
-    // Ensure readerRole is defined
     if (!readerRole) {
       throw new Error('Failed to obtain reader role');
     }
@@ -45,35 +58,46 @@ export class AuthService {
       .from('users')
       .select('*')
       .eq('auth_id', supabaseUser.id)
-      .single();
+      .maybeSingle();
 
     if (!existingUser) {
       const { data: existingUserByEmail } = await adminSupabase
         .from('users')
         .select('*')
-        .eq('email', email)
-        .single();
-        
+        .ilike('email', email)
+        .maybeSingle();
+
       existingUser = existingUserByEmail;
     }
 
     let user;
+    const now = new Date().toISOString();
 
     if (existingUser) {
+      if (existingUser.deleted_at || existingUser.is_active === false) {
+        throw new Error('यह खाता निष्क्रिय कर दिया गया है (Account is inactive)');
+      }
+
+      const resolvedName =
+        existingUser.full_name && existingUser.full_name !== 'Reader'
+          ? existingUser.full_name
+          : metaName;
+
       const { data: updatedUser, error: updateError } = await adminSupabase
         .from('users')
         .update({
           auth_id: supabaseUser.id,
           email,
-          full_name: fullName,
-          avatar_url: avatarUrl,
-          last_login_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+          full_name: resolvedName,
+          avatar_url: avatarUrl || existingUser.avatar_url || null,
+          is_verified: Boolean(existingUser.is_verified || supabaseUser.email_confirmed_at),
+          last_login_at: now,
+          updated_at: now,
         })
         .eq('id', existingUser.id)
         .select(`*, role:role_id(*)`)
         .single();
-        
+
       if (updateError) {
         console.error('Update User Error:', updateError);
         throw new Error(updateError.message);
@@ -86,18 +110,18 @@ export class AuthService {
           id: randomUUID(),
           auth_id: supabaseUser.id,
           email,
-          full_name: fullName,
+          full_name: metaName,
           avatar_url: avatarUrl,
-          auth_provider: supabaseUser.app_metadata.provider || 'email',
+          auth_provider: provider,
           role_id: readerRole.id,
           is_active: true,
-          is_verified: !!supabaseUser.email_confirmed_at,
-          last_login_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+          is_verified: Boolean(supabaseUser.email_confirmed_at),
+          last_login_at: now,
+          updated_at: now,
         })
         .select(`*, role:role_id(*)`)
         .single();
-        
+
       if (insertError) {
         console.error('Insert User Error:', insertError);
         throw new Error(insertError.message);
@@ -109,7 +133,6 @@ export class AuthService {
       throw new Error('Failed to create or update user record in database');
     }
 
-    // Format properties exactly as expected by legacy Prisma return format
     return {
       id: user.id,
       email: user.email,
@@ -134,7 +157,7 @@ export class AuthService {
       .select(`*, role:role_id(*)`)
       .eq('id', userId)
       .is('deleted_at', null)
-      .single();
+      .maybeSingle();
 
     if (!user) {
       return null;
@@ -149,15 +172,6 @@ export class AuthService {
       email: user.email,
       fullName: user.full_name,
       avatarUrl: user.avatar_url,
-      authProvider: user.auth_provider,
-      authId: user.auth_id,
-      roleId: user.role_id,
-      isActive: user.is_active,
-      isVerified: user.is_verified,
-      lastLoginAt: user.last_login_at,
-      createdAt: user.created_at,
-      updatedAt: user.updated_at,
-      deletedAt: user.deleted_at,
       role: formattedRole,
       permissions,
     };

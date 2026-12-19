@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Sparkles, Brain, X, Send, Loader2, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Portal } from '@/components/ui/portal';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -59,15 +60,18 @@ export function AIAssistant() {
     <>
       {/* Floating Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-40 bg-gradient-to-tr from-purple-600 to-indigo-600 text-white p-3.5 rounded-full shadow-2xl hover:scale-110 active:scale-95 duration-200 cursor-pointer flex items-center justify-center border-none outline-none group"
+        aria-label="Open AI Writing Assistant"
+        className="fixed bottom-5 right-5 z-30 bg-gradient-to-tr from-purple-600 to-indigo-600 text-white p-3.5 rounded-full shadow-2xl hover:scale-110 active:scale-95 duration-200 cursor-pointer flex items-center justify-center border-none outline-none group"
       >
         <Brain className="h-6 w-6 group-hover:rotate-12 transition-transform" />
       </button>
 
       {/* Slide-out Panel */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <Portal lockScroll onEscape={() => setIsOpen(false)}>
+          <div className="fixed inset-0 z-[9050] flex justify-end">
           {/* Overlay backdrop */}
           <div onClick={() => setIsOpen(false)} className="absolute inset-0 bg-black/40 backdrop-blur-xs" />
 
@@ -167,7 +171,8 @@ export function AIAssistant() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </>
   );

@@ -1,11 +1,13 @@
 import * as React from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff } from '@/middleware/rbac';
 import { DistrictsManager } from './DistrictsManager';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DistrictsAdminPage() {
-  const supabase = await createClient();
+  await requireStaff();
+  const supabase = createAdminClient();
 
   const [districtsRes, statesRes] = await Promise.all([
     supabase

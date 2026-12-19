@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
         hostname: "*.supabase.in",
         pathname: "/storage/v1/object/public/**",
       },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/**",
+      },
     ],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
@@ -43,6 +48,14 @@ const nextConfig: NextConfig = {
           value: "1; mode=block",
         },
         {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains; preload",
+        },
+        {
+          key: "X-Permitted-Cross-Domain-Policies",
+          value: "none",
+        },
+        {
           key: "Referrer-Policy",
           value: "strict-origin-when-cross-origin",
         },
@@ -51,10 +64,28 @@ const nextConfig: NextConfig = {
           value:
             "camera=(), microphone=(), geolocation=(self), interest-cohort=()",
         },
+        {
+          key: "Cross-Origin-Opener-Policy",
+          value: "same-origin-allow-popups",
+        },
+        {
+          key: "Content-Security-Policy",
+          value:
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self' https://*.supabase.co https://accounts.google.com https://api.razorpay.com; upgrade-insecure-requests",
+        },
       ],
     },
     {
-      source: "/api/:path*",
+      source: "/api/admin/:path*",
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "no-store, max-age=0",
+        },
+      ],
+    },
+    {
+      source: "/api/auth/session",
       headers: [
         {
           key: "Cache-Control",
@@ -73,12 +104,48 @@ const nextConfig: NextConfig = {
           key: "Content-Type",
           value: "application/javascript; charset=utf-8",
         },
+        {
+          key: "Service-Worker-Allowed",
+          value: "/",
+        },
+      ],
+    },
+    {
+      source: "/manifest.json",
+      headers: [
+        {
+          key: "Content-Type",
+          value: "application/manifest+json; charset=utf-8",
+        },
+        {
+          key: "Cache-Control",
+          value: "public, max-age=3600",
+        },
+      ],
+    },
+    {
+      source: "/.well-known/assetlinks.json",
+      headers: [
+        {
+          key: "Content-Type",
+          value: "application/json; charset=utf-8",
+        },
+        {
+          key: "Cache-Control",
+          value: "public, max-age=3600",
+        },
       ],
     },
   ],
 
   // Redirects
-  redirects: async () => [],
+  redirects: async () => [
+    {
+      source: "/videos",
+      destination: "/reels",
+      permanent: true,
+    },
+  ],
 
   // Performance
   experimental: {

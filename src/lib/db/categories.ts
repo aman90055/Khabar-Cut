@@ -1,9 +1,9 @@
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import type { Category } from '@/types/supabase';
 
 // ── Get all active categories ─────────────────────────────────
 export async function getAllCategories(): Promise<Category[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('categories')
     .select('*')
@@ -20,32 +20,54 @@ export async function getAllCategories(): Promise<Category[]> {
 const CATEGORY_SLUG_ALIASES: Record<string, string> = {
   'tech': 'technology',
   'takneek': 'technology',
+  'ai': 'technology',
+  'gadgets': 'technology',
+  'cyber': 'technology',
+  'gaming': 'technology',
   'khel': 'sports',
   'rajniti': 'politics',
+  'elections': 'politics',
   'vigyan': 'science',
   'vyapar': 'business',
+  'startup': 'business',
   'arthavyavastha': 'economy',
+  'market': 'economy',
+  'fuel-price': 'economy',
   'raksha': 'defense',
+  'defence': 'defense',
+  'auto': 'automobile',
   'shiksha': 'education',
+  'literature': 'education',
   'antarrashtriy': 'world',
   'international': 'world',
+  'entertainment': 'world',
   'parivahan': 'transport',
   'paryavaran': 'environment',
+  'weather': 'environment',
   'krishi': 'agriculture',
   'swasthya': 'health',
   'buniyadidhanca': 'infrastructure',
+  'realestate': 'infrastructure',
   'states': 'national',
   'rajyasamachar': 'national',
+  'trending': 'national',
+  'archive': 'national',
+  'information': 'national',
+  'explained': 'national',
+  'full-coverage': 'national',
+  'foryou': 'national',
   'sarkariyojana': 'schemes',
   'paryatan': 'travel',
   'nyaypalika': 'legal',
+  'crime': 'legal',
   'dharm': 'religion',
+  'culture': 'religion',
   'suraksha': 'security',
 };
 
 // ── Get category by slug ──────────────────────────────────────
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const normalizedSlug = CATEGORY_SLUG_ALIASES[slug.toLowerCase()] || slug.toLowerCase();
   
   let { data, error } = await supabase
@@ -53,7 +75,7 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
     .select('*')
     .eq('slug', normalizedSlug)
     .eq('is_active', true)
-    .single();
+    .maybeSingle();
 
   if (!data) {
     // Try original slug
@@ -62,7 +84,7 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
       .select('*')
       .eq('slug', slug)
       .eq('is_active', true)
-      .single();
+      .maybeSingle();
     data = fallback.data;
   }
 
@@ -72,7 +94,7 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
 
 // ── Get top-level categories (no parent) ─────────────────────
 export async function getTopLevelCategories(): Promise<Category[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('categories')
     .select('*')
@@ -86,7 +108,7 @@ export async function getTopLevelCategories(): Promise<Category[]> {
 
 // ── Get subcategories for a parent ───────────────────────────
 export async function getSubcategories(parentId: string): Promise<Category[]> {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from('categories')
     .select('*')

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicClient } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen } from 'lucide-react';
 
@@ -8,7 +8,7 @@ import { BookOpen } from 'lucide-react';
 export const revalidate = 60;
 
 export default async function WebStoriesPublicPage() {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   const { data: stories } = await supabase
     .from('web_stories')

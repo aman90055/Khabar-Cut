@@ -3,6 +3,7 @@
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +36,7 @@ function calculatePlanMrr(price: number, billingCycle: string, count: number): n
 
 export async function GET() {
   try {
+    await requireStaff();
     const supabase = createAdminClient();
 
     const [plansRes, subsRes] = await Promise.all([
@@ -90,13 +92,13 @@ export async function GET() {
 
     return NextResponse.json({ success: true, data: plansWithStats });
   } catch (error) {
-    console.error('Get plans error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch plans' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to fetch plans');
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    await requireStaff();
     const body = await request.json();
     const data = planSchema.parse(body);
     const supabase = createAdminClient();
@@ -132,7 +134,6 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors }, { status: 400 });
     }
-    console.error('Create plan error:', error);
-    return NextResponse.json({ success: false, error: 'Failed to create subscription plan' }, { status: 500 });
+    return handleApiAuthError(error, 'Failed to create subscription plan');
   }
 }
