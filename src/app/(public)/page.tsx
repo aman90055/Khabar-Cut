@@ -28,6 +28,10 @@ import { HomeReelsSection } from '@/components/reels/home-reels-section';
 import { TopTenDrawer } from '@/components/home/top-ten-drawer';
 import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
 import { LatestNewsFeed } from '@/components/home/latest-news-feed';
+import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
+import { AudioBriefingButton } from '@/components/public/audio-briefing-button';
+import { ContinueReadingStrip } from '@/components/public/continue-reading-strip';
+import { NewsroomTrustStrip } from '@/components/public/newsroom-trust-strip';
 import { NewsImage } from '@/components/ui/news-image';
 import { formatCompactCount } from '@/lib/reels-utils';
 import { formatIstDate } from '@/lib/date';
@@ -276,12 +280,17 @@ export default async function HomePage() {
                     className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-500"
                   />
                 </div>
-                <div className="p-5 sm:p-6 space-y-3">
+                <div className="p-5 sm:p-6 pb-3 space-y-3">
                   <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-extrabold uppercase tracking-[0.12em]">
                     <span className="px-2 py-0.5 bg-[#D71920] text-white rounded">
                       {catLabel(heroLead)}
                     </span>
                     <span className="text-[#C8A45D]">मुख्य समाचार</span>
+                    {heroLead.reading_time ? (
+                      <span className="text-[#727B89] dark:text-slate-400 font-semibold normal-case">
+                        · {heroLead.reading_time} मिनट पढ़ें
+                      </span>
+                    ) : null}
                   </div>
 
                   <h1 className="text-[22px] sm:text-[28px] xl:text-[32px] font-extrabold leading-[1.28] tracking-tight text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors text-balance">
@@ -293,24 +302,41 @@ export default async function HomePage() {
                       {heroLead.short_description || heroLead.excerpt}
                     </p>
                   )}
-
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 border-t border-[#E2E6ED] dark:border-[#1F2D45] text-xs text-[#727B89] dark:text-slate-400 font-medium">
-                    {heroLead.author?.display_name && (
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#101A2C] dark:text-slate-200">
-                        <User className="w-3.5 h-3.5 text-[#D71920]" /> {heroLead.author.display_name}
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> {formatIstDate(heroLead.published_at, true)}
-                    </span>
-                    {viewCount(heroLead) > 0 && (
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Eye className="w-3.5 h-3.5" /> {formatCompactCount(viewCount(heroLead))} पाठक
-                      </span>
-                    )}
-                  </div>
                 </div>
               </Link>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-3 border-t border-[#E2E6ED] dark:border-[#1F2D45]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#727B89] dark:text-slate-400 font-medium">
+                  {heroLead.author?.display_name && (
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#101A2C] dark:text-slate-200">
+                      <User className="w-3.5 h-3.5 text-[#D71920]" /> {heroLead.author.display_name}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" /> {formatIstDate(heroLead.published_at, true)}
+                  </span>
+                  {viewCount(heroLead) > 0 && (
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Eye className="w-3.5 h-3.5" /> {formatCompactCount(viewCount(heroLead))} पाठक
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <BookmarkButton
+                    showLabel
+                    article={{
+                      id: heroLead.id,
+                      title: heroLead.title,
+                      slug: heroLead.slug,
+                      categorySlug: heroLead.category?.slug || 'national',
+                      categoryName: catLabel(heroLead),
+                      imageUrl: imgUrl(heroLead, 560),
+                      publishedAt: heroLead.published_at,
+                      readingTime: heroLead.reading_time,
+                    }}
+                  />
+                  <QuickShareButton title={heroLead.title} href={articleUrl(heroLead)} showLabel />
+                </div>
+              </div>
             </article>
 
             {/* 4 Supporting Stories (5 cols — clean 2x2 broadsheet stack on desktop) */}
@@ -364,8 +390,8 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Slim Editorial Utility Strip: Live Studio · E-Paper · WhatsApp */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Slim Editorial Utility Strip: Live Studio · E-Paper · Audio Briefing · WhatsApp */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <Link
               href="/live"
               prefetch={false}
@@ -375,11 +401,17 @@ export default async function HomePage() {
                 <span className="w-2 h-2 rounded-full bg-[#D71920] animate-pulse shrink-0" />
                 <div className="leading-tight">
                   <span className="block text-xs font-extrabold">खबर कट LIVE TV</span>
-                  <span className="block text-[10.5px] text-slate-400">24×7 लाइव न्यूज़ प्रसारण</span>
+                  <span className="block text-[10.5px] text-slate-400">24×7 लाइव प्रसारण</span>
                 </div>
               </div>
               <Play className="w-4 h-4 text-[#C8A45D] group-hover:translate-x-0.5 transition-transform" />
             </Link>
+
+            <AudioBriefingButton
+              items={[heroLead, ...heroSupporting].map((s, idx) => `खबर ${idx + 1}: ${s.title}`)}
+              label="आज की 5 बड़ी खबरें सुनें"
+              subtitle="ऑडियो न्यूज़ बुलेटिन"
+            />
 
             <Link
               href="/epaper"
@@ -406,12 +438,15 @@ export default async function HomePage() {
                 <MessageCircle className="w-4.5 h-4.5 text-emerald-600 shrink-0" />
                 <div className="leading-tight">
                   <span className="block text-xs font-extrabold text-[#101A2C] dark:text-white">व्हाट्सएप चैनल</span>
-                  <span className="block text-[10.5px] text-[#727B89] dark:text-slate-400">सीधे मोबाइल पर न्यूज़ अलर्ट</span>
+                  <span className="block text-[10.5px] text-[#727B89] dark:text-slate-400">सीधे मोबाइल पर अलर्ट</span>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-[#727B89] group-hover:text-emerald-600" />
             </a>
           </div>
+
+          {/* Personalized Saved / Recently Read Queue (hidden cleanly when empty) */}
+          <ContinueReadingStrip />
         </section>
       )}
 
@@ -441,7 +476,7 @@ export default async function HomePage() {
                       <Bookmark className="w-2.5 h-2.5" /> विशेष चयन
                     </span>
                   </div>
-                  <div className="p-4 flex flex-col flex-1 justify-between gap-2.5">
+                  <div className="p-4 pb-2 flex flex-col flex-1 justify-between gap-2">
                     <div className="space-y-1.5">
                       <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
                         {catLabel(item)}
@@ -450,12 +485,28 @@ export default async function HomePage() {
                         {item.title}
                       </h3>
                     </div>
-                    <div className="flex items-center justify-between text-[10.5px] text-[#727B89] dark:text-slate-400 font-medium pt-2 border-t border-[#E2E6ED] dark:border-[#1F2D45]">
-                      <span>{item.author?.display_name || 'Khabar Cut Desk'}</span>
-                      <span>{formatIstDate(item.published_at, true)}</span>
-                    </div>
                   </div>
                 </Link>
+                <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-t border-[#E2E6ED] dark:border-[#1F2D45]">
+                  <span className="text-[10.5px] text-[#727B89] dark:text-slate-400 font-medium truncate">
+                    {formatIstDate(item.published_at, true)}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <BookmarkButton
+                      article={{
+                        id: item.id,
+                        title: item.title,
+                        slug: item.slug,
+                        categorySlug: item.category?.slug || 'national',
+                        categoryName: catLabel(item),
+                        imageUrl: imgUrl(item, 480),
+                        publishedAt: item.published_at,
+                        readingTime: item.reading_time,
+                      }}
+                    />
+                    <QuickShareButton title={item.title} href={articleUrl(item)} />
+                  </div>
+                </div>
               </article>
             ))}
           </div>
@@ -760,7 +811,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── 11. NEWSLETTER & SPONSOR SLOT ── */}
+      {/* ── 11. NEWSROOM STANDARDS & TRUST STRIP ── */}
+      <NewsroomTrustStrip />
+
+      {/* ── 12. NEWSLETTER & SPONSOR SLOT ── */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-8">
           <HomeNewsletterBanner />

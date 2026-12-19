@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Clock, Eye, ChevronDown, User } from 'lucide-react';
+import { Clock, Eye, ChevronDown, User, LayoutGrid, List } from 'lucide-react';
 import { NewsImage } from '@/components/ui/news-image';
+import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
 import { formatCompactCount } from '@/lib/reels-utils';
 import { formatIstDate } from '@/lib/date';
 import { getCategoryLabel } from '@/lib/category-labels';
@@ -40,6 +41,7 @@ function getImgUrl(article: LatestFeedArticle, width = 480): string {
 export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
   const [activeCategory, setActiveCategory] = React.useState<string>('all');
   const [visibleCount, setVisibleCount] = React.useState<number>(8);
+  const [layout, setLayout] = React.useState<'list' | 'grid'>('list');
 
   const filtered = React.useMemo(() => {
     if (activeCategory === 'all') return articles;
@@ -66,17 +68,51 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           </h2>
         </div>
 
-        <Link
-          href={activeCategory === 'all' ? '/national' : `/${activeCategory}`}
-          prefetch={false}
-          className="text-xs font-bold text-[#101A2C] dark:text-[#C8A45D] hover:text-[#D71920] transition-colors shrink-0"
-        >
-          सेक्शन में सभी पढ़ें →
-        </Link>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="inline-flex items-center rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-0.5">
+            <button
+              type="button"
+              onClick={() => setLayout('list')}
+              aria-label="List view"
+              aria-pressed={layout === 'list'}
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                layout === 'list'
+                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayout('grid')}
+              aria-label="Grid view"
+              aria-pressed={layout === 'grid'}
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                layout === 'grid'
+                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <Link
+            href={activeCategory === 'all' ? '/national' : `/${activeCategory}`}
+            prefetch={false}
+            className="text-xs font-bold text-[#101A2C] dark:text-[#C8A45D] hover:text-[#D71920] transition-colors shrink-0"
+          >
+            सेक्शन में सभी पढ़ें →
+          </Link>
+        </div>
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide" role="tablist" aria-label="Filter latest news by category">
+      <div
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide"
+        role="tablist"
+        aria-label="Filter latest news by category"
+      >
         <button
           type="button"
           role="tab"
@@ -108,31 +144,35 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
         ))}
       </div>
 
-      {/* Chronological Broadsheet Feed */}
-      <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] overflow-hidden">
-        {shown.map((article) => {
-          const catSlug = article.category?.slug || 'national';
-          const catLabel = getCategoryLabel(catSlug, article.category?.name);
-          const href = `/${catSlug}/${article.slug}`;
-          const views = Number(article.views ?? 0);
+      {/* Feed Cards (List or Grid) */}
+      {layout === 'list' ? (
+        <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] overflow-hidden">
+          {shown.map((article) => {
+            const catSlug = article.category?.slug || 'national';
+            const catLabel = getCategoryLabel(catSlug, article.category?.name);
+            const href = `/${catSlug}/${article.slug}`;
+            const views = Number(article.views ?? 0);
+            const image = getImgUrl(article, 480);
 
-          return (
-            <article key={article.id} className="group">
-              <Link
-                href={href}
-                prefetch={false}
-                className="flex flex-col sm:flex-row gap-4 p-4 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.03] transition-colors"
+            return (
+              <article
+                key={article.id}
+                className="group p-4 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.03] transition-colors flex flex-col sm:flex-row gap-4"
               >
-                <div className="relative w-full sm:w-48 aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/10] rounded-lg overflow-hidden shrink-0 bg-[#ECEFF4] dark:bg-slate-900">
+                <Link
+                  href={href}
+                  prefetch={false}
+                  className="relative w-full sm:w-48 aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/10] rounded-lg overflow-hidden shrink-0 bg-[#ECEFF4] dark:bg-slate-900 block"
+                >
                   <NewsImage
-                    src={getImgUrl(article, 480)}
+                    src={image}
                     alt={article.featured_image?.alt_text || article.title}
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                   />
-                </div>
+                </Link>
 
                 <div className="flex flex-col justify-between min-w-0 flex-1 gap-2">
-                  <div className="space-y-1.5">
+                  <Link href={href} prefetch={false} className="space-y-1.5 block">
                     <div className="flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-wide">
                       <span className="text-[#D71920]">{catLabel}</span>
                       {article.reading_time ? (
@@ -149,29 +189,107 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
                         {article.excerpt}
                       </p>
                     )}
-                  </div>
+                  </Link>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#727B89] dark:text-slate-400 font-medium pt-1">
-                    {article.author?.display_name && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-[#727B89] dark:text-slate-400 font-medium">
+                      {article.author?.display_name && (
+                        <span className="inline-flex items-center gap-1">
+                          <User className="w-3 h-3" /> {article.author.display_name}
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1">
-                        <User className="w-3 h-3" /> {article.author.display_name}
+                        <Clock className="w-3 h-3" /> {formatIstDate(article.published_at, true)}
                       </span>
-                    )}
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {formatIstDate(article.published_at, true)}
-                    </span>
-                    {views > 0 && (
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Eye className="w-3 h-3" /> {formatCompactCount(views)}
-                      </span>
-                    )}
+                      {views > 0 && (
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Eye className="w-3 h-3" /> {formatCompactCount(views)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <BookmarkButton
+                        article={{
+                          id: article.id,
+                          title: article.title,
+                          slug: article.slug,
+                          categorySlug: catSlug,
+                          categoryName: catLabel,
+                          imageUrl: image,
+                          publishedAt: article.published_at,
+                          readingTime: article.reading_time,
+                        }}
+                      />
+                      <QuickShareButton title={article.title} href={href} />
+                    </div>
                   </div>
                 </div>
-              </Link>
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {shown.map((article) => {
+            const catSlug = article.category?.slug || 'national';
+            const catLabel = getCategoryLabel(catSlug, article.category?.name);
+            const href = `/${catSlug}/${article.slug}`;
+            const views = Number(article.views ?? 0);
+            const image = getImgUrl(article, 560);
+
+            return (
+              <article
+                key={article.id}
+                className="group bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl overflow-hidden flex flex-col hover:shadow-md transition-shadow"
+              >
+                <Link href={href} prefetch={false} className="block aspect-[16/10] overflow-hidden bg-[#ECEFF4] dark:bg-slate-900">
+                  <NewsImage
+                    src={image}
+                    alt={article.featured_image?.alt_text || article.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                </Link>
+                <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                  <Link href={href} prefetch={false} className="space-y-1.5 block">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
+                      {catLabel}
+                    </span>
+                    <h3 className="text-sm sm:text-[15px] font-bold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] line-clamp-2 transition-colors">
+                      {article.title}
+                    </h3>
+                  </Link>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E6ED] dark:border-[#1F2D45] text-[10.5px] text-[#727B89] dark:text-slate-400">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="truncate">{formatIstDate(article.published_at, true)}</span>
+                      {views > 0 && (
+                        <span className="inline-flex items-center gap-0.5 tabular-nums shrink-0">
+                          <Eye className="w-3 h-3" /> {formatCompactCount(views)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <BookmarkButton
+                        article={{
+                          id: article.id,
+                          title: article.title,
+                          slug: article.slug,
+                          categorySlug: catSlug,
+                          categoryName: catLabel,
+                          imageUrl: image,
+                          publishedAt: article.published_at,
+                          readingTime: article.reading_time,
+                        }}
+                      />
+                      <QuickShareButton title={article.title} href={href} />
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       {/* Pagination Load More */}
       {remaining > 0 && (
