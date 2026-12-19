@@ -1,183 +1,182 @@
-'use client';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Tv, Radio, Flame, BookOpen, Newspaper, ChevronRight, ArrowRight } from 'lucide-react';
+import { getPublicClient } from '@/lib/supabase/server';
+import { siteConfig } from '@/config/site';
+import { safeJsonLd } from '@/utils/sanitize';
+import { formatIstDateTime } from '@/lib/date';
 
-import * as React from 'react';
-import {
-  Tv, Play, Volume2, Maximize, AlertCircle, Calendar,
-  Clock, Share2, MessageSquare, Flame, Sparkles, User
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+export const revalidate = 60;
 
-interface Program {
+export const metadata: Metadata = {
+  title: 'लाइव टीवी व ब्रेकिंग डेस्क',
+  description:
+    'खबर कट का लाइव प्रसारण व वास्तविक समय ब्रेकिंग न्यूज़ अपडेट डेस्क। केवल सत्यापित व डेटाबेस-संचालित समाचार।',
+  alternates: { canonical: `${siteConfig.url}/live` },
+  openGraph: {
+    title: 'लाइव टीवी व ब्रेकिंग डेस्क | Khabar Cut',
+    description: 'ब्रेकिंग न्यूज़ बुलेटिन व डिजिटल न्यूज़ अपडेट्स।',
+    url: `${siteConfig.url}/live`,
+    type: 'website',
+  },
+};
+
+interface LiveBreakingRow {
+  id: string;
   title: string;
-  time: string;
-  host: string;
-  isActive?: boolean;
+  created_at?: string | null;
+  article?: {
+    slug?: string | null;
+    category?: { slug?: string | null } | Array<{ slug?: string | null }> | null;
+  } | Array<{
+    slug?: string | null;
+    category?: { slug?: string | null } | Array<{ slug?: string | null }> | null;
+  }> | null;
 }
 
-const CHANNELS = [
-  { id: '1', name: 'Khabar Cut Live Hindi', slug: 'hindi', viewers: '14.2K' },
-  { id: '2', name: 'Khabar Cut Global English', slug: 'english', viewers: '8.9K' },
-];
+export default async function PublicLivePage() {
+  const supabase = getPublicClient();
+  const { data } = await supabase
+    .from('breaking_news')
+    .select('id, title, created_at, article:articles!article_id(slug, category:categories!category_id(slug))')
+    .eq('is_active', true)
+    .order('priority', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(10);
 
-const EPG_SCHEDULE: Program[] = [
-  { title: 'सुबह की सुर्खियां (Morning Headlines)', time: '08:00 AM - 09:00 AM', host: 'आदित्य राज' },
-  { title: 'देश की बात (National Debate)', time: '08:00 PM - 09:00 PM', host: 'अमित कुमार', isActive: true },
-  { title: 'टेक वर्ल्ड (Tech Weekly)', time: '09:30 PM - 10:00 PM', host: 'प्रिया शर्मा' },
-];
+  const breakingItems = (Array.isArray(data) ? data : []) as LiveBreakingRow[];
 
-const LIVE_UPDATES = [
-  { id: '1', time: '13:45', content: 'भारत ने सेमीकंडक्टर क्रांति की शुरुआत की: गुजरात में नए प्लांट का काम शुरू हुआ।' },
-  { id: '2', time: '13:30', content: 'शेयर बाजार में रिकॉर्ड उछाल: सेंसेक्स पहली बार 83,000 के पार बंद।' },
-  { id: '3', time: '13:12', content: 'मौसम विभाग की चेतावनी: दिल्ली और एनसीआर में अगले 24 घंटों में भारी बारिश की आशंका।' },
-];
-
-export default function PublicLivePage() {
-  const [activeChannel, setActiveChannel] = React.useState('1');
-  const selectedChannel = CHANNELS.find((ch) => ch.id === activeChannel) || CHANNELS[0];
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'होम', item: siteConfig.url },
+      { '@type': 'ListItem', position: 2, name: 'लाइव डेस्क', item: `${siteConfig.url}/live` },
+    ],
+  };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-6 sm:py-8 space-y-8">
-      {/* Page Title */}
-      <div className="flex items-center justify-between border-b pb-4 border-gray-200 dark:border-white/5">
+    <main className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-6 sm:py-8 space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
+
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#727B89]">
+        <Link href="/" className="hover:text-[#D71920]">होम</Link>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <span className="font-bold text-[#101A2C] dark:text-white">लाइव टीवी व ब्रेकिंग डेस्क</span>
+      </nav>
+
+      <header className="border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#D90429] animate-pulse" />
-            Live TV & 24x7 Broadcast
+          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#D71920] inline-flex items-center gap-1.5">
+            <Radio className="w-3.5 h-3.5" /> Broadcast Desk
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#101A2C] dark:text-white mt-1">
+            Khabar Cut लाइव टीवी व ब्रेकिंग डेस्क
           </h1>
-          <p className="text-xs text-gray-400 font-semibold mt-1">
-            Watch Khabar Cut live channels, breaking updates, and debate EPG schedules.
+          <p className="text-xs sm:text-sm text-[#727B89] dark:text-slate-400 mt-1">
+            कोई भी नकली दर्शक संख्या नहीं — सीधे संपादकीय डेस्क से जुड़ी ताज़ा ब्रेकिंग सूचनाएं।
           </p>
         </div>
-      </div>
 
-      {/* Main Layout Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-        
-        {/* Video Player & Controller (col-span-8) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Custom Video Container */}
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-black shadow-xl group border border-gray-150 dark:border-white/5">
-            {/* Simulated Stream Banner Overlay */}
-            <div className="absolute inset-0 bg-gray-900/40 flex items-center justify-center">
-              <div className="text-center space-y-3 z-10">
-                <div className="w-16 h-16 rounded-full bg-[#D90429]/90 flex items-center justify-center shadow-lg group-hover:scale-110 active:scale-95 transition-all cursor-pointer">
-                  <Play className="w-6 h-6 fill-white text-white translate-x-0.5" />
-                </div>
-                <p className="text-white text-xs font-black tracking-widest uppercase">
-                  Streaming {selectedChannel.name}
+        <Link
+          href="/live-blogs"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
+        >
+          लाइव ब्लॉग्स देखें <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        {/* Broadcast Theater Panel (Honest Standby State) */}
+        <div className="lg:col-span-8 space-y-5">
+          <div className="relative aspect-video rounded-3xl overflow-hidden bg-[#101A2C] border border-[#1F2D45] shadow-lg flex items-center justify-center p-6 text-center">
+            <div className="max-w-md space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-white/10 border border-[#C8A45D]/40 text-[#DEC285] flex items-center justify-center mx-auto">
+                <Tv className="w-8 h-8" />
+              </div>
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center px-3 py-0.5 rounded-full bg-white/10 text-[#DEC285] text-[10px] font-black uppercase tracking-[0.14em]">
+                  Broadcast Standby
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-white">
+                  इस समय कोई लाइव प्रसारण चालू नहीं है
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  विशेष राष्ट्रीय घटनाओं और न्यूज़ बुलेटिन के दौरान लाइव स्ट्रीमिंग यहाँ सक्रिय की जाएगी। तब तक दाईं ओर ताज़ा ब्रेकिंग न्यूज़ व ई-पेपर पढ़ें।
                 </p>
               </div>
-            </div>
-
-            {/* Bottom Controls Overlay */}
-            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-4 flex items-center justify-between text-white opacity-0 group-hover:opacity-100 transition-opacity z-20">
-              <div className="flex items-center gap-4">
-                <Play className="w-4 h-4 cursor-pointer" />
-                <Volume2 className="w-4 h-4 cursor-pointer" />
-                <span className="text-[10px] font-bold">LIVE | {selectedChannel.viewers} watching</span>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <Link
+                  href="/trending"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-bold transition-colors"
+                >
+                  <Flame className="w-3.5 h-3.5" /> ट्रेंडिंग खबरें
+                </Link>
+                <Link
+                  href="/epaper"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/25 text-white hover:bg-white/10 text-xs font-bold transition-colors"
+                >
+                  <Newspaper className="w-3.5 h-3.5" /> दैनिक ई-पेपर
+                </Link>
+                <Link
+                  href="/web-stories"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/25 text-white hover:bg-white/10 text-xs font-bold transition-colors"
+                >
+                  <BookOpen className="w-3.5 h-3.5" /> वेब स्टोरीज़
+                </Link>
               </div>
-              <Maximize className="w-4 h-4 cursor-pointer" />
-            </div>
-
-            {/* Live Flashing Badge */}
-            <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 bg-[#D90429] text-white text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-              LIVE
             </div>
           </div>
-
-          {/* Channel Selector */}
-          <div className="flex gap-3">
-            {CHANNELS.map((ch) => (
-              <button
-                key={ch.id}
-                onClick={() => setActiveChannel(ch.id)}
-                className={`flex-1 p-4 rounded-2xl border text-left transition-all ${
-                  activeChannel === ch.id
-                    ? 'border-[#0057FF] bg-blue-50/10 dark:bg-blue-950/20 text-[#0057FF]'
-                    : 'border-gray-150 dark:border-white/5 bg-white dark:bg-[#0D1526] text-gray-700 dark:text-gray-300'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wide">{ch.name}</span>
-                  <Badge className="bg-[#0057FF] text-white text-[8px] font-bold">{ch.viewers} Live</Badge>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Live Blog Updates */}
-          <Card className="border border-gray-150 dark:border-white/5 bg-white dark:bg-[#0D1526]">
-            <CardContent className="p-5 space-y-4">
-              <div className="flex items-center gap-1.5 border-b pb-2">
-                <Flame className="w-4 h-4 text-[#D90429]" />
-                <h3 className="text-sm font-black uppercase text-gray-800 dark:text-gray-200">
-                  Live Feed Updates
-                </h3>
-              </div>
-              <div className="space-y-4">
-                {LIVE_UPDATES.map((item) => (
-                  <div key={item.id} className="flex gap-4 items-start border-l-2 border-red-500 pl-4 py-0.5">
-                    <span className="text-[10px] font-black text-[#D90429]">{item.time} IST</span>
-                    <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 leading-relaxed">{item.content}</p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
-        {/* Sidebar EPG & Commentary (col-span-4) */}
-        <div className="lg:col-span-4 space-y-6">
-          
-          {/* EPG Timeline */}
-          <Card className="border border-gray-150 dark:border-white/5 bg-white dark:bg-[#0D1526]">
-            <CardContent className="p-5 space-y-4">
-              <div className="flex items-center gap-1.5 border-b pb-2">
-                <Calendar className="w-4 h-4 text-[#F6B100]" />
-                <h3 className="text-xs font-black uppercase text-gray-800 dark:text-gray-200">
-                  EPG Schedule
-                </h3>
-              </div>
-              <div className="space-y-3.5">
-                {EPG_SCHEDULE.map((prog) => (
-                  <div
-                    key={prog.title}
-                    className={`p-3 rounded-xl border ${
-                      prog.isActive
-                        ? 'border-[#0057FF] bg-blue-50/10 dark:bg-blue-950/20'
-                        : 'border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/2'
-                    } space-y-1`}
-                  >
-                    <div className="flex justify-between items-start">
-                      <h4 className="text-xs font-bold text-gray-900 dark:text-white leading-snug">{prog.title}</h4>
-                      {prog.isActive && (
-                        <Badge className="bg-[#D90429] text-white text-[8px] font-bold">ON AIR</Badge>
+        {/* Real Breaking News Rail */}
+        <aside className="lg:col-span-4 rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-5 space-y-4">
+          <div className="flex items-center gap-2 border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-3">
+            <Flame className="w-4 h-4 text-[#D71920]" />
+            <h2 className="text-sm font-black uppercase tracking-wider text-[#101A2C] dark:text-white">
+              ताज़ा ब्रेकिंग न्यूज़
+            </h2>
+          </div>
+
+          {breakingItems.length === 0 ? (
+            <p className="text-xs text-[#727B89] py-6 text-center">
+              अभी कोई सक्रिय ब्रेकिंग अलर्ट नहीं है।
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#E2E6ED] dark:divide-[#1F2D45]">
+              {breakingItems.map((item) => {
+                const art = Array.isArray(item.article) ? item.article[0] : item.article;
+                const cat = art ? (Array.isArray(art.category) ? art.category[0] : art.category) : null;
+                const href =
+                  art?.slug && !art.slug.includes(' ')
+                    ? `/${cat?.slug || 'national'}/${art.slug}`
+                    : `/search?q=${encodeURIComponent(item.title.slice(0, 40))}`;
+                return (
+                  <li key={item.id} className="py-3 first:pt-0 last:pb-0">
+                    <Link
+                      href={href}
+                      prefetch={false}
+                      className="group block space-y-1"
+                    >
+                      {item.created_at && (
+                        <span className="text-[10px] font-bold text-[#D71920] tabular-nums">
+                          {formatIstDateTime(item.created_at)}
+                        </span>
                       )}
-                    </div>
-                    <div className="flex justify-between text-[9px] text-gray-400 font-semibold">
-                      <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {prog.time}</span>
-                      <span>Host: {prog.host}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Ad Slot */}
-          <div className="ad-container ad-rectangle">
-            <span className="ad-label">Advertisement</span>
-            <div className="text-center p-4">
-              <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">Direct Premium Ad</p>
-              <p className="text-xs font-bold text-[#D90429]">300 x 250 Sidebar Banner</p>
-            </div>
-          </div>
-
-        </div>
-
+                      <p className="text-sm font-bold text-[#101A2C] dark:text-white group-hover:text-[#D71920] leading-snug transition-colors">
+                        {item.title}
+                      </p>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </aside>
       </div>
-    </div>
+    </main>
   );
 }
