@@ -74,7 +74,7 @@ export async function GET(request: Request) {
     if (rawQ) {
       const safe = escapePostgrestFilter(rawQ);
       if (safe) {
-        query = query.or(`title.ilike.%${safe}%,excerpt.ilike.%${safe}%`);
+        query = query.or(`title.ilike.%${safe}%,excerpt.ilike.%${safe}%,slug.ilike.%${safe}%`);
       }
     }
 
