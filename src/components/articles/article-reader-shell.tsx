@@ -10,12 +10,18 @@ import {
   Printer,
   Share2,
   MessageSquare,
+  ArrowUp,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AudioBriefingButton } from '@/components/public/audio-briefing-button';
+import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
+import type { ReaderArticleItem } from '@/lib/reader-store';
 
 interface ArticleReaderShellProps {
   title: string;
   canonicalUrl: string;
+  audioItems?: string[];
+  articleMeta?: Omit<ReaderArticleItem, 'timestamp'>;
   children: React.ReactNode;
 }
 
@@ -24,6 +30,8 @@ const FONT_STEPS = [15, 17, 19, 21];
 export function ArticleReaderShell({
   title,
   canonicalUrl,
+  audioItems,
+  articleMeta,
   children,
 }: ArticleReaderShellProps) {
   const [progress, setProgress] = React.useState(0);
@@ -57,6 +65,7 @@ export function ArticleReaderShell({
   };
 
   const fontSize = FONT_STEPS[fontIdx];
+  const showFloatingMobileBar = progress >= 10 && progress < 96;
 
   return (
     <div className="space-y-5">
@@ -71,48 +80,56 @@ export function ArticleReaderShell({
         />
       </div>
 
-      {/* Reader Utility Controls (Font size, Copy link, Share, Print, Comments) */}
+      {/* Reader Utility Controls (Font size, Audio, Bookmark, Share, Copy link, Print, Comments) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45]">
-        {/* Font Size Switcher */}
-        <div className="flex items-center gap-1.5" role="group" aria-label="फ़ॉन्ट साइज़ बदलें">
-          <span className="text-[11px] font-bold text-[#727B89] dark:text-slate-400 mr-1 hidden sm:inline">
-            अक्षर:
-          </span>
-          <button
-            type="button"
-            disabled={fontIdx === 0}
-            onClick={() => setFontIdx((i) => Math.max(0, i - 1))}
-            aria-label="अक्षर छोटा करें"
-            className="w-7 h-7 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-center text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <span className="text-xs font-extrabold text-[#101A2C] dark:text-white w-9 text-center tabular-nums">
-            {fontSize}px
-          </span>
-          <button
-            type="button"
-            disabled={fontIdx === FONT_STEPS.length - 1}
-            onClick={() => setFontIdx((i) => Math.min(FONT_STEPS.length - 1, i + 1))}
-            aria-label="अक्षर बड़ा करें"
-            className="w-7 h-7 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-center text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-          {fontIdx !== 1 && (
+        {/* Font Size Switcher + Listen Pill */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5" role="group" aria-label="फ़ॉन्ट साइज़ बदलें">
+            <span className="text-[11px] font-bold text-[#727B89] dark:text-slate-400 mr-0.5 hidden sm:inline">
+              अक्षर:
+            </span>
             <button
               type="button"
-              onClick={() => setFontIdx(1)}
-              aria-label="डिफ़ॉल्ट फ़ॉन्ट"
-              className="p-1.5 rounded-lg text-[#727B89] hover:text-[#D71920] cursor-pointer"
+              disabled={fontIdx === 0}
+              onClick={() => setFontIdx((i) => Math.max(0, i - 1))}
+              aria-label="अक्षर छोटा करें"
+              className="w-7 h-7 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-center text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <Minus className="w-3.5 h-3.5" />
             </button>
+            <span className="text-xs font-extrabold text-[#101A2C] dark:text-white w-9 text-center tabular-nums">
+              {fontSize}px
+            </span>
+            <button
+              type="button"
+              disabled={fontIdx === FONT_STEPS.length - 1}
+              onClick={() => setFontIdx((i) => Math.min(FONT_STEPS.length - 1, i + 1))}
+              aria-label="अक्षर बड़ा करें"
+              className="w-7 h-7 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-center text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+            {fontIdx !== 1 && (
+              <button
+                type="button"
+                onClick={() => setFontIdx(1)}
+                aria-label="डिफ़ॉल्ट फ़ॉन्ट"
+                className="p-1.5 rounded-lg text-[#727B89] hover:text-[#D71920] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {audioItems && audioItems.length > 0 && (
+            <AudioBriefingButton variant="pill" label="खबर सुनें" items={audioItems} />
           )}
         </div>
 
-        {/* Share / Copy / Print / Comments */}
+        {/* Bookmark / Share / Copy / Print / Comments */}
         <div className="flex items-center gap-1.5 flex-wrap">
+          {articleMeta && <BookmarkButton article={articleMeta} showLabel />}
+
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`${title} — ${canonicalUrl}`)}`}
             target="_blank"
@@ -171,6 +188,49 @@ export function ArticleReaderShell({
       >
         {children}
       </div>
+
+      {/* Floating Compact Mobile Reader Action Pill (sits cleanly above MobileBottomNav, no overlap) */}
+      {showFloatingMobileBar && (
+        <div
+          className="no-print lg:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[250] max-w-[calc(100%-24px)]"
+          role="toolbar"
+          aria-label="रीडर त्वरित एक्शन"
+        >
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/95 dark:bg-[#0D1526]/95 backdrop-blur-md border border-[#E2E6ED] dark:border-[#24344F] shadow-[0_8px_28px_rgba(16,26,44,0.18)]">
+            <span className="px-2 py-0.5 rounded-full bg-[#D71920]/10 text-[#D71920] text-[10px] font-black tabular-nums shrink-0">
+              {progress}%
+            </span>
+            {articleMeta && (
+              <BookmarkButton
+                article={articleMeta}
+                size="sm"
+                className="rounded-full"
+              />
+            )}
+            <QuickShareButton
+              title={title}
+              href={canonicalUrl}
+              size="sm"
+              className="rounded-full"
+            />
+            <a
+              href="#comments"
+              aria-label="टिप्पणियों पर जाएं"
+              className="inline-flex items-center justify-center h-7 px-2 rounded-full border border-[#E2E6ED] dark:border-[#1F2D45] bg-white/90 dark:bg-[#101A2C]/90 text-[#727B89] dark:text-slate-300 hover:border-[#D71920] hover:text-[#D71920] transition-colors shrink-0"
+            >
+              <MessageSquare className="w-3 h-3" />
+            </a>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="शीर्ष पर जाएं"
+              className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-[#101A2C] dark:bg-white/15 text-white hover:bg-[#D71920] transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

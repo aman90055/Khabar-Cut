@@ -1,71 +1,61 @@
 import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, Eye, Sparkles, Award } from 'lucide-react';
+import { ChevronRight, Compass } from 'lucide-react';
 import { SidebarAd } from '@/components/ads/google-ad';
+import { MarketWidget } from '@/components/widgets/market-widget';
+import { LiveTrendingWidget } from '@/components/widgets/live-trending-widget';
+import {
+  CategoryFeedClient,
+  type CategoryFeedItem,
+} from '@/components/public/category-feed-client';
 import { getCategoryBySlug } from '@/lib/db/categories';
-import { getPublishedArticles } from '@/lib/db/articles';
-import { ARTICLES_DATA } from '@/data/news-articles';
-import { formatIstDate } from '@/lib/date';
+import { getPublishedArticles, getTrendingArticles } from '@/lib/db/articles';
+import { getCategoryLabel } from '@/lib/category-labels';
+import { getAbsoluteUrl } from '@/utils/url';
+import { safeJsonLd } from '@/utils/sanitize';
+import { siteConfig } from '@/config/site';
 
 // Cache category feeds on Vercel CDN with ISR revalidation every 60 seconds
 export const revalidate = 60;
 
-const CATEGORY_NAMES: Record<string, string> = {
-  national: 'भारत (National)',
-  technology: 'टेक्नोलॉजी (Tech)',
-  ai: 'AI व भविष्य (AI News)',
-  business: 'बिज़नेस (Business)',
-  economy: 'अर्थव्यवस्था (Economy)',
-  market: 'शेयर बाज़ार (Markets)',
-  world: 'विश्व (World)',
-  sports: 'खेल (Sports)',
-  entertainment: 'मनोरंजन व विश्व',
-  states: 'राज्य समाचार (States)',
-  jharkhand: 'झारखंड विशेष',
-  bihar: 'बिहार',
-  politics: 'राजनीति (Politics)',
-  elections: 'चुनाव (Elections)',
-  education: 'शिक्षा (Education)',
-  defense: 'रक्षा (Defense)',
-  defence: 'रक्षा (Defense)',
-  automobile: 'ऑटोमोबाइल (Auto)',
-  auto: 'ऑटोमोबाइल (Auto)',
-  science: 'विज्ञान व अंतरिक्ष (Science)',
-  health: 'स्वास्थ्य (Health)',
-  agriculture: 'कृषि (Agriculture)',
-  legal: 'कानून व सुप्रीम कोर्ट',
-  crime: 'अपराध व कानून',
-  infrastructure: 'बुनियादी ढांचा',
-  transport: 'रेल व परिवहन',
-  environment: 'पर्यावरण व मौसम',
-  schemes: 'सरकारी योजनाएं',
-  religion: 'धर्म व संस्कृति',
-  travel: 'पर्यटन (Travel)',
-  security: 'सुरक्षा (Security)',
-  trending: 'ट्रेंडिंग खबरें (Trending)',
-  international: 'अंतरराष्ट्रीय',
-};
+const DEFAULT_IMG =
+  'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=720&q=80';
 
-function imgUrl(article: any): string {
-  return (
-    article.featured_image?.public_url ||
-    article.featuredImage?.url ||
-    'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=600&q=80'
-  );
-}
-
-function authorName(article: any): string {
-  return article.author?.display_name || article.author?.fullName || 'खबर कट';
-}
-
-function pubDate(article: any): string {
-  const d = article.published_at || article.publishedAt;
-  return formatIstDate(d, true);
-}
+const RELATED_SECTIONS = [
+  { slug: 'national', label: 'भारत' },
+  { slug: 'world', label: 'विश्व' },
+  { slug: 'politics', label: 'राजनीति' },
+  { slug: 'jharkhand', label: 'झारखंड' },
+  { slug: 'business', label: 'बिज़नेस' },
+  { slug: 'economy', label: 'अर्थव्यवस्था' },
+  { slug: 'technology', label: 'टेक्नोलॉजी' },
+  { slug: 'education', label: 'शिक्षा' },
+  { slug: 'sports', label: 'खेल' },
+  { slug: 'health', label: 'स्वास्थ्य' },
+  { slug: 'science', label: 'विज्ञान' },
+  { slug: 'defense', label: 'रक्षा' },
+];
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>;
+}
+
+interface RawCategoryArticle {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  short_description?: string | null;
+  published_at?: string | null;
+  publishedAt?: string | null;
+  views?: number | null;
+  view_count?: number | null;
+  reading_time?: number | null;
+  author?: { display_name?: string | null; full_name?: string | null; fullName?: string | null } | null;
+  category?: { name?: string | null; slug?: string | null } | null;
+  featured_image?: { public_url?: string | null; url?: string | null; alt_text?: string | null } | null;
 }
 
 export async function generateStaticParams() {
@@ -99,6 +89,45 @@ export async function generateStaticParams() {
   ];
 }
 
+export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+  const { category: rawCategorySlug } = await params;
+  let categorySlug = rawCategorySlug;
+  try {
+    categorySlug = decodeURIComponent(rawCategorySlug);
+  } catch {}
+
+  const isTrendingFeed = categorySlug.toLowerCase() === 'trending';
+  const category = await getCategoryBySlug(categorySlug);
+  if (!category && !isTrendingFeed) {
+    return { title: 'सेक्शन नहीं मिला' };
+  }
+
+  const label = getCategoryLabel(categorySlug, category?.name);
+  const canonical = getAbsoluteUrl(`/${categorySlug}`);
+  const description =
+    category?.description ||
+    `${label} की ताज़ा हिंदी खबरें, ब्रेकिंग न्यूज़, विश्लेषण और विशेष रिपोर्ट खबर कट पर पढ़ें।`;
+
+  return {
+    title: `${label} समाचार`,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: 'website',
+      url: canonical,
+      title: `${label} समाचार | ${siteConfig.name}`,
+      description,
+      siteName: siteConfig.name,
+      locale: 'hi_IN',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${label} समाचार | ${siteConfig.name}`,
+      description,
+    },
+  };
+}
+
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { category: rawCategorySlug } = await params;
   let categorySlug = rawCategorySlug;
@@ -106,129 +135,147 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     categorySlug = decodeURIComponent(rawCategorySlug);
   } catch {}
 
-  // Fetch category and articles from Supabase
   const isTrendingFeed = categorySlug.toLowerCase() === 'trending';
-  const [category, sbArticles] = await Promise.all([
+  const [category, sbArticles, sbTrending] = await Promise.all([
     getCategoryBySlug(categorySlug),
     isTrendingFeed
-      ? getPublishedArticles({ trending: true, limit: 16 })
-      : getPublishedArticles({ categorySlug, limit: 16 }),
+      ? getPublishedArticles({ trending: true, limit: 60 })
+      : getPublishedArticles({ categorySlug, limit: 60 }),
+    getTrendingArticles(8),
   ]);
 
   if (!category && !isTrendingFeed) {
     notFound();
   }
 
-  // Fallback only if valid category currently has zero DB articles
-  const matchingFallback = ARTICLES_DATA.filter(
-    (a: any) => a.category?.slug === categorySlug
-  );
-  const articles: any[] =
-    sbArticles.length > 0 ? sbArticles : matchingFallback;
+  const categoryName = getCategoryLabel(categorySlug, category?.name);
+  const canonicalUrl = getAbsoluteUrl(`/${categorySlug}`);
 
-  const categoryName =
-    CATEGORY_NAMES[categorySlug.toLowerCase()] ||
-    category?.name ||
-    categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1);
+  const items: CategoryFeedItem[] = (sbArticles as unknown as RawCategoryArticle[])
+    .filter((a) => a && a.slug && !a.slug.includes(' ') && a.title?.trim().length > 3)
+    .map((a) => {
+      const catSlug = a.category?.slug || categorySlug;
+      return {
+        id: a.id,
+        title: a.title,
+        slug: a.slug,
+        excerpt: a.short_description ?? a.excerpt ?? null,
+        publishedAt: a.published_at ?? a.publishedAt ?? null,
+        views: Number(a.views ?? a.view_count ?? 0),
+        readingTime: a.reading_time ?? null,
+        authorName:
+          a.author?.display_name || a.author?.full_name || a.author?.fullName || 'खबर कट डेस्क',
+        categorySlug: catSlug,
+        categoryName: getCategoryLabel(catSlug, a.category?.name),
+        imageUrl: a.featured_image?.public_url || a.featured_image?.url || DEFAULT_IMG,
+        imageAlt: a.featured_image?.alt_text || a.title,
+      };
+    });
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'होम', item: siteConfig.url },
+      { '@type': 'ListItem', position: 2, name: categoryName, item: canonicalUrl },
+    ],
+  };
+
+  const collectionJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${categoryName} समाचार`,
+    description:
+      category?.description || `${categoryName} की ताज़ा हिंदी खबरें और विशेष रिपोर्ट।`,
+    url: canonicalUrl,
+    inLanguage: 'hi-IN',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.slice(0, 10).map((it, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: getAbsoluteUrl(`/${it.categorySlug}/${it.slug}`),
+        name: it.title,
+      })),
+    },
+  };
+
+  const trendingWidgetItems = sbTrending.filter(
+    (a) => a && a.slug && !a.slug.includes(' ')
+  );
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-6 sm:py-8 space-y-8">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionJsonLd) }}
+      />
 
-      {/* Category Banner */}
-      <div className="bg-white dark:bg-[#0D1526] border border-gray-150 dark:border-white/5 rounded-3xl p-6 sm:p-8 shadow-sm">
-        <div className="flex items-center gap-2 mb-2 text-[#D90429] font-black uppercase text-xs tracking-widest">
-          <Sparkles className="w-4 h-4" />
-          श्रेणी फ़ीड (Category Feed)
-        </div>
-        <h1 className="text-2xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight font-display">
-          {categoryName}
-        </h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 max-w-2xl font-semibold leading-relaxed">
-          {category?.description ||
-            `${categoryName} की ताज़ा ख़बरें, विश्लेषण और विशेष रिपोर्ट यहाँ पढ़ें।`}
-        </p>
+      <div className="mx-auto max-w-[1440px] px-3.5 sm:px-6 xl:px-10 py-6 sm:py-8 space-y-6">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-xs font-semibold text-[#727B89] dark:text-slate-400"
+        >
+          <Link href="/" prefetch={false} className="hover:text-[#D71920] transition-colors">
+            होम
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-[#101A2C] dark:text-white font-bold">{categoryName}</span>
+        </nav>
 
-        {/* Sub-category breadcrumb */}
-        <div className="flex gap-2 overflow-x-auto pt-5 border-t border-gray-100 dark:border-white/5 mt-5 scrollbar-thin">
-          {['ताज़ा समाचार', 'विशेष रिपोर्ट्स', 'विश्लेषण', 'ओपिनियन'].map((sub, idx) => (
-            <span
-              key={idx}
-              className="px-3.5 py-1.5 text-xs font-bold rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-white/5 text-gray-600 dark:text-gray-400 whitespace-nowrap"
-            >
-              {sub}
+        {/* Editorial Section Header */}
+        <header className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] border-t-4 border-t-[#D71920] rounded-2xl p-5 sm:p-7 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.16em] text-[#D71920]">
+                <Compass className="w-3.5 h-3.5" /> Khabar Cut Section Desk
+              </span>
+              <h1 className="text-2xl sm:text-3xl xl:text-4xl font-extrabold text-[#101A2C] dark:text-white tracking-tight">
+                {categoryName}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#727B89] dark:text-slate-300 max-w-2xl leading-relaxed">
+                {category?.description ||
+                  `${categoryName} की सटीक, निष्पक्ष और ताज़ा हिंदी खबरें, ग्राउंड रिपोर्ट और विश्लेषण।`}
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[#101A2C] dark:text-[#DEC285] bg-[#F7F8FA] dark:bg-white/5 border border-[#E2E6ED] dark:border-[#1F2D45] px-3 py-1.5 rounded-lg tabular-nums shrink-0 self-start sm:self-auto">
+              {items.length} रिपोर्ट्स
             </span>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
-        {/* Articles List */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {articles.map((article: any) => (
-              <div key={article.id} className="kc-card overflow-hidden flex flex-col justify-between group">
-                <div>
-                  <div className="article-card-img aspect-video bg-gray-100 dark:bg-gray-800">
-                    <img
-                      src={imgUrl(article)}
-                      alt={article.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="p-5 space-y-2">
-                    <h2 className="text-sm sm:text-base font-extrabold leading-snug text-gray-900 dark:text-white group-hover:text-[#D90429] transition-colors line-clamp-2">
-                      <Link href={`/${categorySlug}/${article.slug}`} prefetch={false}>{article.title}</Link>
-                    </h2>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
-                      {article.short_description || article.excerpt}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-5 pb-4 pt-2 flex items-center justify-between border-t border-gray-100 dark:border-white/5 text-[10px] text-gray-400 font-semibold mt-auto">
-                  <span>लेखक: {authorName(article)}</span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {pubDate(article)}
-                  </span>
-                </div>
-              </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto pt-3 border-t border-[#E2E6ED] dark:border-[#1F2D45] scrollbar-hide">
+            {RELATED_SECTIONS.filter((s) => s.slug !== categorySlug.toLowerCase()).map((sec) => (
+              <Link
+                key={sec.slug}
+                href={`/${sec.slug}`}
+                prefetch={false}
+                className="px-3 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-[#F7F8FA] dark:bg-white/5 text-[#171A21] dark:text-slate-200 border border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920] hover:text-[#D71920] transition-colors"
+              >
+                {sec.label}
+              </Link>
             ))}
           </div>
-        </div>
+        </header>
 
-        {/* Sidebar */}
-        <aside className="lg:col-span-4 space-y-6">
-          <SidebarAd />
-
-          {/* Editor's Picks */}
-          <div className="bg-white dark:bg-[#0D1526] border border-gray-150 dark:border-white/5 rounded-2xl p-5 shadow-sm space-y-4">
-            <div className="flex items-center gap-1.5 border-b border-gray-100 dark:border-white/5 pb-2">
-              <Award className="w-4 h-4 text-[#F6B100]" />
-              <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                संपादक की पसंद
-              </span>
-            </div>
-            <div className="space-y-3">
-              {articles.slice(0, 4).map((item: any) => (
-                <div key={item.id} className="flex gap-3 group cursor-pointer">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
-                    <img src={imgUrl(item)} alt="" className="w-full h-full object-cover" />
-                  </div>
-                  <div className="space-y-0.5">
-                    <h4 className="text-[11px] font-extrabold text-gray-900 dark:text-white group-hover:text-[#D90429] transition-colors line-clamp-2">
-                      <Link href={`/${categorySlug}/${item.slug}`} prefetch={false}>{item.title}</Link>
-                    </h4>
-                    <p className="text-[9px] text-gray-400">{pubDate(item)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+        {/* Main Content + Sticky Sidebar */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <div className="lg:col-span-8">
+            <CategoryFeedClient items={items} categoryName={categoryName} />
           </div>
-        </aside>
+
+          <aside className="lg:col-span-4 lg:sticky lg:top-32 space-y-6">
+            <LiveTrendingWidget initialArticles={trendingWidgetItems} />
+            <MarketWidget />
+            <SidebarAd />
+          </aside>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

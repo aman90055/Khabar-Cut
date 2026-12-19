@@ -10,12 +10,14 @@ import {
   ChevronRight,
   AlertCircle,
   RefreshCw,
+  ArrowRight,
 } from 'lucide-react';
 import { getAbsoluteUrl, getArticleUrl } from '@/utils/url';
 import { siteConfig } from '@/config/site';
 import { ArticleActions } from '@/components/articles/article-actions';
 import { ArticleReaderShell } from '@/components/articles/article-reader-shell';
 import { LiveArticleViews } from '@/components/articles/live-article-views';
+import { ReadingHistoryRecorder } from '@/components/public/reading-history-recorder';
 import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
 import { InArticleAd, SidebarAd, MultiplexAd } from '@/components/ads/google-ad';
 import { getArticleBySlug, getPublishedArticles } from '@/lib/db/articles';
@@ -532,9 +534,101 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     ],
   };
 
+  // Build clean TTS chunks for AudioBriefingButton (capped so browser SpeechSynthesis stays responsive)
+  const cleanSpeechText = (s: string) =>
+    stripTags(s)
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const audioItems: string[] = [];
+  const pushChunk = (raw: string) => {
+    const text = cleanSpeechText(raw);
+    if (!text) return;
+    if (text.length <= 320) {
+      audioItems.push(text);
+      return;
+    }
+    const parts = text.match(/[^।.!?\n]+[।.!?]?/g) || [text];
+    let buf = '';
+    for (const part of parts) {
+      const piece = part.trim();
+      if (!piece) continue;
+      if ((buf + ' ' + piece).trim().length <= 320) {
+        buf = (buf + ' ' + piece).trim();
+      } else {
+        if (buf) audioItems.push(buf);
+        buf = piece.slice(0, 320);
+      }
+      if (audioItems.length >= 12) break;
+    }
+    if (buf && audioItems.length < 12) audioItems.push(buf);
+  };
+
+  pushChunk(data.title);
+  if (data.excerpt && cleanSpeechText(data.excerpt) !== cleanSpeechText(data.title)) {
+    pushChunk(data.excerpt);
+  }
+  if (blocks.length > 0) {
+    for (const blk of blocks) {
+      if (audioItems.length >= 12) break;
+      if ((blk.type === 'paragraph' || blk.type === 'header' || blk.type === 'quote') && blk.data?.text) {
+        pushChunk(blk.data.text);
+      } else if (blk.type === 'list' && Array.isArray(blk.data?.items)) {
+        for (const li of blk.data.items) {
+          if (audioItems.length >= 12) break;
+          if (typeof li === 'string') pushChunk(li);
+        }
+      }
+    }
+  } else if (sanitizedHtmlBody) {
+    const plain = cleanSpeechText(sanitizedHtmlBody);
+    pushChunk(plain);
+  }
+
+  const articleMeta = data.id
+    ? {
+        id: data.id,
+        title: data.title,
+        slug: data.slug,
+        categorySlug: catSlug,
+        categoryName: catLabel,
+        imageUrl: data.featuredImage?.url || null,
+        publishedAt: data.publishedAt ? String(data.publishedAt) : null,
+        readingTime: data.readingTime || 3,
+      }
+    : undefined;
+
+  const nextStory = relatedArticles[0] as
+    | {
+        id: string;
+        title: string;
+        slug: string;
+        excerpt?: string | null;
+        reading_time?: number | null;
+        category?: { name?: string; slug?: string } | null;
+        featured_image?: { public_url?: string | null; url?: string | null; alt_text?: string | null } | null;
+      }
+    | undefined;
+
   return (
     <>
       <ArticleViewTracker articleId={data.id} />
+      {articleMeta && (
+        <ReadingHistoryRecorder
+          id={articleMeta.id}
+          title={articleMeta.title}
+          slug={articleMeta.slug}
+          categorySlug={articleMeta.categorySlug}
+          categoryName={articleMeta.categoryName}
+          imageUrl={articleMeta.imageUrl}
+          publishedAt={articleMeta.publishedAt}
+          readingTime={articleMeta.readingTime}
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(newsArticleJsonLd) }}
@@ -654,7 +748,12 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             )}
 
             {/* Reader Controls + Article Body */}
-            <ArticleReaderShell title={data.title} canonicalUrl={canonicalUrl}>
+            <ArticleReaderShell
+              title={data.title}
+              canonicalUrl={canonicalUrl}
+              audioItems={audioItems.slice(0, 12)}
+              articleMeta={articleMeta}
+            >
               <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-8 shadow-sm">
                 {sanitizedHtmlBody ? (
                   <div
@@ -704,6 +803,62 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               articleHref={articlePath}
               initialShares={Number(rawData.share_count ?? 0)}
             />
+
+            {/* Next Recommended Story Card */}
+            {nextStory && (() => {
+              const nextCatSlug = nextStory.category?.slug || catSlug;
+              const nextCatLabel = getCategoryLabel(nextCatSlug, nextStory.category?.name);
+              const nextImg = nextStory.featured_image?.public_url || nextStory.featured_image?.url || '';
+              return (
+                <Link
+                  href={`/${nextCatSlug}/${nextStory.slug}`}
+                  prefetch={false}
+                  className="no-print group block rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] hover:border-[#D71920] overflow-hidden transition-colors shadow-sm"
+                >
+                  <div className="flex flex-col sm:flex-row items-stretch">
+                    {nextImg && (
+                      <div className="sm:w-48 shrink-0 aspect-[16/10] sm:aspect-auto bg-[#ECEFF4] dark:bg-slate-900 overflow-hidden">
+                        <img
+                          src={nextImg}
+                          alt={nextStory.featured_image?.alt_text || nextStory.title}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2 text-[10.5px]">
+                          <span className="font-black uppercase tracking-[0.12em] text-[#D71920]">
+                            अगली खबर पढ़ें
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600">•</span>
+                          <span className="font-bold text-[#101A2C] dark:text-[#DEC285]">
+                            {nextCatLabel}
+                          </span>
+                          {nextStory.reading_time ? (
+                            <span className="text-[#727B89] dark:text-slate-400">
+                              • {nextStory.reading_time} मिनट पढ़ें
+                            </span>
+                          ) : null}
+                        </div>
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#101A2C] dark:text-white leading-snug group-hover:text-[#D71920] transition-colors line-clamp-2">
+                          {nextStory.title}
+                        </h3>
+                        {nextStory.excerpt && (
+                          <p className="text-xs sm:text-[13px] text-[#555E6C] dark:text-slate-400 line-clamp-2">
+                            {nextStory.excerpt}
+                          </p>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#D71920] pt-1">
+                        पूरी रिपोर्ट पढ़ें
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })()}
 
             {/* Native Sponsored Content Banner */}
             <MultiplexAd />
