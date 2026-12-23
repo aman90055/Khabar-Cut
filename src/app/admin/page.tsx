@@ -658,6 +658,63 @@ export default function AdminDashboardPage() {
         })}
       </section>
 
+      {/* ── Editorial Pipeline Strip (real DB counts) ── */}
+      {(scope === 'executive' || scope === 'editorial' || scope === 'ceo' || scope === 'reporter') && (
+        <section className="rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-4 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[10.5px] font-black uppercase tracking-[0.14em] text-[#101A2C] dark:text-[#DEC285]">
+              Editorial Pipeline
+            </span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              {(stats.missingExcerptCount ?? 0) > 0 && (
+                <Link
+                  href="/admin/articles"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/30"
+                >
+                  <AlertCircle className="w-3 h-3" /> {stats.missingExcerptCount} Missing Summary
+                </Link>
+              )}
+              {(scope === 'executive' || scope === 'editorial') && (stats.pendingComments ?? 0) > 0 && (
+                <Link
+                  href="/admin/comments"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-[#D71920]/15 text-[#D71920] dark:text-rose-300 border border-rose-200/70 dark:border-[#D71920]/30"
+                >
+                  <MessageSquare className="w-3 h-3" /> {stats.pendingComments} Pending Comments
+                </Link>
+              )}
+              {(stats.breakingActive ?? 0) > 0 && (
+                <Link
+                  href="/admin/breaking-news"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D71920] text-white"
+                >
+                  <Zap className="w-3 h-3" /> {stats.breakingActive} Live Breaking
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              { label: 'Drafts', val: stats.draftArticles ?? 0, href: '/admin/articles?status=DRAFT', cls: 'border-slate-200 dark:border-[#24344F] text-slate-700 dark:text-slate-200' },
+              { label: 'In Review', val: stats.reviewArticles ?? 0, href: '/admin/articles?status=IN_REVIEW', cls: 'border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300' },
+              { label: 'Scheduled', val: stats.scheduledArticles ?? 0, href: '/admin/articles', cls: 'border-[#C8A45D]/50 text-[#8F6F2C] dark:text-[#DEC285]' },
+              { label: 'Published', val: stats.publishedArticles ?? 0, href: '/admin/articles?status=PUBLISHED', cls: 'border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300' },
+            ].map((stage) => (
+              <Link
+                key={stage.label}
+                href={stage.href}
+                className={`rounded-xl border bg-[#F7F8FA] dark:bg-[#0B1220] px-3.5 py-2.5 flex items-center justify-between hover:border-[#D71920] transition-colors ${stage.cls}`}
+              >
+                <span className="text-[11px] font-bold">{stage.label}</span>
+                <span className="text-lg font-black tabular-nums">
+                  {loading ? '—' : stage.val.toLocaleString('en-IN')}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ── Role-Filtered Quick Launch Dock ── */}
       <section className={`grid grid-cols-2 sm:grid-cols-3 ${quickActions.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-4'} gap-3`}>
         {quickActions.map((action) => {

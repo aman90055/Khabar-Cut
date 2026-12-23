@@ -54,23 +54,34 @@ export async function GET(request: Request) {
     const pageSize = Math.min(100, Math.max(1, rawPageSize));
     const status = searchParams.get('status') ?? undefined;
     const search = searchParams.get('search') ?? undefined;
+    const categoryFilter = searchParams.get('category_id') ?? undefined;
+    const stateFilter = searchParams.get('state_id') ?? undefined;
+    const sortParam = searchParams.get('sort') ?? 'latest';
 
     let query = supabase
       .from('articles')
       .select(
         `
         id, title, slug, excerpt, status,
-        published_at, created_at, view_count, views:view_count,
-        is_featured, is_breaking,
+        published_at, scheduled_at, created_at, view_count, views:view_count,
+        is_featured, is_breaking, state_id, district_id,
         category:categories!category_id ( id, name, slug ),
         author:users!author_id ( id, full_name, display_name:full_name ),
         featured_image:media!featured_image_id ( id, url, alt_text )
         `,
         { count: 'exact' }
       )
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .range((page - 1) * pageSize, page * pageSize - 1);
+      .is('deleted_at', null);
+
+    if (sortParam === 'views') {
+      query = query.order('view_count', { ascending: false }).order('created_at', { ascending: false });
+    } else if (sortParam === 'scheduled') {
+      query = query.order('scheduled_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+    } else {
+      query = query.order('created_at', { ascending: false });
+    }
+
+    query = query.range((page - 1) * pageSize, page * pageSize - 1);
 
     if (!isStaff) {
       query = query.eq('status', 'PUBLISHED').eq('visibility', 'PUBLIC');
@@ -86,6 +97,13 @@ export async function GET(request: Request) {
       ) {
         query = query.eq('author_id', staffUser.id);
       }
+    }
+
+    if (categoryFilter) {
+      query = query.eq('category_id', categoryFilter);
+    }
+    if (stateFilter) {
+      query = query.eq('state_id', stateFilter);
     }
 
     if (search) {
