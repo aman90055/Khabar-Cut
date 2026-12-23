@@ -37,3 +37,26 @@ export async function GET(
     return handleApiAuthError(err, 'Failed to fetch live blog');
   }
 }
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await requireStaff();
+    const adminSupabase = createAdminClient();
+    const { id } = await params;
+    const now = new Date().toISOString();
+    const { error } = await adminSupabase
+      .from('live_blogs')
+      .update({ deleted_at: now, updated_at: now })
+      .eq('id', id);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to delete live blog');
+  }
+}

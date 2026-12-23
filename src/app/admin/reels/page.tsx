@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatCompactCount, formatDuration } from '@/lib/reels-utils';
+import { AdminPageHeader } from '@/components/admin/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,25 @@ export default async function AdminReelsPage({ searchParams }: AdminReelsPagePro
   }
 
   const { data: rows } = await query;
-  const reels = (rows || []) as any[];
+  interface ReelRow {
+    id: string;
+    title: string;
+    slug: string;
+    thumbnail_url?: string | null;
+    video_url?: string | null;
+    duration?: number | null;
+    status: string;
+    view_count?: number | null;
+    likes_count?: number | null;
+    shares_count?: number | null;
+    is_featured?: boolean | null;
+    aspect_ratio?: string | null;
+    sort_order?: number | null;
+    created_at?: string | null;
+    category?: { name?: string; slug?: string } | Array<{ name?: string; slug?: string }> | null;
+    article?: { id?: string; title?: string; slug?: string } | Array<{ id?: string; title?: string; slug?: string }> | null;
+  }
+  const reels = (rows || []) as ReelRow[];
 
   const totalViews = reels.reduce((acc, r) => acc + Number(r.view_count || 0), 0);
   const totalLikes = reels.reduce((acc, r) => acc + Number(r.likes_count || 0), 0);
@@ -81,30 +100,30 @@ export default async function AdminReelsPage({ searchParams }: AdminReelsPagePro
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-white flex items-center gap-2">
-            <Film className="w-6 h-6 text-[#D90429]" />
-            Reels Studio (वर्टिकल न्यूज़ रील्स)
-          </h1>
-          <p className="text-xs text-zinc-500 mt-1">
-            9:16 शॉर्ट न्यूज़ रील्स, डायरेक्ट MP4 अपलोड, लिंक्ड आर्टिकल CTA और पब्लिक फीड कंट्रोल
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Link href="/reels" target="_blank">
-            <Button variant="outline" size="sm" className="gap-1.5 font-bold">
-              <ExternalLink className="w-3.5 h-3.5" /> पब्लिक रील्स देखें
-            </Button>
-          </Link>
-          <Link href="/admin/reels/new">
-            <Button size="sm" className="gap-1.5 font-bold bg-[#D90429] hover:bg-red-700 text-white">
+      <AdminPageHeader
+        kicker="Short Video Studio"
+        title="Reels Studio (वर्टिकल न्यूज़ रील्स)"
+        description="9:16 शॉर्ट न्यूज़ रील्स, डायरेक्ट MP4 अपलोड, लिंक्ड आर्टिकल CTA और पब्लिक फीड कंट्रोल।"
+        badge={`${reels.length} Reels`}
+        actions={
+          <>
+            <Link
+              href="/reels"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold px-3.5 py-2.5 transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#DEC285]" /> पब्लिक रील्स देखें
+            </Link>
+            <Link
+              href="/admin/reels/new"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold px-4 py-2.5 shadow-md transition-colors"
+            >
               <Plus className="w-4 h-4" /> नई रील अपलोड करें
-            </Button>
-          </Link>
-        </div>
-      </div>
+            </Link>
+          </>
+        }
+      />
 
       {/* KPI Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

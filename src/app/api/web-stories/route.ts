@@ -45,10 +45,20 @@ export async function GET(req: NextRequest) {
       slidesArray = [];
     }
 
+    interface RawSlide {
+      id?: string;
+      image_url?: string;
+      imageUrl?: string;
+      text_content?: string;
+      textContent?: string;
+      caption?: string;
+      position?: number;
+    }
+
     const formattedStory = {
       ...story,
       cover_image_url: story.cover_image,
-      web_story_slides: slidesArray.map((s: any, idx: number) => ({
+      web_story_slides: (slidesArray as RawSlide[]).map((s, idx) => ({
         id: s.id || `${story.id}-slide-${idx}`,
         image_url: s.image_url || s.imageUrl || '',
         text_content: s.text_content || s.textContent || s.caption || '',
@@ -75,7 +85,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const formattedList = (stories || []).map((s: any) => ({
+  const formattedList = (stories || []).map((s: Record<string, unknown>) => ({
     ...s,
     cover_image_url: s.cover_image,
   }));
@@ -100,7 +110,13 @@ export async function POST(req: NextRequest) {
     const storyStatus = (status || 'PUBLISHED').toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
     const now = new Date().toISOString();
 
-    const formattedSlides = (slides || []).map((s: any, index: number) => ({
+    interface IncomingSlide {
+      image_url?: string;
+      imageUrl?: string;
+      text_content?: string;
+      textContent?: string;
+    }
+    const formattedSlides = ((slides || []) as IncomingSlide[]).map((s, index) => ({
       id: crypto.randomUUID(),
       image_url: s.image_url || s.imageUrl || '',
       text_content: s.text_content || s.textContent || '',
@@ -173,7 +189,69 @@ export async function POST(req: NextRequest) {
       cover_image_url: story.cover_image,
       web_story_slides: formattedSlides,
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Failed to create web story';
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    await requireStaff();
+    const supabase = createAdminClient();
+    const body = (await req.json()) as {
+      id?: string;
+      status?: string;
+      title?: string;
+    };
+    if (!body.id || typeof body.id !== 'string') {
+      return NextResponse.json({ error: 'Story ID is required' }, { status: 400 });
+    }
+    const updatePayload: Record<string, string> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (body.status) {
+      updatePayload.status = body.status.toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
+    }
+    if (typeof body.title === 'string' && body.title.trim()) {
+      updatePayload.title = body.title.trim().slice(0, 160);
+    }
+    const { data, error } = await supabase
+      .from('web_stories')
+      .update(updatePayload)
+      .eq('id', body.id)
+      .is('deleted_at', null)
+      .select('id, status, title')
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ success: true, data });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to update web story');
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    await requireStaff();
+    const supabase = createAdminClient();
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ error: 'Story ID is required' }, { status: 400 });
+    }
+    const { error } = await supabase
+      .from('web_stories')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', id);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    return handleApiAuthError(err, 'Failed to delete web story');
   }
 }
