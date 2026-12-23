@@ -3,6 +3,8 @@ import { Header, type BreakingHeadline } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { PageTranslator } from '@/components/providers/page-translator';
+import { WhatsappChannelBanner } from '@/components/public/whatsapp-channel-banner';
+import { PushOptInPrompt } from '@/components/notifications/push-optin-prompt';
 import { getPublicClient } from '@/lib/supabase/server';
 
 async function getInitialBreaking(): Promise<BreakingHeadline[]> {
@@ -49,6 +51,8 @@ export default async function PublicLayout({ children }: { children: React.React
       </main>
       <Footer />
       <MobileBottomNav />
+      <WhatsappChannelBanner variant="floating" />
+      <PushOptInPrompt />
       <PageTranslator />
     </div>
   );

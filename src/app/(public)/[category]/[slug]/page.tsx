@@ -19,6 +19,7 @@ import { ArticleReaderShell } from '@/components/articles/article-reader-shell';
 import { LiveArticleViews } from '@/components/articles/live-article-views';
 import { ReadingHistoryRecorder } from '@/components/public/reading-history-recorder';
 import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
+import { WhatsappChannelBanner } from '@/components/public/whatsapp-channel-banner';
 import { InArticleAd, SidebarAd, MultiplexAd } from '@/components/ads/google-ad';
 import { getArticleBySlug, getPublishedArticles } from '@/lib/db/articles';
 import { getPublicClient } from '@/lib/supabase/server';
@@ -853,6 +854,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 </Link>
               );
             })()}
+
+            {/* Official WhatsApp Channel Join Banner */}
+            <WhatsappChannelBanner variant="card" />
 
             {/* Native Sponsored Content Banner */}
             <MultiplexAd />

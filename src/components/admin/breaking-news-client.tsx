@@ -86,6 +86,7 @@ export function BreakingNewsClient({
   const [formPriority, setFormPriority] = React.useState(5);
   const [formExpiry, setFormExpiry] = React.useState('');
   const [formActive, setFormActive] = React.useState(true);
+  const [formSendPush, setFormSendPush] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
   // Confirm delete state
@@ -122,6 +123,7 @@ export function BreakingNewsClient({
     setFormPriority(5);
     setFormExpiry('');
     setFormActive(true);
+    setFormSendPush(false);
     setModalOpen(true);
   };
 
@@ -150,17 +152,36 @@ export function BreakingNewsClient({
         priority: formPriority,
         is_active: formActive,
         expires_at: formExpiry ? new Date(formExpiry).toISOString() : null,
+        ...(!editing && formSendPush ? { send_push: true } : {}),
       };
       const res = await fetch('/api/breaking-news', {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        pushResult?: {
+          requested: boolean;
+          delivered?: number;
+          failed?: number;
+          skippedReason?: string;
+        };
+      };
       if (!res.ok || json.error) throw new Error(json.error || 'Failed to save alert');
       await refreshFromApi();
       setModalOpen(false);
-      toast.success(editing ? 'ब्रेकिंग अलर्ट अपडेट हो गया!' : 'नया ब्रेकिंग अलर्ट लाइव हो गया!');
+      if (json.pushResult?.requested) {
+        if (json.pushResult.skippedReason) {
+          toast.warning(`ब्रेकिंग अलर्ट लाइव हो गया, लेकिन Push नहीं गया: ${json.pushResult.skippedReason}`);
+        } else {
+          toast.success(
+            `ब्रेकिंग अलर्ट लाइव! Push भेजा गया: ${json.pushResult.delivered ?? 0} delivered`
+          );
+        }
+      } else {
+        toast.success(editing ? 'ब्रेकिंग अलर्ट अपडेट हो गया!' : 'नया ब्रेकिंग अलर्ट लाइव हो गया!');
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'सेव करने में समस्या आई');
     } finally {
@@ -514,6 +535,20 @@ export function BreakingNewsClient({
                     तुरंत लाइव टिकर पर दिखाएं (Active)
                   </span>
                 </label>
+
+                {!editing && (
+                  <label className="inline-flex items-center gap-2 cursor-pointer pt-0.5 block">
+                    <input
+                      type="checkbox"
+                      checked={formSendPush}
+                      onChange={(e) => setFormSendPush(e.target.checked)}
+                      className="rounded border-slate-300 text-[#D71920] focus:ring-[#D71920]"
+                    />
+                    <span className="font-bold text-[#101A2C] dark:text-slate-200">
+                      साथ ही Web Push Notification भी भेजें (VAPID आवश्यक)
+                    </span>
+                  </label>
+                )}
               </div>
 
               <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#090D16] border-t border-slate-100 dark:border-[#1F2D45] flex items-center justify-end gap-2">

@@ -27,6 +27,7 @@ import { getPublicClient } from '@/lib/supabase/server';
 import { HomeReelsSection } from '@/components/reels/home-reels-section';
 import { TopTenDrawer } from '@/components/home/top-ten-drawer';
 import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
+import { WhatsappChannelBanner } from '@/components/public/whatsapp-channel-banner';
 import { LatestNewsFeed } from '@/components/home/latest-news-feed';
 import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
 import { AudioBriefingButton } from '@/components/public/audio-briefing-button';
@@ -813,6 +814,9 @@ export default async function HomePage() {
 
       {/* ── 11. NEWSROOM STANDARDS & TRUST STRIP ── */}
       <NewsroomTrustStrip />
+
+      {/* ── 11B. OFFICIAL WHATSAPP CHANNEL BANNER ── */}
+      <WhatsappChannelBanner variant="card" />
 
       {/* ── 12. NEWSLETTER & SPONSOR SLOT ── */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

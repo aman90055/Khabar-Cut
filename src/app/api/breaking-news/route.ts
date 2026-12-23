@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
+import { sendNotification, setVapidDetails } from 'web-push';
 import { getPublicClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
@@ -105,7 +106,100 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     revalidatePath('/');
     revalidatePath('/admin/breaking-news');
-    return NextResponse.json({ data: { ...data, headline: data.title, end_at: data.expires_at } });
+
+    let pushResult: {
+      requested: boolean;
+      delivered?: number;
+      failed?: number;
+      skippedReason?: string;
+    } = { requested: Boolean(body.send_push) };
+
+    if (body.send_push === true) {
+      const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+      const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+      const subject = process.env.VAPID_SUBJECT?.trim() || 'mailto:khabarcutnews@gmail.com';
+      if (!publicKey || !privateKey) {
+        pushResult.skippedReason = 'VAPID keys Vercel में सेट नहीं हैं';
+      } else {
+        try {
+          const { data: subs } = await supabase
+            .from('push_subscriptions')
+            .select('id, endpoint, p256dh, auth')
+            .eq('is_active', true)
+            .is('deleted_at', null)
+            .limit(2000);
+          const targets = subs || [];
+          if (targets.length === 0) {
+            pushResult.skippedReason = 'अभी 0 सक्रिय Push Subscribers हैं';
+          } else {
+            setVapidDetails(subject, publicKey, privateKey);
+            const artObj = Array.isArray(data.article) ? data.article[0] : data.article;
+            const catObj = artObj
+              ? Array.isArray(artObj.category)
+                ? artObj.category[0]
+                : artObj.category
+              : null;
+            const clickUrl = artObj?.slug
+              ? `https://khabarcut.in/${catObj?.slug || 'national'}/${artObj.slug}`
+              : 'https://khabarcut.in/';
+            const payload = JSON.stringify({
+              title: 'ब्रेकिंग न्यूज़ | Khabar Cut',
+              body: title,
+              url: clickUrl,
+              icon: '/icons/icon-192.png',
+              tag: `kc-breaking-${data.id}`,
+            });
+            let delivered = 0;
+            let failed = 0;
+            const staleIds: string[] = [];
+            const settled = await Promise.allSettled(
+              targets.map(async (sub) => {
+                try {
+                  await sendNotification(
+                    {
+                      endpoint: sub.endpoint,
+                      keys: { p256dh: sub.p256dh, auth: sub.auth },
+                    },
+                    payload,
+                    { TTL: 86400 }
+                  );
+                } catch (err: unknown) {
+                  const statusCode =
+                    typeof err === 'object' && err !== null && 'statusCode' in err
+                      ? Number((err as { statusCode?: number }).statusCode)
+                      : 0;
+                  if (statusCode === 404 || statusCode === 410) {
+                    staleIds.push(sub.id);
+                  }
+                  throw err;
+                }
+              })
+            );
+            for (const r of settled) {
+              if (r.status === 'fulfilled') delivered++;
+              else failed++;
+            }
+            if (staleIds.length > 0) {
+              await supabase
+                .from('push_subscriptions')
+                .update({ is_active: false })
+                .in('id', staleIds);
+            }
+            pushResult = { requested: true, delivered, failed };
+          }
+        } catch (pushErr) {
+          pushResult = {
+            requested: true,
+            skippedReason: pushErr instanceof Error ? pushErr.message : 'Push भेजने में त्रुटि',
+          };
+        }
+      }
+    }
+
+    return NextResponse.json({
+      data: { ...data, headline: data.title, end_at: data.expires_at },
+      pushResult,
+    });
   } catch (err: unknown) {
     return handleApiAuthError(err, 'Failed to create breaking news');
   }
