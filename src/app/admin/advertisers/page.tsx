@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { Portal } from '@/components/ui/portal';
+import { AdminPageHeader } from '@/components/admin/ui';
 import {
   Building2, Plus, Search, Filter, ExternalLink, CheckCircle2, XCircle,
   Clock, Ban, Mail, Phone, Globe, Megaphone, TrendingUp, Eye,
@@ -80,17 +82,22 @@ export default function AdvertisersPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Advertiser Management</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{total} total advertisers</p>
-        </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700">
-          <Plus className="w-4 h-4" />
-          Add Advertiser
-        </button>
-      </div>
+    <div className="space-y-6 pb-8">
+      <AdminPageHeader
+        kicker="Direct Sales Desk"
+        title="Advertiser Management"
+        description="सत्यापित विज्ञापनदाता, ब्रांड साझेदारी और डायरेक्ट कैंपेन प्रबंधन।"
+        badge={`${total} Advertisers`}
+        actions={
+          <Link
+            href="/admin/advertisements/new"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#D71920] hover:bg-[#AE1218] text-white rounded-xl text-xs font-extrabold shadow-md transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            New Campaign
+          </Link>
+        }
+      />
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

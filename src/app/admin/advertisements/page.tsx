@@ -5,9 +5,10 @@ import { requireStaff } from '@/middleware/rbac';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Megaphone, Plus, Trash2, Power, ShieldCheck, Radio, ExternalLink } from 'lucide-react';
+import { Megaphone, Plus, Trash2, Power, ShieldCheck, Radio, ExternalLink, MousePointerClick, Eye, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { revalidatePath } from 'next/cache';
+import { AdminPageHeader, AdminKpiGrid } from '@/components/admin/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,32 +82,44 @@ export default async function AdvertisementsAdminPage() {
     revalidatePath('/admin/advertisements');
   }
 
+  const activeCampaigns = serializedAds.filter((a) => a.isActive).length;
+  const totalImpressions = serializedAds.reduce((sum, a) => sum + a.impressions, 0);
+  const totalClicks = serializedAds.reduce((sum, a) => sum + a.clicks, 0);
+
   return (
     <div className="space-y-6 pb-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-50">
-            Advertisements &amp; Monetization
-          </h1>
-          <p className="text-sm text-zinc-500 mt-1">
-            लाइव विज्ञापन नेटवर्क स्थिति और डायरेक्ट स्पॉन्सर्ड कैंपेन प्रबंधन।
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href="/admin/advertisers">
-            <Button variant="outline" className="font-semibold">
+      <AdminPageHeader
+        kicker="Monetization Desk"
+        title="Advertisements & Monetization"
+        description="लाइव विज्ञापन नेटवर्क स्थिति (AdSense + Adsterra) और डायरेक्ट स्पॉन्सर्ड कैंपेन प्रबंधन।"
+        badge={`${serializedAds.length} Campaigns`}
+        actions={
+          <>
+            <Link
+              href="/admin/advertisers"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold px-3.5 py-2.5 transition-colors"
+            >
               Advertisers
-            </Button>
-          </Link>
-          <Link href="/admin/advertisements/new">
-            <Button className="font-semibold gap-2 bg-[#D71920] hover:bg-red-700 text-white">
+            </Link>
+            <Link
+              href="/admin/advertisements/new"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold px-4 py-2.5 shadow-md transition-colors"
+            >
               <Plus className="h-4 w-4" />
               New Campaign
-            </Button>
-          </Link>
-        </div>
-      </div>
+            </Link>
+          </>
+        }
+      />
+
+      <AdminKpiGrid
+        items={[
+          { label: 'Active Campaigns', value: activeCampaigns, tone: 'emerald', icon: CheckCircle2 },
+          { label: 'AdSense Slots', value: `${configuredSlots}/4`, tone: 'gold', icon: ShieldCheck },
+          { label: 'DB Impressions', value: totalImpressions, tone: 'navy', icon: Eye, hint: 'Direct campaigns only' },
+          { label: 'DB Clicks', value: totalClicks, tone: 'red', icon: MousePointerClick, hint: 'Direct campaigns only' },
+        ]}
+      />
 
       {/* Live Network Status (real env status — zero simulated revenue) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
