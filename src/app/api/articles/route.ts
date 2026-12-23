@@ -150,6 +150,9 @@ export async function POST(request: Request) {
       excerpt,
       content,
       category_id,
+      state_id,
+      district_id,
+      scheduled_at,
       status,
       is_featured,
       is_breaking,
@@ -164,8 +167,25 @@ export async function POST(request: Request) {
       tags,
     } = body;
 
-    if (!title || typeof title !== 'string' || !title.trim()) {
+    const cleanedTitle =
+      typeof title === 'string'
+        ? title
+            .replace(/\s*read\s+more\s*(at\s*:?)?\s*$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+        : '';
+
+    if (!cleanedTitle) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
+    }
+
+    let parsedScheduledAt: string | null = null;
+    if (scheduled_at && typeof scheduled_at === 'string' && scheduled_at.trim()) {
+      const dt = new Date(scheduled_at);
+      if (Number.isNaN(dt.getTime())) {
+        return NextResponse.json({ error: 'Invalid scheduled_at date' }, { status: 400 });
+      }
+      parsedScheduledAt = dt.toISOString();
     }
 
     const rawIncomingSlug = typeof slug === 'string' ? slug.trim() : '';
@@ -177,8 +197,8 @@ export async function POST(request: Request) {
       }
     }
     if (!articleSlug) {
-      const generated = await generateEnglishSeoSlug(title.trim());
-      articleSlug = generated.slug || buildFallbackSeoSlug(title.trim()) || `news-${Date.now().toString(36)}`;
+      const generated = await generateEnglishSeoSlug(cleanedTitle);
+      articleSlug = generated.slug || buildFallbackSeoSlug(cleanedTitle) || `news-${Date.now().toString(36)}`;
     }
     const roleSlug = staffUser.role.slug;
     const isOwnOnlyRole = ['reporter', 'district-reporter', 'contributor', 'ceo'].includes(roleSlug);
@@ -195,7 +215,7 @@ export async function POST(request: Request) {
       featured_image_media_id || featured_image_id,
       featured_image_url,
       staffUser.id,
-      title.trim()
+      cleanedTitle
     );
     const wordCount = computeWordCount(content);
     const sanitizedContent = typeof content === 'string' ? sanitizeHtml(content) : (content || '');
@@ -204,12 +224,15 @@ export async function POST(request: Request) {
       .from('articles')
       .insert({
         id: crypto.randomUUID(),
-        title: title.trim(),
+        title: cleanedTitle,
         slug: `${articleSlug}-${crypto.randomUUID().slice(0, 5)}`,
         excerpt: excerpt || short_description || null,
         content: sanitizedContent,
         featured_image_id: resolvedFeaturedId,
         category_id: category_id || null,
+        state_id: typeof state_id === 'string' && state_id.trim() ? state_id.trim() : null,
+        district_id: typeof district_id === 'string' && district_id.trim() ? district_id.trim() : null,
+        scheduled_at: parsedScheduledAt,
         author_id: resolvedAuthorId,
         status: normalizedStatus,
         is_featured: Boolean(is_featured),

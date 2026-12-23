@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -166,6 +166,7 @@ export function RichTextEditor({
   placeholder = 'Write your story here…',
   limit,
 }: RichTextEditorProps) {
+  const lastEmittedRef = useRef(value);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -187,13 +188,17 @@ export function RichTextEditor({
       },
     },
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
+      const html = editor.getHTML();
+      lastEmittedRef.current = html;
+      onChange(html);
     },
   });
 
   useEffect(() => {
     if (!editor || typeof value !== 'string') return;
-    if (value !== editor.getHTML() && value.trim().length > 0 && editor.isEmpty) {
+    if (value === lastEmittedRef.current) return;
+    if (value !== editor.getHTML()) {
+      lastEmittedRef.current = value;
       editor.commands.setContent(value, { emitUpdate: false });
     }
   }, [editor, value]);
