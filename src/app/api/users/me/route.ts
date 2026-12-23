@@ -1,10 +1,56 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import crypto from 'crypto';
 import { requireAuth, handleApiAuthError } from '@/middleware/rbac';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createAuditLog } from '@/middleware/audit';
 
 export const dynamic = 'force-dynamic';
+
+function normalizeSocialUrl(raw: string | null | undefined, platform: string): string | null {
+  const val = (raw || '').trim();
+  if (!val) return null;
+  if (/^https?:\/\//i.test(val)) return val.slice(0, 300);
+  // Reject unsafe schemes like javascript:, data:, vbscript:
+  if (/^[a-z]+:/i.test(val)) return null;
+  const handle = val.replace(/^@+/, '').trim();
+  if (!handle) return null;
+  switch (platform) {
+    case 'twitter':
+      return `https://x.com/${handle}`;
+    case 'instagram':
+      return `https://instagram.com/${handle}`;
+    case 'facebook':
+      return `https://facebook.com/${handle}`;
+    case 'youtube':
+      return `https://youtube.com/@${handle}`;
+    case 'linkedin':
+      return `https://linkedin.com/in/${handle}`;
+    default:
+      return null;
+  }
+}
+
+const socialVisibilitySchema = z
+  .object({
+    showBio: z.boolean().optional(),
+    showSocials: z.boolean().optional(),
+    showStats: z.boolean().optional(),
+    showDesignation: z.boolean().optional(),
+  })
+  .optional();
+
+const socialLinksSchema = z
+  .object({
+    designation: z.string().trim().max(80).optional().nullable(),
+    twitter: z.string().trim().max(300).optional().nullable(),
+    facebook: z.string().trim().max(300).optional().nullable(),
+    instagram: z.string().trim().max(300).optional().nullable(),
+    linkedin: z.string().trim().max(300).optional().nullable(),
+    youtube: z.string().trim().max(300).optional().nullable(),
+    visibility: socialVisibilitySchema,
+  })
+  .optional();
 
 const updateMeSchema = z.object({
   fullName: z.string().trim().min(2, 'नाम कम से कम 2 अक्षरों का होना चाहिए').max(100),
@@ -31,7 +77,18 @@ const updateMeSchema = z.object({
       message: 'Valid http/https image URL required',
     })
     .transform((v) => (v && v.length > 0 ? v : null)),
+  socialLinks: socialLinksSchema,
 });
+
+function buildAuthorSlug(name: string, userId: string): string {
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 32);
+  return `${base || 'author'}-${userId.slice(0, 6)}`;
+}
 
 export async function GET() {
   try {
@@ -39,7 +96,7 @@ export async function GET() {
     const adminSupabase = createAdminClient();
     const { data: authorProfile } = await adminSupabase
       .from('authors')
-      .select('id, display_name, slug, bio, avatar_url, is_verified')
+      .select('id, display_name, slug, bio, avatar_url, is_verified, social_links')
       .eq('user_id', user.id)
       .is('deleted_at', null)
       .maybeSingle();
@@ -68,7 +125,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { fullName, phone, bio, avatarUrl } = parsed.data;
+    const { fullName, phone, bio, avatarUrl, socialLinks } = parsed.data;
     const now = new Date().toISOString();
     const adminSupabase = createAdminClient();
 
@@ -92,17 +149,81 @@ export async function PATCH(request: NextRequest) {
       throw new Error(error?.message || 'Failed to update profile');
     }
 
-    // Keep linked author card synced if user is an author
-    await adminSupabase
+    // Keep linked author card synced (and persist social_links + hide/show visibility flags)
+    const { data: existingAuthor } = await adminSupabase
       .from('authors')
-      .update({
-        display_name: fullName,
-        bio,
-        avatar_url: avatarUrl,
-        updated_at: now,
-      })
+      .select('id, slug, social_links')
       .eq('user_id', currentUser.id)
-      .is('deleted_at', null);
+      .is('deleted_at', null)
+      .maybeSingle();
+
+    const existingSocial =
+      existingAuthor?.social_links && typeof existingAuthor.social_links === 'object'
+        ? (existingAuthor.social_links as Record<string, unknown>)
+        : {};
+
+    const mergedSocial: Record<string, unknown> = { ...existingSocial };
+    if (socialLinks) {
+      const designation = (socialLinks.designation || '').trim();
+      if (designation) mergedSocial.designation = designation;
+      else delete mergedSocial.designation;
+
+      for (const platform of ['twitter', 'facebook', 'instagram', 'linkedin', 'youtube'] as const) {
+        const normalized = normalizeSocialUrl(socialLinks[platform], platform);
+        if (normalized) mergedSocial[platform] = normalized;
+        else delete mergedSocial[platform];
+      }
+
+      if (socialLinks.visibility) {
+        const prevVis =
+          existingSocial.visibility && typeof existingSocial.visibility === 'object'
+            ? (existingSocial.visibility as Record<string, unknown>)
+            : {};
+        mergedSocial.visibility = {
+          showBio: socialLinks.visibility.showBio ?? (prevVis.showBio !== false),
+          showSocials: socialLinks.visibility.showSocials ?? (prevVis.showSocials !== false),
+          showStats: socialLinks.visibility.showStats ?? (prevVis.showStats !== false),
+          showDesignation:
+            socialLinks.visibility.showDesignation ?? (prevVis.showDesignation !== false),
+        };
+      }
+    }
+
+    let authorSlug: string | null = existingAuthor?.slug || null;
+    const roleObj = Array.isArray(updatedUser.role) ? updatedUser.role[0] : updatedUser.role;
+    const isTeamMember = roleObj && typeof roleObj.level === 'number' && roleObj.level <= 49;
+
+    if (existingAuthor?.id) {
+      await adminSupabase
+        .from('authors')
+        .update({
+          display_name: fullName,
+          bio,
+          avatar_url: avatarUrl,
+          social_links: mergedSocial,
+          updated_at: now,
+        })
+        .eq('id', existingAuthor.id);
+    } else if (isTeamMember && socialLinks) {
+      const newSlug = buildAuthorSlug(fullName, currentUser.id);
+      const { data: created } = await adminSupabase
+        .from('authors')
+        .insert({
+          id: crypto.randomUUID(),
+          user_id: currentUser.id,
+          display_name: fullName,
+          slug: newSlug,
+          bio,
+          avatar_url: avatarUrl,
+          social_links: mergedSocial,
+          is_verified: Boolean(updatedUser.is_verified),
+          created_at: now,
+          updated_at: now,
+        })
+        .select('slug')
+        .maybeSingle();
+      authorSlug = created?.slug || null;
+    }
 
     await createAuditLog({
       userId: currentUser.id,
@@ -125,7 +246,9 @@ export async function PATCH(request: NextRequest) {
         authProvider: updatedUser.auth_provider,
         isVerified: updatedUser.is_verified,
         isActive: updatedUser.is_active,
-        role: Array.isArray(updatedUser.role) ? updatedUser.role[0] : updatedUser.role,
+        role: roleObj,
+        authorSlug,
+        socialLinks: mergedSocial,
       },
     });
   } catch (error) {

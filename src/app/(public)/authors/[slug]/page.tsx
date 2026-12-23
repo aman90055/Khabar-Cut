@@ -148,18 +148,29 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
     0
   );
 
+  const visObj =
+    author.social_links?.visibility && typeof author.social_links.visibility === 'object'
+      ? (author.social_links.visibility as Record<string, unknown>)
+      : {};
+  const showBio = visObj.showBio !== false;
+  const showSocials = visObj.showSocials !== false;
+  const showStats = visObj.showStats !== false;
+  const showDesignation = visObj.showDesignation !== false;
+
   const designation =
     author.social_links && typeof author.social_links.designation === 'string'
       ? author.social_links.designation
       : 'सत्यापित पत्रकार';
 
-  const socials = [
-    { label: 'X / Twitter', url: getSafeSocialUrl(author.social_links, ['twitter', 'x', 'twitter_url']), icon: Twitter },
-    { label: 'Facebook', url: getSafeSocialUrl(author.social_links, ['facebook', 'facebook_url']), icon: Facebook },
-    { label: 'Instagram', url: getSafeSocialUrl(author.social_links, ['instagram', 'instagram_url']), icon: Instagram },
-    { label: 'LinkedIn', url: getSafeSocialUrl(author.social_links, ['linkedin', 'linkedin_url']), icon: Linkedin },
-    { label: 'YouTube', url: getSafeSocialUrl(author.social_links, ['youtube', 'youtube_url']), icon: Youtube },
-  ].filter((s): s is { label: string; url: string; icon: typeof Twitter } => Boolean(s.url));
+  const socials = showSocials
+    ? [
+        { label: 'X / Twitter', url: getSafeSocialUrl(author.social_links, ['twitter', 'x', 'twitter_url']), icon: Twitter },
+        { label: 'Facebook', url: getSafeSocialUrl(author.social_links, ['facebook', 'facebook_url']), icon: Facebook },
+        { label: 'Instagram', url: getSafeSocialUrl(author.social_links, ['instagram', 'instagram_url']), icon: Instagram },
+        { label: 'LinkedIn', url: getSafeSocialUrl(author.social_links, ['linkedin', 'linkedin_url']), icon: Linkedin },
+        { label: 'YouTube', url: getSafeSocialUrl(author.social_links, ['youtube', 'youtube_url']), icon: Youtube },
+      ].filter((s): s is { label: string; url: string; icon: typeof Twitter } => Boolean(s.url))
+    : [];
 
   const canonical = `${siteConfig.url}/authors/${encodeURIComponent(author.slug)}`;
 
@@ -180,8 +191,8 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
     mainEntity: {
       '@type': 'Person',
       name: author.display_name,
-      jobTitle: designation,
-      description: author.bio || undefined,
+      jobTitle: showDesignation ? designation : undefined,
+      description: showBio ? (author.bio || undefined) : undefined,
       image: author.avatar_url || undefined,
       url: canonical,
       worksFor: {
@@ -244,14 +255,18 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
                   <CheckCircle2 className="h-5 w-5 text-[#D71920] shrink-0" aria-label="Verified" />
                 )}
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full border border-[#C8A45D]/50 bg-[#C8A45D]/10 text-[#8F6F2C] dark:text-[#DEC285] text-[10.5px] font-extrabold uppercase tracking-wider">
-                {designation}
-              </span>
+              {showDesignation && (
+                <span className="px-2.5 py-0.5 rounded-full border border-[#C8A45D]/50 bg-[#C8A45D]/10 text-[#8F6F2C] dark:text-[#DEC285] text-[10.5px] font-extrabold uppercase tracking-wider">
+                  {designation}
+                </span>
+              )}
             </div>
 
-            <p className="text-sm text-[#555E6C] dark:text-slate-300 leading-relaxed max-w-2xl">
-              {author.bio || 'खबर कट न्यूज़ रूम के लिए तथ्यपरक रिपोर्टिंग एवं संपादकीय लेखन।'}
-            </p>
+            {showBio && (
+              <p className="text-sm text-[#555E6C] dark:text-slate-300 leading-relaxed max-w-2xl">
+                {author.bio || 'खबर कट न्यूज़ रूम के लिए तथ्यपरक रिपोर्टिंग एवं संपादकीय लेखन।'}
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1">
               {author.is_verified && (
@@ -287,25 +302,27 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
             </div>
           </div>
 
-          {/* Honest Aggregate Stats */}
-          <div className="grid grid-cols-2 gap-4 border border-[#E2E6ED] dark:border-[#1F2D45] p-4 rounded-2xl bg-[#F7F8FA] dark:bg-[#0B1220] shrink-0 min-w-[210px]">
-            <div className="text-center">
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#727B89] block">
-                कुल रिपोर्ट्स
-              </span>
-              <p className="text-2xl font-black text-[#101A2C] dark:text-white mt-1 tabular-nums">
-                {totalArticles}
-              </p>
+          {/* Honest Aggregate Stats (respects showStats privacy toggle) */}
+          {showStats && (
+            <div className="grid grid-cols-2 gap-4 border border-[#E2E6ED] dark:border-[#1F2D45] p-4 rounded-2xl bg-[#F7F8FA] dark:bg-[#0B1220] shrink-0 min-w-[210px]">
+              <div className="text-center">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#727B89] block">
+                  कुल रिपोर्ट्स
+                </span>
+                <p className="text-2xl font-black text-[#101A2C] dark:text-white mt-1 tabular-nums">
+                  {totalArticles}
+                </p>
+              </div>
+              <div className="text-center border-l border-[#E2E6ED] dark:border-[#1F2D45]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#727B89] block">
+                  असली व्यूज़
+                </span>
+                <p className="text-2xl font-black text-[#D71920] mt-1 tabular-nums">
+                  {totalViews.toLocaleString('en-IN')}
+                </p>
+              </div>
             </div>
-            <div className="text-center border-l border-[#E2E6ED] dark:border-[#1F2D45]">
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#727B89] block">
-                असली व्यूज़
-              </span>
-              <p className="text-2xl font-black text-[#D71920] mt-1 tabular-nums">
-                {totalViews.toLocaleString('en-IN')}
-              </p>
-            </div>
-          </div>
+          )}
         </section>
 
         {/* Published Articles Feed */}

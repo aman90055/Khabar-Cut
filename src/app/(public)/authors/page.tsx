@@ -127,6 +127,13 @@ export default async function AuthorsDirectoryPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {list.map((author) => {
             const count = authorCounts.get(author.user_id || author.id) || 0;
+            const visObj =
+              author.social_links?.visibility && typeof author.social_links.visibility === 'object'
+                ? (author.social_links.visibility as Record<string, unknown>)
+                : {};
+            const showBio = visObj.showBio !== false;
+            const showStats = visObj.showStats !== false;
+            const showDesignation = visObj.showDesignation !== false;
             const designation =
               author.social_links && typeof author.social_links.designation === 'string'
                 ? author.social_links.designation
@@ -164,21 +171,29 @@ export default async function AuthorsDirectoryPage() {
                         />
                       )}
                     </div>
-                    <p className="text-[11px] font-bold text-[#8F6F2C] dark:text-[#DEC285] truncate mt-0.5">
-                      {designation}
-                    </p>
+                    {showDesignation && (
+                      <p className="text-[11px] font-bold text-[#8F6F2C] dark:text-[#DEC285] truncate mt-0.5">
+                        {designation}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                <p className="text-xs text-[#555E6C] dark:text-slate-400 line-clamp-3 leading-relaxed">
-                  {author.bio || 'खबर कट न्यूज़ के लिए सत्यापित रिपोर्टिंग व संपादकीय लेखन।'}
-                </p>
+                {showBio && (
+                  <p className="text-xs text-[#555E6C] dark:text-slate-400 line-clamp-3 leading-relaxed">
+                    {author.bio || 'खबर कट न्यूज़ के लिए सत्यापित रिपोर्टिंग व संपादकीय लेखन।'}
+                  </p>
+                )}
 
                 <div className="pt-3 border-t border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1 font-bold text-[#727B89] dark:text-slate-400 tabular-nums">
-                    <FileText className="w-3.5 h-3.5 text-[#C8A45D]" />
-                    {count} प्रकाशित खबरें
-                  </span>
+                  {showStats ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-[#727B89] dark:text-slate-400 tabular-nums">
+                      <FileText className="w-3.5 h-3.5 text-[#C8A45D]" />
+                      {count} प्रकाशित खबरें
+                    </span>
+                  ) : (
+                    <span />
+                  )}
                   <span className="font-extrabold text-[#D71920] inline-flex items-center gap-1">
                     प्रोफ़ाइल <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>

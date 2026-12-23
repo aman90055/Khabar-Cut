@@ -24,7 +24,7 @@ export default async function PublicProfilePage() {
   const [{ data: author }, { data: userMeta }, { data: statesData }] = await Promise.all([
     supabase
       .from('authors')
-      .select('slug')
+      .select('slug, social_links')
       .eq('user_id', user.id)
       .is('deleted_at', null)
       .maybeSingle(),
@@ -47,6 +47,10 @@ export default async function PublicProfilePage() {
         initialUser={{
           ...user,
           authorSlug: author?.slug || null,
+          socialLinks:
+            author?.social_links && typeof author.social_links === 'object'
+              ? (author.social_links as Record<string, unknown>)
+              : null,
           createdAt: userMeta?.created_at || null,
         }}
       />
