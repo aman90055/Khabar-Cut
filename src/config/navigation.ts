@@ -133,12 +133,6 @@ export const adminNavigation: NavItem[] = [
     requiredPermission: 'articles.read',
   },
   {
-    title: 'New Article',
-    href: '/admin/articles/new',
-    icon: 'FilePlus2',
-    superAdminOnly: true,
-  },
-  {
     title: 'Review Queue',
     href: '/admin/articles?status=IN_REVIEW',
     icon: 'ClipboardCheck',
@@ -151,22 +145,10 @@ export const adminNavigation: NavItem[] = [
     requiredPermission: 'breaking_news.read',
   },
   {
-    title: 'New Breaking',
-    href: '/admin/breaking-news/new',
-    icon: 'Siren',
-    superAdminOnly: true,
-  },
-  {
     title: 'Reels & Videos',
     href: '/admin/reels',
     icon: 'Film',
     requiredPermission: 'videos.read',
-  },
-  {
-    title: 'Upload Reel',
-    href: '/admin/reels/new',
-    icon: 'Clapperboard',
-    superAdminOnly: true,
   },
   {
     title: 'Web Stories',
@@ -175,34 +157,16 @@ export const adminNavigation: NavItem[] = [
     requiredPermission: 'web_stories.read',
   },
   {
-    title: 'New Web Story',
-    href: '/admin/web-stories/new',
-    icon: 'BookPlus',
-    superAdminOnly: true,
-  },
-  {
     title: 'Live Blogs',
     href: '/admin/live-blogs',
     icon: 'Radio',
     requiredPermission: 'live_blogs.read',
   },
   {
-    title: 'New Live Blog',
-    href: '/admin/live-blogs/new',
-    icon: 'Podcast',
-    superAdminOnly: true,
-  },
-  {
     title: 'Media Gallery',
     href: '/admin/media',
     icon: 'Image',
     requiredPermission: 'media.read',
-  },
-  {
-    title: 'Upload Media',
-    href: '/admin/media/upload',
-    icon: 'UploadCloud',
-    superAdminOnly: true,
   },
   {
     title: 'Authors & Reporters',
@@ -216,12 +180,6 @@ export const adminNavigation: NavItem[] = [
     href: '/admin/categories',
     icon: 'FolderTree',
     requiredPermission: 'categories.read',
-  },
-  {
-    title: 'New Category',
-    href: '/admin/categories/new',
-    icon: 'FolderPlus',
-    superAdminOnly: true,
   },
   {
     title: 'Tags',
@@ -248,12 +206,6 @@ export const adminNavigation: NavItem[] = [
     requiredPermission: 'articles.publish',
   },
   {
-    title: 'New Poll',
-    href: '/admin/polls/new',
-    icon: 'ListPlus',
-    superAdminOnly: true,
-  },
-  {
     title: 'Comments',
     href: '/admin/comments',
     icon: 'MessageSquare',
@@ -270,12 +222,6 @@ export const adminNavigation: NavItem[] = [
     href: '/admin/advertisements',
     icon: 'Megaphone',
     requiredPermission: 'advertisements.read',
-  },
-  {
-    title: 'New Ad Campaign',
-    href: '/admin/advertisements/new',
-    icon: 'BadgePlus',
-    superAdminOnly: true,
   },
   {
     title: 'Newsletters',
