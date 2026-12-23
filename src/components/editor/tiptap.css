@@ -24,3 +24,36 @@
   pointer-events: none;
   height: 0;
 }
+.ProseMirror a {
+  color: #d71920;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.dark .ProseMirror a {
+  color: #f87171;
+}
+.ProseMirror mark {
+  background-color: #fef08a;
+  color: #101a2c;
+  padding: 0.08em 0.25em;
+  border-radius: 0.25em;
+}
+.dark .ProseMirror mark {
+  background-color: #c8a45d;
+  color: #0b1220;
+}
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1rem 0;
+}
+.ProseMirror hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 1.5rem 0;
+}
+.dark .ProseMirror hr {
+  border-top-color: #1f2d45;
+}
