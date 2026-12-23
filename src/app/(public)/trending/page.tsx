@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     description: 'रियल-टाइम पाठकों द्वारा सबसे अधिक पढ़ी जा रही ताज़ा बड़ी खबरें।',
     siteName: siteConfig.name,
     locale: 'hi_IN',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — लाइव ट्रेंडिंग खबरें' }],
   },
 };
 

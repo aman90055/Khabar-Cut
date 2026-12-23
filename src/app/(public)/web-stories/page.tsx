@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     description: 'फ़ोटो और स्लाइड के माध्यम से ताज़ा खबरों की विज़ुअल झलक।',
     url: `${siteConfig.url}/web-stories`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — वेब स्टोरीज़' }],
   },
 };
 

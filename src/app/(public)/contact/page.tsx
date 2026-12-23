@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     description: 'समाचार टिप, प्रेस विज्ञप्ति व विज्ञापन पूछताछ के लिए सीधे संपर्क करें।',
     url: `${siteConfig.url}/contact`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — संपर्क करें' }],
   },
 };
 
@@ -29,6 +30,7 @@ export default function ContactPage() {
 
   return (
     <main className="bg-[#F7F8FA] dark:bg-transparent min-h-[75vh]">
+      <h1 className="sr-only">खबर कट से संपर्क करें — न्यूज़ टिप, संशोधन व विज्ञापन</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}

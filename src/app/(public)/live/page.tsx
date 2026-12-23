@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     description: 'ब्रेकिंग न्यूज़ बुलेटिन व डिजिटल न्यूज़ अपडेट्स।',
     url: `${siteConfig.url}/live`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — लाइव टीवी व ब्रेकिंग डेस्क' }],
   },
 };
 

@@ -29,6 +29,7 @@ export const metadata: Metadata = {
     description: '8-पृष्ठीय दैनिक डिजिटल ब्रॉडशीट समाचार पत्र।',
     url: `${siteConfig.url}/epaper`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — डिजिटल ई-पेपर' }],
   },
 };
 

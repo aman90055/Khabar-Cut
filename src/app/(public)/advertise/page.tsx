@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     description: 'स्पॉन्सर्ड व डिस्प्ले विज्ञापन के लिए खबर कट मीडिया टीम से संपर्क करें।',
     url: `${siteConfig.url}/advertise`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — विज्ञापन व मीडिया पार्टनरशिप' }],
   },
 };
 

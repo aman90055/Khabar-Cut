@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     description: 'राज्यवार और जिलावार ताज़ा खबरें खोजें।',
     url: `${siteConfig.url}/states`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — 28 राज्य व 8 केंद्र शासित प्रदेश समाचार' }],
   },
 };
 

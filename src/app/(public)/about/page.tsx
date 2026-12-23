@@ -23,6 +23,7 @@ export const metadata: Metadata = {
     description: 'Khabar Cut की नेतृत्व टीम, मिशन और विश्वसनीय पत्रकारिता मानक।',
     url: `${siteConfig.url}/about`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — हमारे बारे में' }],
   },
 };
 

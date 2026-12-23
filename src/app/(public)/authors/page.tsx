@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     description: 'सत्यापित रिपोर्ट्स, विश्लेषण और ग्राउंड रिपोर्टिंग करने वाली हमारी टीम।',
     url: `${siteConfig.url}/authors`,
     type: 'website',
+    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — संपादकीय टीम व पत्रकार' }],
   },
 };
 
