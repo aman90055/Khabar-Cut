@@ -1,173 +1,385 @@
 'use client';
 
 import * as React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Check, X, ShieldAlert, MessageSquare, Trash2 } from 'lucide-react';
-import { format } from 'date-fns';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import {
+  Check,
+  X,
+  ShieldAlert,
+  MessageSquare,
+  Trash2,
+  Search,
+  Loader2,
+  Clock,
+  CheckCircle2,
+  XCircle,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  AdminPageHeader,
+  AdminKpiGrid,
+  AdminEmptyState,
+  AdminConfirmDialog,
+} from '@/components/admin/ui';
 
-export default function CommentsAdminPage() {
+interface CommentItem {
+  id: string;
+  body: string;
+  status: string;
+  created_at: string;
+  author_name: string;
+  author_email: string;
+  article?: { title: string; slug: string } | null;
+}
+
+interface TabCounts {
+  pending: number;
+  approved: number;
+  rejected: number;
+  spam: number;
+}
+
+function formatIst(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+function CommentsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const status = searchParams.get('status') || 'pending';
-  
-  const [comments, setComments] = React.useState<any[]>([]);
-  const [count, setCount] = React.useState(0);
-  const [loading, setLoading] = React.useState(true);
-  
-  // We'll mock the counts for tabs based on current fetch, or just show total for active tab
-  const [counts, setCounts] = React.useState({
+  const status = (searchParams.get('status') || 'pending').toLowerCase();
+
+  const [comments, setComments] = React.useState<CommentItem[]>([]);
+  const [counts, setCounts] = React.useState<TabCounts>({
     pending: 0,
     approved: 0,
     rejected: 0,
     spam: 0,
   });
+  const [loading, setLoading] = React.useState(true);
+  const [query, setQuery] = React.useState('');
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const [busy, setBusy] = React.useState(false);
+  const [deleteIds, setDeleteIds] = React.useState<string[]>([]);
 
   const fetchComments = React.useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/comments?status=${status}`);
-      const data = await res.json();
-      setComments(data.data || []);
-      setCount(data.count || 0);
-      setCounts(prev => ({ ...prev, [status]: data.count || 0 }));
-    } catch (err) {
-      console.error(err);
+      const res = await fetch(`/api/admin/comments?status=${encodeURIComponent(status)}`, {
+        cache: 'no-store',
+      });
+      const data = (await res.json()) as {
+        data?: CommentItem[];
+        counts?: TabCounts;
+      };
+      setComments(Array.isArray(data.data) ? data.data : []);
+      if (data.counts) setCounts(data.counts);
+      setSelectedIds([]);
+    } catch {
+      toast.error('टिप्पणियाँ लोड नहीं हो सकीं');
     } finally {
       setLoading(false);
     }
   }, [status]);
 
   React.useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
+    let cancelled = false;
+    fetch(`/api/admin/comments?status=${encodeURIComponent(status)}`, { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data: { data?: CommentItem[]; counts?: TabCounts }) => {
+        if (cancelled) return;
+        setComments(Array.isArray(data.data) ? data.data : []);
+        if (data.counts) setCounts(data.counts);
+        setSelectedIds([]);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('टिप्पणियाँ लोड नहीं हो सकीं');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
 
-  const handleAction = async (id: string, newStatus: string) => {
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return comments;
+    return comments.filter(
+      (c) =>
+        c.body.toLowerCase().includes(q) ||
+        c.author_name.toLowerCase().includes(q) ||
+        (c.article?.title || '').toLowerCase().includes(q)
+    );
+  }, [comments, query]);
+
+  const handleBulkStatus = async (ids: string[], nextStatus: string, label: string) => {
+    if (ids.length === 0) return;
+    setBusy(true);
     try {
-      await fetch('/api/admin/comments', {
+      const res = await fetch('/api/admin/comments', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status: newStatus }),
+        body: JSON.stringify({ ids, status: nextStatus }),
       });
-      fetchComments();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error('Update failed');
+      toast.success(`${ids.length} टिप्पणी ${label} की गईं!`);
+      await fetchComments();
+    } catch {
+      toast.error('अपडेट करने में समस्या आई');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this comment?')) return;
+  const handleConfirmDelete = async () => {
+    if (deleteIds.length === 0) return;
+    setBusy(true);
     try {
-      await fetch('/api/admin/comments', {
+      const res = await fetch('/api/admin/comments', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ ids: deleteIds }),
       });
-      fetchComments();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error('Delete failed');
+      toast.success(`${deleteIds.length} टिप्पणी हटाई गईं`);
+      setDeleteIds([]);
+      await fetchComments();
+    } catch {
+      toast.error('हटाने में समस्या आई');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const tabs = [
-    { id: 'pending', label: 'Pending' },
-    { id: 'approved', label: 'Approved' },
-    { id: 'rejected', label: 'Rejected' },
-    { id: 'spam', label: 'Spam' },
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const tabs: Array<{ key: keyof TabCounts; label: string }> = [
+    { key: 'pending', label: 'Pending' },
+    { key: 'approved', label: 'Approved' },
+    { key: 'rejected', label: 'Rejected' },
+    { key: 'spam', label: 'Spam' },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Comment Moderation</h1>
-        <p className="text-sm text-zinc-500 mt-1">Review user discussions, approve comments, filter spam or delete inappropriate contributions.</p>
+    <div className="space-y-6 pb-10">
+      <AdminPageHeader
+        kicker="Community Moderation"
+        title="Comments Moderation"
+        description="पाठकों की टिप्पणियों के असली counts, Bulk Approve/Reject/Spam और सुरक्षित मॉडरेशन।"
+        badge={`${counts.pending + counts.approved + counts.rejected + counts.spam} Total`}
+      />
+
+      <AdminKpiGrid
+        items={[
+          { label: 'Pending', value: counts.pending, tone: 'gold', icon: Clock },
+          { label: 'Approved', value: counts.approved, tone: 'emerald', icon: CheckCircle2 },
+          { label: 'Rejected', value: counts.rejected, tone: 'slate', icon: XCircle },
+          { label: 'Spam', value: counts.spam, tone: 'red', icon: ShieldAlert },
+        ]}
+      />
+
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-[#1F2D45] overflow-x-auto">
+          {tabs.map((tab) => {
+            const active = status === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => router.push(`/admin/comments?status=${tab.key}`)}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                    : 'text-slate-500 hover:text-[#101A2C] dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10'
+                  }`}
+                >
+                  {counts[tab.key]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative flex-1 max-w-sm md:ml-auto">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="टिप्पणी या पाठक खोजें…"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-[#1F2D45] bg-white dark:bg-[#0D1526] text-xs font-semibold outline-none focus:border-[#D71920]"
+          />
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-zinc-200 dark:border-zinc-800 gap-6 text-sm font-bold text-zinc-500 shrink-0 overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => router.push(`/admin/comments?status=${tab.id}`)}
-            className={`pb-3.5 border-b-2 transition-colors relative flex items-center gap-1.5 whitespace-nowrap ${
-              status === tab.id
-                ? 'border-red-500 text-red-500'
-                : 'border-transparent hover:text-zinc-800 dark:hover:text-zinc-200'
-            }`}
-          >
-            {tab.label}
-            <Badge variant={status === tab.id ? 'default' : 'secondary'} className="text-[10px] font-bold px-1.5 py-0">
-              {status === tab.id ? count : counts[tab.id as keyof typeof counts]}
-            </Badge>
-          </button>
-        ))}
-      </div>
-
-      {/* List */}
-      {loading ? (
-        <div className="text-center py-16">
-          <div className="animate-spin h-8 w-8 border-4 border-red-500 border-t-transparent rounded-full mx-auto" />
-        </div>
-      ) : comments.length === 0 ? (
-        <div className="text-center py-16 border border-dashed rounded-2xl bg-zinc-50/50 dark:bg-zinc-900/10 dark:border-zinc-800">
-          <MessageSquare className="h-12 w-12 text-zinc-300 dark:text-zinc-700 mx-auto" />
-          <h3 className="text-base font-bold mt-4 text-zinc-900 dark:text-zinc-50">कोई कमेंट नहीं</h3>
-          <p className="text-xs text-zinc-500 mt-1">Queue is clear! No comments match the filter.</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {comments.map((comment: any) => (
-            <Card key={comment.id} className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-              <CardContent className="p-5 flex flex-col md:flex-row justify-between gap-4">
-                <div className="space-y-2 max-w-3xl">
-                  {/* Meta detail */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-400">
-                    <span className="text-zinc-700 dark:text-zinc-300">{comment.author_name || 'Anonymous'}</span>
-                    <span>•</span>
-                    <span>{comment.author_email || 'No email'}</span>
-                    <span>•</span>
-                    <span>{comment.created_at ? format(new Date(comment.created_at), 'dd MMM HH:mm') : ''}</span>
-                    <span>•</span>
-                    <Link href={`/article/${comment.article?.slug}`} className="truncate max-w-xs font-bold text-red-500 hover:underline">
-                      On: {comment.article?.title || 'Unknown Article'}
-                    </Link>
-                  </div>
-                  {/* Content body */}
-                  <p className="text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed font-medium">
-                    {comment.body}
-                  </p>
-                </div>
-
-                {/* Moderate Actions */}
-                <div className="flex flex-wrap items-center gap-2 md:self-center shrink-0">
-                  {status !== 'approved' && (
-                    <Button onClick={() => handleAction(comment.id, 'approved')} size="sm" className="font-bold text-xs h-8 gap-1 bg-emerald-600 hover:bg-emerald-700 text-white border-none">
-                      <Check className="h-3.5 w-3.5" /> Approve
-                    </Button>
-                  )}
-                  {status !== 'rejected' && (
-                    <Button onClick={() => handleAction(comment.id, 'rejected')} size="sm" variant="outline" className="font-semibold text-xs h-8 gap-1 text-red-500 border-red-500/30 hover:bg-red-50">
-                      <X className="h-3.5 w-3.5" /> Reject
-                    </Button>
-                  )}
-                  {status !== 'spam' && (
-                    <Button onClick={() => handleAction(comment.id, 'spam')} size="sm" variant="outline" className="font-semibold text-xs h-8 gap-1 text-orange-500 border-orange-500/30 hover:bg-orange-50">
-                      <ShieldAlert className="h-3.5 w-3.5" /> Spam
-                    </Button>
-                  )}
-                  <Button onClick={() => handleDelete(comment.id)} size="sm" variant="ghost" className="h-8 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+      {selectedIds.length > 0 && (
+        <div className="rounded-xl bg-[#101A2C] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
+          <span className="text-xs font-bold">{selectedIds.length} selected</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleBulkStatus(selectedIds, 'APPROVED', 'Approved')}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-bold cursor-pointer"
+            >
+              Approve All
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleBulkStatus(selectedIds, 'REJECTED', 'Rejected')}
+              className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold cursor-pointer"
+            >
+              Reject All
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleBulkStatus(selectedIds, 'SPAM', 'Marked Spam')}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-[11px] font-bold cursor-pointer"
+            >
+              Spam
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setDeleteIds(selectedIds)}
+              className="px-3 py-1.5 rounded-lg bg-[#D71920] hover:bg-[#AE1218] text-[11px] font-bold cursor-pointer"
+            >
+              Delete
+            </button>
+          </div>
         </div>
       )}
+
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-7 h-7 animate-spin text-[#D71920]" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <AdminEmptyState
+          icon={MessageSquare}
+          title={`कोई ${status} टिप्पणी नहीं है`}
+          description="जब पाठक खबरों पर टिप्पणी करेंगे तो वे यहाँ मॉडरेशन के लिए दिखेंगी।"
+        />
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((c) => {
+            const selected = selectedIds.includes(c.id);
+            return (
+              <div
+                key={c.id}
+                className={`rounded-2xl border p-5 bg-white dark:bg-[#0D1526] shadow-xs flex flex-col sm:flex-row gap-4 transition-colors ${
+                  selected ? 'border-[#D71920] ring-2 ring-[#D71920]/15' : 'border-slate-200/80 dark:border-[#1F2D45]'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  onChange={() => toggleSelect(c.id)}
+                  className="h-4 w-4 accent-[#D71920] mt-1 shrink-0 cursor-pointer"
+                />
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <strong className="text-[#101A2C] dark:text-white">{c.author_name}</strong>
+                    {c.author_email && <span className="text-slate-400">({c.author_email})</span>}
+                    <span className="text-[10.5px] text-slate-400 ml-auto">{formatIst(c.created_at)}</span>
+                  </div>
+                  <p className="text-sm text-[#171A21] dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                    {c.body}
+                  </p>
+                  {c.article?.title && (
+                    <Link
+                      href={`/article/${c.article.slug}`}
+                      target="_blank"
+                      className="text-[11px] font-semibold text-[#D71920] hover:underline inline-block truncate max-w-lg"
+                    >
+                      Article: {c.article.title}
+                    </Link>
+                  )}
+                </div>
+
+                <div className="flex sm:flex-col items-center sm:items-end justify-end gap-1.5 shrink-0">
+                  {status !== 'approved' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleBulkStatus([c.id], 'APPROVED', 'Approved')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Approve
+                    </button>
+                  )}
+                  {status !== 'rejected' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleBulkStatus([c.id], 'REJECTED', 'Rejected')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" /> Reject
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setDeleteIds([c.id])}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-[#D71920] hover:bg-red-50 cursor-pointer"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <AdminConfirmDialog
+        open={deleteIds.length > 0}
+        title={`${deleteIds.length} टिप्पणी स्थायी रूप से हटाएं?`}
+        description="यह कार्रवाई वापस नहीं ली जा सकती।"
+        confirmLabel="Delete"
+        busy={busy}
+        onCancel={() => setDeleteIds([])}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </div>
+  );
+}
+
+export default function CommentsAdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-7 h-7 animate-spin text-[#D71920]" />
+        </div>
+      }
+    >
+      <CommentsContent />
+    </Suspense>
   );
 }

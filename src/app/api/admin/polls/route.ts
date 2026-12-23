@@ -1,51 +1,67 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import crypto from 'crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
 
-export async function POST(request: Request) {
+export async function PATCH(request: Request) {
   try {
     await requireStaff();
     const supabase = createAdminClient();
-
-    const body = await request.json(); // Expected: { question, options: string[], isActive, startDate, endDate }
-
-    if (!body.question || !body.options || body.options.length < 2) {
-      return NextResponse.json({ error: 'Question and at least 2 options are required' }, { status: 400 });
+    const body = (await request.json()) as { key?: string; isActive?: boolean };
+    if (!body.key || typeof body.isActive !== 'boolean') {
+      return NextResponse.json({ error: 'key and isActive are required' }, { status: 400 });
     }
 
-    const pollData = {
-      question: body.question,
-      options: body.options.map((opt: string) => ({ text: opt, votes: 0 })),
-      isActive: body.isActive ?? true,
-      totalVotes: 0,
-      startDate: body.startDate || null,
-      endDate: body.endDate || null,
-    };
-
-    const settingKey = `poll_${Date.now()}`;
-    const now = new Date().toISOString();
-
-    const { data: setting, error } = await supabase
+    const { data: existing } = await supabase
       .from('settings')
-      .insert({
-        id: crypto.randomUUID(),
-        key: settingKey,
-        value: pollData,
-        group: 'polls',
-        description: body.question,
-        is_public: true,
-        updated_at: now,
-      })
-      .select()
-      .single();
+      .select('value')
+      .eq('group', 'polls')
+      .eq('key', body.key)
+      .maybeSingle();
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!existing) {
+      return NextResponse.json({ error: 'Poll not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: setting });
-  } catch (err: unknown) {
-    return handleApiAuthError(err, 'Failed to create poll');
+    const parsed =
+      typeof existing.value === 'string'
+        ? (JSON.parse(existing.value) as Record<string, unknown>)
+        : { ...(existing.value as Record<string, unknown>) };
+    parsed.isActive = body.isActive;
+
+    const { error } = await supabase
+      .from('settings')
+      .update({ value: parsed, updated_at: new Date().toISOString() })
+      .eq('group', 'polls')
+      .eq('key', body.key);
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    revalidatePath('/admin/polls');
+    return NextResponse.json({ success: true, isActive: body.isActive });
+  } catch (err) {
+    return handleApiAuthError(err, 'Failed to update poll');
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    await requireStaff();
+    const supabase = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const key = searchParams.get('key');
+    if (!key) {
+      return NextResponse.json({ error: 'Poll key is required' }, { status: 400 });
+    }
+    const { error } = await supabase
+      .from('settings')
+      .delete()
+      .eq('group', 'polls')
+      .eq('key', key);
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    revalidatePath('/admin/polls');
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return handleApiAuthError(err, 'Failed to delete poll');
   }
 }
