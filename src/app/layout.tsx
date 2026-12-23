@@ -14,12 +14,14 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const interFont = Inter({
@@ -30,14 +32,15 @@ const interFont = Inter({
 
 const poppinsFont = Poppins({
   variable: "--font-poppins",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700", "800"],
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const notoDevanagari = Noto_Sans_Devanagari({
   variable: "--font-noto-devanagari",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700", "800"],
   subsets: ["devanagari", "latin"],
   display: "swap",
 });
@@ -215,6 +218,8 @@ export default function RootLayout({
         {/* Preconnect only to core external assets */}
         <link rel="preconnect" href="https://wpqpcdqgovgflrpusgkx.supabase.co" />
         <link rel="preconnect" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
 
         {/* Organization Structured Data (Google News) */}
         <Script

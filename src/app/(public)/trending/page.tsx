@@ -1,7 +1,6 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { Flame, Zap, ChevronRight } from 'lucide-react';
 import { getTrendingArticles } from '@/lib/db/articles';
 import { getCategoryLabel } from '@/lib/category-labels';
@@ -15,8 +14,8 @@ import { getAbsoluteUrl } from '@/utils/url';
 import { safeJsonLd } from '@/utils/sanitize';
 import { siteConfig } from '@/config/site';
 
-// Force fresh database reads on every request so /trending always reflects live views
-export const dynamic = 'force-dynamic';
+// Cache at the Edge for 60s for fast TTFB while keeping live views fresh every minute
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'लाइव ट्रेंडिंग खबरें',
@@ -40,7 +39,6 @@ function getRequestTimestamp(): number {
 }
 
 export default async function LiveTrendingPage() {
-  await connection();
   const serverNowMs = getRequestTimestamp();
   const rawTrending = await getTrendingArticles(60);
 
