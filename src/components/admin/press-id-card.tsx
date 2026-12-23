@@ -17,6 +17,11 @@ import {
   Sun,
   Moon,
   AlertTriangle,
+  Save,
+  RotateCcw,
+  Loader2,
+  Lock,
+  CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -175,13 +180,171 @@ export function PressIdCardModal({ user, onClose }: PressIdCardProps) {
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState<null | 'front' | 'back' | 'print'>(null);
 
-  const [designation, setDesignation] = useState(user.role?.name || 'Press Correspondent');
-  const [bureau, setBureau] = useState('Headquarters • India');
+  const defaultDesignation = user.role?.name || 'Press Correspondent';
+  const defaultBureau = 'Headquarters • India';
+  const defaultCoverage = 'All India • Digital & Print';
+  const defaultPhoneVal = user.phone || '';
+  const initialValidUpto = useMemo(() => defaultValidUpto(user.created_at), [user.created_at]);
+
+  const [designation, setDesignation] = useState(defaultDesignation);
+  const [bureau, setBureau] = useState(defaultBureau);
   const [bloodGroup, setBloodGroup] = useState('');
-  const [phone, setPhone] = useState(user.phone || '');
+  const [phone, setPhone] = useState(defaultPhoneVal);
   const [emergencyContact, setEmergencyContact] = useState('');
-  const [coverageArea, setCoverageArea] = useState('All India • Digital & Print');
-  const [validUpto, setValidUpto] = useState(() => defaultValidUpto(user.created_at));
+  const [coverageArea, setCoverageArea] = useState(defaultCoverage);
+  const [validUpto, setValidUpto] = useState(initialValidUpto);
+
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [canEditOfficial, setCanEditOfficial] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => ({
+    designation: defaultDesignation,
+    bureau: defaultBureau,
+    bloodGroup: '',
+    phone: defaultPhoneVal,
+    emergencyContact: '',
+    coverageArea: defaultCoverage,
+    validUpto: initialValidUpto,
+    theme: 'classic' as PressCardTheme,
+  }));
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/admin/press-card/${encodeURIComponent(user.id)}`, {
+      cache: 'no-store',
+    })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as {
+          canEditOfficial?: boolean;
+          phone?: string | null;
+          pressCard?: {
+            designation?: string;
+            bureau?: string;
+            bloodGroup?: string;
+            phone?: string;
+            emergencyContact?: string;
+            coverageArea?: string;
+            validUpto?: string;
+            theme?: PressCardTheme;
+          };
+        };
+      })
+      .then((json) => {
+        if (!active || !json) return;
+        const pc = json.pressCard || {};
+        const nextSnap = {
+          designation: pc.designation || defaultDesignation,
+          bureau: pc.bureau || defaultBureau,
+          bloodGroup: pc.bloodGroup || '',
+          phone: pc.phone || json.phone || defaultPhoneVal,
+          emergencyContact: pc.emergencyContact || '',
+          coverageArea: pc.coverageArea || defaultCoverage,
+          validUpto: pc.validUpto || initialValidUpto,
+          theme: (pc.theme === 'executive' ? 'executive' : 'classic') as PressCardTheme,
+        };
+        setCanEditOfficial(Boolean(json.canEditOfficial));
+        setDesignation(nextSnap.designation);
+        setBureau(nextSnap.bureau);
+        setBloodGroup(nextSnap.bloodGroup);
+        setPhone(nextSnap.phone);
+        setEmergencyContact(nextSnap.emergencyContact);
+        setCoverageArea(nextSnap.coverageArea);
+        setValidUpto(nextSnap.validUpto);
+        setTheme(nextSnap.theme);
+        setSavedSnapshot(nextSnap);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingSaved(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user.id, defaultDesignation, defaultPhoneVal, initialValidUpto]);
+
+  const isDirty = useMemo(
+    () =>
+      designation !== savedSnapshot.designation ||
+      bureau !== savedSnapshot.bureau ||
+      bloodGroup !== savedSnapshot.bloodGroup ||
+      phone !== savedSnapshot.phone ||
+      emergencyContact !== savedSnapshot.emergencyContact ||
+      coverageArea !== savedSnapshot.coverageArea ||
+      validUpto !== savedSnapshot.validUpto ||
+      theme !== savedSnapshot.theme,
+    [designation, bureau, bloodGroup, phone, emergencyContact, coverageArea, validUpto, theme, savedSnapshot]
+  );
+
+  const handleResetFields = () => {
+    setDesignation(savedSnapshot.designation);
+    setBureau(savedSnapshot.bureau);
+    setBloodGroup(savedSnapshot.bloodGroup);
+    setPhone(savedSnapshot.phone);
+    setEmergencyContact(savedSnapshot.emergencyContact);
+    setCoverageArea(savedSnapshot.coverageArea);
+    setValidUpto(savedSnapshot.validUpto);
+    setTheme(savedSnapshot.theme);
+    toast.info('पिछला सेव किया हुआ डेटा वापस लाया गया');
+  };
+
+  const handleSaveFields = async () => {
+    setSaving(true);
+    try {
+      const payload: Record<string, string> = {
+        bloodGroup: bloodGroup.trim().toUpperCase(),
+        phone: phone.trim(),
+        emergencyContact: emergencyContact.trim(),
+        theme,
+      };
+      if (canEditOfficial) {
+        payload.designation = designation.trim();
+        payload.bureau = bureau.trim();
+        payload.coverageArea = coverageArea.trim();
+        payload.validUpto = validUpto.trim();
+      }
+
+      const res = await fetch(`/api/admin/press-card/${encodeURIComponent(user.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        canEditOfficial?: boolean;
+        pressCard?: Record<string, string>;
+      };
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'सेव करने में समस्या आई');
+      }
+      const pc = json.pressCard || {};
+      const nextSnap = {
+        designation: pc.designation || defaultDesignation,
+        bureau: pc.bureau || defaultBureau,
+        bloodGroup: pc.bloodGroup || '',
+        phone: pc.phone || '',
+        emergencyContact: pc.emergencyContact || '',
+        coverageArea: pc.coverageArea || defaultCoverage,
+        validUpto: pc.validUpto || initialValidUpto,
+        theme: (pc.theme === 'executive' ? 'executive' : 'classic') as PressCardTheme,
+      };
+      setDesignation(nextSnap.designation);
+      setBureau(nextSnap.bureau);
+      setBloodGroup(nextSnap.bloodGroup);
+      setPhone(nextSnap.phone);
+      setEmergencyContact(nextSnap.emergencyContact);
+      setCoverageArea(nextSnap.coverageArea);
+      setValidUpto(nextSnap.validUpto);
+      setTheme(nextSnap.theme);
+      setSavedSnapshot(nextSnap);
+      toast.success('प्रेस आईडी कार्ड विवरण सफलतापूर्वक सेव हो गया!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'प्रेस आईडी कार्ड सेव नहीं हो सका');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const pressId = `KC-PRESS-${user.id.slice(0, 6).toUpperCase()}`;
   const issueDate = formatIstFullDate(user.created_at);
@@ -648,7 +811,7 @@ export function PressIdCardModal({ user, onClose }: PressIdCardProps) {
             </button>
             <button
               onClick={() => setShowEditor((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors border ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors border cursor-pointer ${
                 showEditor
                   ? 'bg-[#C8A45D] text-[#101A2C] border-[#C8A45D]'
                   : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
@@ -656,6 +819,28 @@ export function PressIdCardModal({ user, onClose }: PressIdCardProps) {
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               Edit Fields
+              {isDirty && !showEditor && (
+                <span className="w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
+              )}
+            </button>
+            <button
+              onClick={handleSaveFields}
+              disabled={saving || loadingSaved || !isDirty}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                isDirty
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
+                  : 'bg-slate-800 text-slate-400 border border-slate-700'
+              }`}
+              title={isDirty ? 'Save changes to database' : 'All changes saved'}
+            >
+              {saving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : isDirty ? (
+                <Save className="w-3.5 h-3.5" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              )}
+              {saving ? 'Saving…' : isDirty ? 'Save' : 'Saved'}
             </button>
             <button
               onClick={handlePrint}
@@ -677,71 +862,133 @@ export function PressIdCardModal({ user, onClose }: PressIdCardProps) {
 
         {/* Optional Editable Card Fields */}
         {showEditor && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 text-xs">
-            <label className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Designation</span>
-              <input
-                value={designation}
-                onChange={(e) => setDesignation(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="e.g., Chief Executive Officer (CEO)"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bureau / Desk</span>
-              <input
-                value={bureau}
-                onChange={(e) => setBureau(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="Headquarters • India"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Blood Group (Optional)</span>
-              <input
-                value={bloodGroup}
-                onChange={(e) => setBloodGroup(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="e.g., O+, B+, A+"
-                maxLength={8}
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Contact Phone</span>
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="+91 XXXXX XXXXX"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Emergency Contact</span>
-              <input
-                value={emergencyContact}
-                onChange={(e) => setEmergencyContact(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="Family / Desk phone"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Valid Upto</span>
-              <input
-                value={validUpto}
-                onChange={(e) => setValidUpto(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="16 Dec 2027"
-              />
-            </label>
-            <label className="space-y-1 sm:col-span-2 lg:col-span-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Coverage Area / Jurisdiction</span>
-              <input
-                value={coverageArea}
-                onChange={(e) => setCoverageArea(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none"
-                placeholder="All India • Digital & Print"
-              />
-            </label>
+          <div className="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-4 text-xs">
+            {!loadingSaved && !canEditOfficial && (
+              <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200">
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  आधिकारिक पद, ब्यूरो, वैधता व कवरेज क्षेत्र केवल <strong>Super Admin</strong> बदल सकते हैं। आप अपना फ़ोन, ब्लड ग्रुप, इमरजेंसी संपर्क व थीम अपडेट कर सकते हैं।
+                </span>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  Designation {!loadingSaved && !canEditOfficial && <Lock className="w-2.5 h-2.5 text-amber-400" />}
+                </span>
+                <input
+                  value={designation}
+                  disabled={!canEditOfficial || loadingSaved}
+                  onChange={(e) => setDesignation(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="e.g., Chief Executive Officer (CEO)"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  Bureau / Desk {!loadingSaved && !canEditOfficial && <Lock className="w-2.5 h-2.5 text-amber-400" />}
+                </span>
+                <input
+                  value={bureau}
+                  disabled={!canEditOfficial || loadingSaved}
+                  onChange={(e) => setBureau(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="Headquarters • India"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Blood Group (Optional)</span>
+                <input
+                  value={bloodGroup}
+                  disabled={loadingSaved}
+                  onChange={(e) => setBloodGroup(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60"
+                  placeholder="e.g., O+, B+, A+"
+                  maxLength={8}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Contact Phone</span>
+                <input
+                  value={phone}
+                  disabled={loadingSaved}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60"
+                  placeholder="+91 XXXXX XXXXX"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Emergency Contact</span>
+                <input
+                  value={emergencyContact}
+                  disabled={loadingSaved}
+                  onChange={(e) => setEmergencyContact(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60"
+                  placeholder="Family / Desk phone"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  Valid Upto {!loadingSaved && !canEditOfficial && <Lock className="w-2.5 h-2.5 text-amber-400" />}
+                </span>
+                <input
+                  value={validUpto}
+                  disabled={!canEditOfficial || loadingSaved}
+                  onChange={(e) => setValidUpto(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="16 Dec 2027"
+                />
+              </label>
+              <label className="space-y-1 sm:col-span-2 lg:col-span-3">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  Coverage Area / Jurisdiction {!loadingSaved && !canEditOfficial && <Lock className="w-2.5 h-2.5 text-amber-400" />}
+                </span>
+                <input
+                  value={coverageArea}
+                  disabled={!canEditOfficial || loadingSaved}
+                  onChange={(e) => setCoverageArea(e.target.value)}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:border-[#C8A45D] outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="All India • Digital & Print"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+              <div className="text-[11px] font-semibold flex items-center gap-1.5">
+                {loadingSaved ? (
+                  <span className="text-slate-400 inline-flex items-center gap-1.5">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> सेव किया हुआ डेटा लोड हो रहा है…
+                  </span>
+                ) : isDirty ? (
+                  <span className="text-amber-400">● Unsaved changes — सेव करना बाकी है</span>
+                ) : (
+                  <span className="text-emerald-400 inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> डेटाबेस में सुरक्षित सेव है
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetFields}
+                  disabled={!isDirty || saving || loadingSaved}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveFields}
+                  disabled={!isDirty || saving || loadingSaved}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  {saving ? 'Saving…' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

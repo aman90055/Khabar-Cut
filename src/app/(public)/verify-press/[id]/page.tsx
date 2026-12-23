@@ -62,22 +62,44 @@ export default async function VerifyPressCardPage({
     deleted_at: string | null;
     created_at: string;
     role: { name: string; slug: string; level: number } | null;
+    pressCard: {
+      designation?: string;
+      bureau?: string;
+      coverageArea?: string;
+      validUpto?: string;
+    };
   } | null = null;
 
   if (UUID_REGEX.test(normalizedId)) {
     const supabase = createAdminClient();
-    const { data } = await supabase
-      .from('users')
-      .select(
-        'id, full_name, avatar_url, is_active, is_verified, deleted_at, created_at, role:role_id(name, slug, level)'
-      )
-      .eq('id', normalizedId)
-      .maybeSingle();
+    const [{ data }, { data: authorRow }] = await Promise.all([
+      supabase
+        .from('users')
+        .select(
+          'id, full_name, avatar_url, is_active, is_verified, deleted_at, created_at, role:role_id(name, slug, level)'
+        )
+        .eq('id', normalizedId)
+        .maybeSingle(),
+      supabase
+        .from('authors')
+        .select('social_links')
+        .eq('user_id', normalizedId)
+        .is('deleted_at', null)
+        .maybeSingle(),
+    ]);
 
     if (data) {
       const roleRel = Array.isArray(data.role) ? data.role[0] : data.role;
       const role = roleRel as { name: string; slug: string; level: number } | null;
       if (role && role.level <= 49) {
+        const rawSocial =
+          authorRow?.social_links && typeof authorRow.social_links === 'object'
+            ? (authorRow.social_links as Record<string, unknown>)
+            : null;
+        const rawPc =
+          rawSocial?.pressCard && typeof rawSocial.pressCard === 'object'
+            ? (rawSocial.pressCard as Record<string, unknown>)
+            : null;
         record = {
           id: data.id,
           full_name: data.full_name,
@@ -87,6 +109,12 @@ export default async function VerifyPressCardPage({
           deleted_at: data.deleted_at || null,
           created_at: data.created_at,
           role,
+          pressCard: {
+            designation: typeof rawPc?.designation === 'string' ? rawPc.designation : undefined,
+            bureau: typeof rawPc?.bureau === 'string' ? rawPc.bureau : undefined,
+            coverageArea: typeof rawPc?.coverageArea === 'string' ? rawPc.coverageArea : undefined,
+            validUpto: typeof rawPc?.validUpto === 'string' ? rawPc.validUpto : undefined,
+          },
         };
       }
     }
@@ -216,7 +244,7 @@ export default async function VerifyPressCardPage({
                       {record.full_name}
                     </h1>
                     <p className="text-xs font-extrabold uppercase tracking-wider text-[#D71920]">
-                      {record.role?.name || 'Press Representative'}
+                      {record.pressCard.designation || record.role?.name || 'Press Representative'}
                     </p>
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-[#101A2C] text-[#DEC285] mt-1">
                       <CreditCard className="w-3.5 h-3.5" />
@@ -240,7 +268,7 @@ export default async function VerifyPressCardPage({
                       <Calendar className="w-3 h-3" /> Valid Upto
                     </span>
                     <p className="font-bold text-[#101A2C] dark:text-white mt-1">
-                      {computeValidUpto(record.created_at)}
+                      {record.pressCard.validUpto || computeValidUpto(record.created_at)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#E2E6ED] dark:border-[#1F2D45] p-3">
@@ -248,7 +276,7 @@ export default async function VerifyPressCardPage({
                       <Building2 className="w-3 h-3" /> Issuing Desk
                     </span>
                     <p className="font-bold text-[#101A2C] dark:text-white mt-1">
-                      Khabar Cut Headquarters
+                      {record.pressCard.bureau || 'Khabar Cut Headquarters'}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#E2E6ED] dark:border-[#1F2D45] p-3">
@@ -257,6 +285,16 @@ export default async function VerifyPressCardPage({
                     </span>
                     <p className="font-bold text-[#D71920] mt-1">{siteConfig.url.replace(/^https?:\/\//, '')}</p>
                   </div>
+                  {record.pressCard.coverageArea && (
+                    <div className="col-span-2 rounded-xl border border-[#E2E6ED] dark:border-[#1F2D45] p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#727B89]">
+                        Coverage Area / Jurisdiction
+                      </span>
+                      <p className="font-bold text-[#101A2C] dark:text-white mt-1">
+                        {record.pressCard.coverageArea}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Signatory Footer */}
