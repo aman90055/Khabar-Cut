@@ -89,6 +89,7 @@ export async function getPublishedArticles(opts?: {
     .select(ARTICLE_LIST_SELECT)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
+    .is('deleted_at', null)
     .range(offset, offset + limit - 1);
 
   if (opts?.categorySlug) {
@@ -155,6 +156,7 @@ export async function getArticleBySlug(
     .eq('slug', decodedSlug)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
+    .is('deleted_at', null)
     .maybeSingle();
   let data = initialData;
 
@@ -166,6 +168,7 @@ export async function getArticleBySlug(
       .eq('slug', articleSlug)
       .eq('status', 'PUBLISHED')
       .eq('visibility', 'PUBLIC')
+      .is('deleted_at', null)
       .maybeSingle();
     data = res.data;
   }
@@ -179,6 +182,8 @@ export async function getArticleBySlug(
         .select(ARTICLE_FULL_SELECT)
         .eq('id', decodedSlug)
         .eq('status', 'PUBLISHED')
+        .eq('visibility', 'PUBLIC')
+        .is('deleted_at', null)
         .maybeSingle();
       data = res.data;
     }
@@ -239,6 +244,7 @@ export async function getArticlesByState(
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
     .eq('state_id', stateId)
+    .is('deleted_at', null)
     .order('published_at', { ascending: false })
     .limit(limit);
 
@@ -258,6 +264,7 @@ export async function searchArticles(
     .select(ARTICLE_LIST_SELECT)
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
+    .is('deleted_at', null)
     .textSearch('title', query, { type: 'websearch', config: 'simple' })
     .order('published_at', { ascending: false })
     .limit(limit);
@@ -285,6 +292,7 @@ export async function getArticlesByStateSlug(
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
     .eq('state_id', (state as { id: string }).id)
+    .is('deleted_at', null)
     .order('published_at', { ascending: false })
     .limit(limit);
   if (error) return [];
@@ -309,6 +317,7 @@ export async function getArticlesByDistrictSlug(
     .eq('status', 'PUBLISHED')
     .eq('visibility', 'PUBLIC')
     .eq('district_id', (district as { id: string }).id)
+    .is('deleted_at', null)
     .order('published_at', { ascending: false })
     .limit(limit);
   if (error) return [];

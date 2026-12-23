@@ -26,7 +26,6 @@ import { CommentsSection } from '@/components/comments/comments-section';
 import { ArticleViewTracker } from '@/components/analytics/article-view-tracker';
 import { formatIstDateTime } from '@/lib/date';
 import { getCategoryLabel } from '@/lib/category-labels';
-import { ARTICLES_DATA } from '@/data/news-articles';
 
 // ISR revalidation every 5 minutes for fast CDN delivery
 export const revalidate = 300;
@@ -337,12 +336,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     (await getArticleBySlug(categorySlug, slug)) ||
     (await getArticleBySlug(categorySlug, rawSlug));
 
-  const matchedStatic = (ARTICLES_DATA as unknown as RawArticleData[]).find(
-    (a) => a.slug === slug || a.slug === rawSlug
-  );
-
-  const rawData: RawArticleData | null =
-    (sbArticle as unknown as RawArticleData | null) ?? matchedStatic ?? null;
+  const rawData: RawArticleData | null = (sbArticle as unknown as RawArticleData | null) ?? null;
 
   if (!rawData) {
     notFound();

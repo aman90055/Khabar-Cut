@@ -115,17 +115,44 @@ export async function createAnalyticsEvent(
       console.error('Analytics insert error:', insertError.message);
     }
 
-    // 4. If viewing a specific article (first time in 30m for this reader), atomically increment view_count
+    // 4. If viewing a specific active article (first time in 30m for this reader), atomically increment view_count
     let updatedViews: number | undefined;
     if (data.articleId) {
-      if (shouldIncrementArticle) {
+      const { data: artBefore } = await supabase
+        .from('articles')
+        .select('view_count, deleted_at, status')
+        .eq('id', data.articleId)
+        .maybeSingle();
+
+      const isActivePublished = Boolean(
+        artBefore && !artBefore.deleted_at && artBefore.status === 'PUBLISHED'
+      );
+
+      const beforeCount = Number(artBefore?.view_count ?? 0);
+      if (isActivePublished && shouldIncrementArticle) {
         const { error: rpcError } = await supabase.rpc('increment_article_views', {
           p_article_id: data.articleId,
           p_session_id: data.sessionId || null,
         });
 
-        if (rpcError) {
-          console.error('increment_article_views RPC error:', rpcError.message);
+        const { data: afterRpc } = await supabase
+          .from('articles')
+          .select('view_count')
+          .eq('id', data.articleId)
+          .is('deleted_at', null)
+          .maybeSingle();
+
+        const afterCount = Number(afterRpc?.view_count ?? beforeCount);
+        if (rpcError || afterCount <= beforeCount) {
+          if (rpcError) {
+            console.error('increment_article_views RPC error, applying fallback:', rpcError.message);
+          }
+          await supabase
+            .from('articles')
+            .update({ view_count: beforeCount + 1 })
+            .eq('id', data.articleId)
+            .eq('view_count', beforeCount)
+            .is('deleted_at', null);
         }
       }
 
@@ -133,6 +160,7 @@ export async function createAnalyticsEvent(
         .from('articles')
         .select('view_count')
         .eq('id', data.articleId)
+        .is('deleted_at', null)
         .maybeSingle();
       if (typeof artRow?.view_count === 'number') {
         updatedViews = artRow.view_count;
