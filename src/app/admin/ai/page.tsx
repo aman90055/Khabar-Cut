@@ -2,35 +2,123 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Sparkles, Brain, Cpu, ShieldAlert, LineChart, History, Settings2, Save, HelpCircle, Loader2 } from 'lucide-react';
+import {
+  Sparkles,
+  Brain,
+  Cpu,
+  ShieldAlert,
+  LineChart,
+  History,
+  Settings2,
+  Save,
+  Loader2,
+  ArrowRight,
+  Zap,
+  CheckCircle2,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { AdminPageHeader, AdminKpiGrid } from '@/components/admin/ui';
+
+interface AiDashboardData {
+  creditsUsed?: number;
+  creditsLimit?: number;
+  provider?: string;
+  prompts?: {
+    writer?: string;
+    seo?: string;
+    translator?: string;
+  };
+}
+
+const SUITE_TOOLS = [
+  {
+    name: 'AI Article Writer',
+    href: '/admin/ai/writer',
+    desc: 'हेडलाइन और विषय से हिंदी/अंग्रेज़ी न्यूज़ रिपोर्ट ड्राफ्ट बनाएं।',
+    icon: Brain,
+    tag: 'Editorial',
+  },
+  {
+    name: 'AI Fact-Checker',
+    href: '/admin/ai/fact-check',
+    desc: 'प्रकाशन से पहले दावों, भाषा और संभावित भ्रामक बिंदुओं की समीक्षा।',
+    icon: ShieldAlert,
+    tag: 'Verification',
+  },
+  {
+    name: 'AI SEO Studio',
+    href: '/admin/ai/seo',
+    desc: 'मेटा टाइटल, विवरण, फोकस कीवर्ड और टैग सुझाव तैयार करें।',
+    icon: LineChart,
+    tag: 'Discovery',
+  },
+  {
+    name: 'AI Translator',
+    href: '/admin/ai/translator',
+    desc: 'हिंदी ↔ अंग्रेज़ी व अन्य भाषाओं में त्वरित अनुवाद।',
+    icon: Settings2,
+    tag: 'Localization',
+  },
+  {
+    name: 'TV Scripts & Socials',
+    href: '/admin/ai/scripts',
+    desc: 'वीडियो बुलेटिन स्क्रिप्ट, WhatsApp व X थ्रेड तैयार करें।',
+    icon: History,
+    tag: 'Broadcast',
+  },
+  {
+    name: 'Virtual Teleprompter',
+    href: '/admin/ai/anchor',
+    desc: 'एंकर रीडिंग मोड, स्पीड कंट्रोल और लाइव स्क्रिप्ट प्लेबैक।',
+    icon: Cpu,
+    tag: 'Studio',
+  },
+  {
+    name: 'Pipeline Automator',
+    href: '/admin/ai/workflow',
+    desc: 'ड्राफ्ट से लेकर समीक्षा और प्रकाशन तक के वर्कफ़्लो टेम्पलेट्स।',
+    icon: Sparkles,
+    tag: 'Workflow',
+  },
+];
 
 export default function AIDashboardPage() {
-  const [data, setData] = React.useState<any>(null);
+  const [data, setData] = React.useState<AiDashboardData | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [prompts, setPrompts] = React.useState<any>({ writer: '', seo: '', translator: '' });
+  const [prompts, setPrompts] = React.useState({
+    writer: '',
+    seo: '',
+    translator: '',
+  });
   const [isSavingPrompts, setIsSavingPrompts] = React.useState(false);
 
-  const fetchDashboardData = async () => {
-    try {
-      const res = await fetch('/api/admin/ai/dashboard');
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
-        if (json.prompts) setPrompts(json.prompts);
-      }
-    } catch {
-      toast.error('Failed to load AI metrics');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   React.useEffect(() => {
-    fetchDashboardData();
+    let cancelled = false;
+    fetch('/api/admin/ai/dashboard', { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as AiDashboardData;
+      })
+      .then((json) => {
+        if (cancelled || !json) return;
+        setData(json);
+        if (json.prompts) {
+          setPrompts({
+            writer: json.prompts.writer || '',
+            seo: json.prompts.seo || '',
+            translator: json.prompts.translator || '',
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('AI dashboard डेटा लोड नहीं हो सका');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const savePrompts = async () => {
@@ -41,13 +129,10 @@ export default function AIDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompts }),
       });
-      if (res.ok) {
-        toast.success('Prompt templates updated successfully');
-      } else {
-        toast.error('Failed to save prompts');
-      }
+      if (!res.ok) throw new Error('Failed to save');
+      toast.success('System prompt templates सफलतापूर्वक सेव हो गए!');
     } catch {
-      toast.error('Connection error');
+      toast.error('Prompts सेव करने में समस्या आई');
     } finally {
       setIsSavingPrompts(false);
     }
@@ -55,165 +140,161 @@ export default function AIDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh] text-zinc-400 gap-2">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        <span className="text-sm font-semibold">Loading AI metrics...</span>
+      <div className="flex flex-col items-center justify-center min-h-[45vh] gap-2 text-slate-400">
+        <Loader2 className="h-6 w-6 animate-spin text-[#D71920]" />
+        <span className="text-xs font-semibold">AI Newsroom लोड हो रहा है…</span>
       </div>
     );
   }
 
-  const creditsPercent = data ? Math.min(100, (data.creditsUsed / data.creditsLimit) * 100) : 0;
-
-  const quickLinks = [
-    { name: 'AI Article Writer', href: '/admin/ai/writer', desc: 'Compose reports automatically.', icon: Brain },
-    { name: 'AI SEO engine', href: '/admin/ai/seo', desc: 'Audit tag density.', icon: LineChart },
-    { name: 'AI Fact Checker', href: '/admin/ai/fact-check', desc: 'Verify reports integrity.', icon: ShieldAlert },
-    { name: 'AI Translator', href: '/admin/ai/translator', desc: 'Multi-lingual localizer.', icon: Settings2 },
-    { name: 'TV Scripts & Socials', href: '/admin/ai/scripts', desc: 'TV scripts & posts.', icon: History },
-    { name: 'Virtual Teleprompter', href: '/admin/ai/anchor', desc: 'Anchor reading suite.', icon: Cpu },
-    { name: 'Pipeline Automator', href: '/admin/ai/workflow', desc: 'Publishing workflow.', icon: Sparkles },
-  ];
+  const creditsUsed = Number(data?.creditsUsed ?? 0);
+  const creditsLimit = Number(data?.creditsLimit ?? 0);
+  const creditsPercent = creditsLimit > 0 ? Math.min(100, (creditsUsed / creditsLimit) * 100) : 0;
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
-          <Sparkles className="h-6 w-6 text-red-600" /> AI Newsroom Control Center
-        </h1>
-        <p className="text-sm text-zinc-500 mt-1">
-          Monitor LLM credit quotas, model failover logs, fact-checking accuracy, and editorial prompt instructions.
-        </p>
-      </div>
+    <div className="space-y-6 pb-10">
+      <AdminPageHeader
+        kicker="AI Editorial Suite"
+        title="AI Newsroom Control Center"
+        description="लेखन, फैक्ट-चेक, SEO, अनुवाद, टीवी स्क्रिप्ट और टेलीप्रॉम्प्टर के लिए एकीकृत AI टूल्स और सिस्टम प्रॉम्प्ट्स।"
+        badge="7 Tools"
+        actions={
+          <Link
+            href="/admin/articles/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold px-4 py-2.5 shadow-md transition-colors"
+          >
+            <Zap className="w-4 h-4" /> New AI-Assisted Article
+          </Link>
+        }
+      />
 
-      {/* Analytics stats row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Credits usage meter */}
-        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-          <CardContent className="p-6 space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">Monthly AI Credits Limit</h3>
-            <div className="flex justify-between items-end">
-              <span className="text-3xl font-black text-zinc-850 dark:text-zinc-50">{data?.creditsUsed}</span>
-              <span className="text-xs text-zinc-400 font-bold">/ {data?.creditsLimit} credits</span>
-            </div>
-            {/* Progress bar */}
-            <div className="h-2 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-              <div className="h-full bg-red-600 rounded-full" style={{ width: `${creditsPercent}%` }} />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Model status indicator */}
-        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-          <CardContent className="p-6 space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">Model Failover Routing</h3>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-semibold text-zinc-500">Gemini 1.5 Flash (Primary)</span>
-                <Badge className="bg-emerald-600 border-none font-bold text-[8px] uppercase">Active</Badge>
-              </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-semibold text-zinc-500">Claude 3.5 Sonnet (Secondary)</span>
-                <Badge variant="outline" className="font-bold text-[8px] uppercase text-zinc-400">Standby</Badge>
-              </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-semibold text-zinc-500">GPT-4o Mini (Tertiary)</span>
-                <Badge variant="outline" className="font-bold text-[8px] uppercase text-zinc-400">Standby</Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Safety & Moderate index */}
-        <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-          <CardContent className="p-6 space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">Editorial Quality & Safety</h3>
-            <div className="flex justify-between items-center">
-              <div>
-                <span className="text-2xl font-black text-zinc-850 dark:text-zinc-50">92%</span>
-                <p className="text-[10px] text-zinc-400 font-bold uppercase mt-0.5">Average Quality Score</p>
-              </div>
-              <div className="border-l pl-4 dark:border-zinc-800">
-                <span className="text-2xl font-black text-zinc-850 dark:text-zinc-50">0</span>
-                <p className="text-[10px] text-zinc-400 font-bold uppercase mt-0.5">Policy Flags Triggered</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <AdminKpiGrid
+        columns={3}
+        items={[
+          {
+            label: 'AI Modules',
+            value: SUITE_TOOLS.length,
+            tone: 'navy',
+            icon: Sparkles,
+            hint: 'Active studio tools',
+          },
+          {
+            label: 'Primary Engine',
+            value: data?.provider || 'Gemini API',
+            tone: 'emerald',
+            icon: CheckCircle2,
+            hint: 'Configured server-side',
+          },
+          {
+            label: 'Tracked Quota',
+            value: creditsLimit > 0 ? `${creditsUsed}/${creditsLimit}` : '—',
+            tone: 'gold',
+            icon: Cpu,
+            hint: creditsLimit > 0 ? `${creditsPercent.toFixed(0)}% used` : 'Managed via Google AI Studio',
+          },
+        ]}
+      />
 
       {/* Quick Launch Suite */}
-      <section className="space-y-4">
-        <h2 className="text-xs font-black uppercase tracking-wider text-zinc-400">Launch AI Assistant Suite</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {quickLinks.map((link) => {
-            const Icon = link.icon;
+      <section className="space-y-3">
+        <h2 className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+          Launch AI Assistant Suite
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {SUITE_TOOLS.map((tool) => {
+            const Icon = tool.icon;
             return (
-              <Link key={link.name} href={link.href}>
-                <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 hover:shadow-md hover:border-red-500/30 transition-all cursor-pointer group h-full flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <div className="p-2 bg-red-50 dark:bg-zinc-900 text-red-600 rounded-lg w-fit group-hover:scale-105 transition-transform">
-                      <Icon className="h-5 w-5" />
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="group rounded-2xl border border-slate-200/80 dark:border-[#1F2D45] bg-white dark:bg-[#0D1526] p-5 shadow-xs hover:border-[#C8A45D] hover:shadow-md transition-all flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-9 h-9 rounded-xl bg-[#D71920]/10 text-[#D71920] dark:bg-[#D71920]/20 dark:text-rose-300 flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 group-hover:text-red-500 transition-colors">
-                      {link.name}
-                    </h3>
-                    <p className="text-xs text-zinc-400 leading-relaxed font-semibold">
-                      {link.desc}
-                    </p>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-[9.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">
+                      {tool.tag}
+                    </span>
                   </div>
-                  <div className="text-xs text-red-500 font-bold group-hover:translate-x-1 transition-transform pt-4">
-                    Open Suite →
-                  </div>
-                </Card>
+                  <h3 className="text-sm font-extrabold text-[#101A2C] dark:text-white group-hover:text-[#D71920] transition-colors">
+                    {tool.name}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {tool.desc}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#101A2C] dark:text-[#DEC285] group-hover:text-[#D71920] transition-colors">
+                  Open Tool <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </span>
               </Link>
             );
           })}
         </div>
       </section>
 
-      {/* Prompts editor workspace */}
-      <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-2xl">
-        <CardContent className="p-6 sm:p-8 space-y-6">
-          <div className="flex justify-between items-center border-b pb-4">
-            <div>
-              <h2 className="text-base font-extrabold text-zinc-950 dark:text-zinc-50">System Prompt Engineering</h2>
-              <p className="text-xs text-zinc-400">Configure global context templates loaded by AI modules.</p>
-            </div>
-            <Button size="sm" onClick={savePrompts} disabled={isSavingPrompts} className="font-bold gap-2">
-              {isSavingPrompts ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save Changes
-            </Button>
+      {/* System Prompt Engineering */}
+      <section className="rounded-2xl border border-slate-200/80 dark:border-[#1F2D45] bg-white dark:bg-[#0D1526] p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#1F2D45]">
+          <div>
+            <h2 className="text-sm font-black uppercase tracking-wider text-[#101A2C] dark:text-white">
+              System Prompt Engineering
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              AI Writer, SEO और Translator द्वारा उपयोग किए जाने वाले संपादकीय निर्देश।
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => void savePrompts()}
+            disabled={isSavingPrompts}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+          >
+            {isSavingPrompts ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            Save Prompts
+          </button>
+        </div>
 
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-zinc-500 uppercase">AI Writer Editorial Specification</label>
-              <textarea
-                value={prompts.writer}
-                onChange={(e) => setPrompts({ ...prompts, writer: e.target.value })}
-                className="w-full min-h-[80px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-sm focus:border-red-500 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-zinc-500 uppercase">AI SEO Auditor System Instructions</label>
-              <textarea
-                value={prompts.seo}
-                onChange={(e) => setPrompts({ ...prompts, seo: e.target.value })}
-                className="w-full min-h-[80px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-sm focus:border-red-500 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-zinc-500 uppercase">AI Localization Translator Context</label>
-              <textarea
-                value={prompts.translator}
-                onChange={(e) => setPrompts({ ...prompts, translator: e.target.value })}
-                className="w-full min-h-[80px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-sm focus:border-red-500 focus:outline-none"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <label className="space-y-1.5">
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+              AI Writer Instructions
+            </span>
+            <textarea
+              value={prompts.writer}
+              onChange={(e) => setPrompts((p) => ({ ...p, writer: e.target.value }))}
+              rows={5}
+              placeholder="निष्पक्ष, तथ्य-आधारित हिंदी न्यूज़ रिपोर्ट लिखें…"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50 dark:bg-[#0B1220] p-3 text-xs leading-relaxed text-[#101A2C] dark:text-white outline-none focus:border-[#D71920]"
+            />
+          </label>
+          <label className="space-y-1.5">
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+              AI SEO Instructions
+            </span>
+            <textarea
+              value={prompts.seo}
+              onChange={(e) => setPrompts((p) => ({ ...p, seo: e.target.value }))}
+              rows={5}
+              placeholder="Google News व Discover के अनुकूल मेटा विवरण…"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50 dark:bg-[#0B1220] p-3 text-xs leading-relaxed text-[#101A2C] dark:text-white outline-none focus:border-[#D71920]"
+            />
+          </label>
+          <label className="space-y-1.5">
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+              AI Translator Context
+            </span>
+            <textarea
+              value={prompts.translator}
+              onChange={(e) => setPrompts((p) => ({ ...p, translator: e.target.value }))}
+              rows={5}
+              placeholder="प्राकृतिक पत्रकारिता शैली में अनुवाद करें…"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50 dark:bg-[#0B1220] p-3 text-xs leading-relaxed text-[#101A2C] dark:text-white outline-none focus:border-[#D71920]"
+            />
+          </label>
+        </div>
+      </section>
     </div>
   );
 }
