@@ -54,14 +54,17 @@ export default async function ReelsPage() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-black flex items-center justify-center text-white text-sm font-bold">
-          रील्स लोड हो रही हैं...
-        </div>
-      }
-    >
-      <ReelsFeed reels={reels} categories={categories} />
-    </Suspense>
+    <>
+      <h1 className="sr-only">खबर कट न्यूज़ रील्स (Short Video News)</h1>
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-black flex items-center justify-center text-white text-sm font-bold">
+            रील्स लोड हो रही हैं...
+          </div>
+        }
+      >
+        <ReelsFeed reels={reels} categories={categories} />
+      </Suspense>
+    </>
   );
 }
