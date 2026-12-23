@@ -55,6 +55,7 @@ import {
   FolderPlus,
   ListPlus,
   BadgePlus,
+  PanelLeftClose,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { adminNavigation, type NavItem } from '@/config/navigation';
@@ -191,11 +192,13 @@ const GROUPS: NavGroup[] = [
 interface AdminSidebarProps {
   userRoleSlug?: string;
   userRoleLevel?: number;
+  onCollapse?: () => void;
 }
 
 export function AdminSidebar({
   userRoleSlug = 'super-admin',
   userRoleLevel = 0,
+  onCollapse,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const [query, setQuery] = React.useState('');
@@ -314,11 +317,24 @@ export function AdminSidebar({
             </p>
           </div>
         </Link>
-        {isSuperAdmin && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0">
-            <Crown className="w-2.5 h-2.5" /> Root
-          </span>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isSuperAdmin && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0">
+              <Crown className="w-2.5 h-2.5" /> Root
+            </span>
+          )}
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              title="सेक्शन पैनल छुपाएं (Ctrl+\)"
+              aria-label="Hide sidebar sections"
+              className="hidden md:inline-flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Quick Filter */}

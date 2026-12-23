@@ -17,6 +17,8 @@ import {
   Globe,
   Plus,
   ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { signOut } from '@/features/auth/actions';
@@ -27,9 +29,15 @@ import type { AuthenticatedStaffUser } from '@/middleware/rbac';
 
 interface AdminHeaderProps {
   user: AuthenticatedStaffUser;
+  sidebarHidden?: boolean;
+  onToggleSidebar?: () => void;
 }
 
-export function AdminHeader({ user }: AdminHeaderProps) {
+export function AdminHeader({
+  user,
+  sidebarHidden = false,
+  onToggleSidebar,
+}: AdminHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
@@ -98,6 +106,33 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           >
             <Menu className="w-4 h-4" />
           </button>
+
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              title={
+                sidebarHidden
+                  ? 'सेक्शन पैनल दिखाएं (Ctrl+\\)'
+                  : 'फुल स्क्रीन — सेक्शन पैनल छुपाएं (Ctrl+\\)'
+              }
+              aria-label={sidebarHidden ? 'Show sidebar sections' : 'Hide sidebar sections'}
+              className={`hidden md:inline-flex items-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer ${
+                sidebarHidden
+                  ? 'px-3 bg-[#101A2C] text-[#DEC285] border-[#101A2C] hover:bg-[#1a2942] text-xs font-bold'
+                  : 'w-9 justify-center border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+              }`}
+            >
+              {sidebarHidden ? (
+                <>
+                  <PanelLeftOpen className="w-4 h-4" />
+                  <span>Menu</span>
+                </>
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          )}
 
           <div className="flex items-center gap-2 min-w-0">
             <Link

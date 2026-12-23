@@ -1,0 +1,19 @@
+# Local environment files (never upload from CLI deploys)
+.env
+.env.*
+!.env.example
+
+# Dependencies and build artifacts
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# VCS and local tooling
+.git
+.vercel
+.DS_Store
+*.log
+scratch

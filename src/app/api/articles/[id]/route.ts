@@ -93,7 +93,13 @@ export async function PATCH(
         updateData.scheduled_at = null;
       }
     }
-    if (body.title !== undefined) updateData.title = String(body.title).trim();
+    if (body.title !== undefined) {
+      updateData.title = String(body.title)
+        .replace(/\s*read\s+more\s*(at\s*:?)?\s*$/i, '')
+        .replace(/[\r\n]+/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
     if (body.slug !== undefined) {
       const incomingSlug = String(body.slug).trim();
       // Preserve existing indexed URL unless editor actually changed it.
@@ -113,6 +119,19 @@ export async function PATCH(
       updateData.reading_time = Math.max(1, Math.ceil(wc / 200));
     }
     if (body.category_id !== undefined) updateData.category_id = body.category_id || null;
+    if (body.state_id !== undefined) {
+      updateData.state_id =
+        typeof body.state_id === 'string' && body.state_id.trim() ? body.state_id.trim() : null;
+    }
+    if (body.district_id !== undefined) {
+      updateData.district_id =
+        typeof body.district_id === 'string' && body.district_id.trim()
+          ? body.district_id.trim()
+          : null;
+    }
+    if (!isOwnOnlyRole && body.author_id && typeof body.author_id === 'string' && body.author_id.trim()) {
+      updateData.author_id = body.author_id.trim();
+    }
     if (
       body.featured_image_id !== undefined ||
       body.featured_image_media_id !== undefined ||
@@ -231,7 +250,7 @@ export async function GET(
     const selectFields = isStaff
       ? `
         id, title, slug, excerpt, content, status, published_at, scheduled_at, created_at,
-        category_id, featured_image_id, view_count, is_featured, is_breaking,
+        category_id, state_id, district_id, author_id, featured_image_id, view_count, is_featured, is_breaking,
         category:categories!category_id ( id, name, slug ),
         author:users!author_id ( id, full_name, email ),
         featured_image:media!featured_image_id ( id, url, alt_text, caption ),
