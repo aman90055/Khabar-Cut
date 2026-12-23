@@ -261,6 +261,7 @@ export function AdminSidebar({
         key={item.href}
         href={item.href}
         prefetch={false}
+        title={item.superAdminOnly ? `${item.title} (Super Admin only)` : item.title}
         className={cn(
           'group relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-all duration-150',
           isActive
@@ -285,11 +286,6 @@ export function AdminSidebar({
           />
         )}
         <span className="truncate flex-1">{item.title}</span>
-        {item.superAdminOnly && groupedHrefs.has(item.href) && (
-          <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/30 shrink-0">
-            SA
-          </span>
-        )}
       </Link>
     );
   };
