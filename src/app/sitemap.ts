@@ -8,32 +8,52 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createAdminClient();
   const baseUrl = siteConfig.url.replace(/\/+$/, '');
 
-  const [articlesRes, categoriesRes, statesRes, districtsRes] = await Promise.all([
-    supabase
-      .from('articles')
-      .select('slug, published_at, updated_at, category:categories!category_id(slug)')
-      .eq('status', 'PUBLISHED')
-      .eq('visibility', 'PUBLIC')
-      .is('deleted_at', null)
-      .order('published_at', { ascending: false })
-      .limit(5000),
-    supabase
-      .from('categories')
-      .select('slug, updated_at')
-      .eq('is_active', true)
-      .is('deleted_at', null),
-    supabase
-      .from('states')
-      .select('slug, updated_at')
-      .eq('is_active', true)
-      .is('deleted_at', null),
-    supabase
-      .from('districts')
-      .select('slug, updated_at, state:states!state_id(slug)')
-      .eq('is_active', true)
-      .is('deleted_at', null)
-      .limit(1000),
-  ]);
+  const [articlesRes, categoriesRes, statesRes, districtsRes, authorsRes, storiesRes, liveBlogsRes] =
+    await Promise.all([
+      supabase
+        .from('articles')
+        .select('slug, published_at, updated_at, category:categories!category_id(slug)')
+        .eq('status', 'PUBLISHED')
+        .eq('visibility', 'PUBLIC')
+        .is('deleted_at', null)
+        .order('published_at', { ascending: false })
+        .limit(5000),
+      supabase
+        .from('categories')
+        .select('slug, updated_at')
+        .eq('is_active', true)
+        .is('deleted_at', null),
+      supabase
+        .from('states')
+        .select('slug, updated_at')
+        .eq('is_active', true)
+        .is('deleted_at', null),
+      supabase
+        .from('districts')
+        .select('slug, updated_at, state:states!state_id(slug)')
+        .eq('is_active', true)
+        .is('deleted_at', null)
+        .limit(1000),
+      supabase
+        .from('authors')
+        .select('slug, updated_at')
+        .is('deleted_at', null)
+        .limit(200),
+      supabase
+        .from('web_stories')
+        .select('slug, updated_at, published_at')
+        .eq('status', 'PUBLISHED')
+        .is('deleted_at', null)
+        .order('published_at', { ascending: false })
+        .limit(500),
+      supabase
+        .from('live_blogs')
+        .select('slug, updated_at, started_at')
+        .in('status', ['ACTIVE', 'ENDED'])
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: false })
+        .limit(200),
+    ]);
 
   const now = new Date();
   const staticPages: MetadataRoute.Sitemap = [
@@ -90,6 +110,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
 
+  const authorPages: MetadataRoute.Sitemap = (authorsRes.data ?? [])
+    .filter((a) => a.slug && !/\s/.test(String(a.slug)))
+    .map((a) => ({
+      url: `${baseUrl}/authors/${encodeURIComponent(a.slug)}`,
+      lastModified: a.updated_at ? new Date(a.updated_at) : now,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    }));
+
+  const webStoryPages: MetadataRoute.Sitemap = (storiesRes.data ?? [])
+    .filter((s) => s.slug && !/\s/.test(String(s.slug)))
+    .map((s) => ({
+      url: `${baseUrl}/web-stories/${encodeURIComponent(s.slug)}`,
+      lastModified: s.updated_at ? new Date(s.updated_at) : s.published_at ? new Date(s.published_at) : now,
+      changeFrequency: 'daily',
+      priority: 0.7,
+    }));
+
+  const liveBlogPages: MetadataRoute.Sitemap = (liveBlogsRes.data ?? [])
+    .filter((b) => b.slug && !/\s/.test(String(b.slug)))
+    .map((b) => ({
+      url: `${baseUrl}/live-blogs/${encodeURIComponent(b.slug)}`,
+      lastModified: b.updated_at ? new Date(b.updated_at) : b.started_at ? new Date(b.started_at) : now,
+      changeFrequency: 'hourly',
+      priority: 0.8,
+    }));
+
   const articlePages: MetadataRoute.Sitemap = (articlesRes.data ?? [])
     .filter((a) => a.slug && !/\s/.test(String(a.slug)))
     .map((a) => {
@@ -102,5 +149,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
 
-  return [...staticPages, ...categoryPages, ...statePages, ...districtPages, ...articlePages];
+  return [
+    ...staticPages,
+    ...categoryPages,
+    ...statePages,
+    ...districtPages,
+    ...authorPages,
+    ...webStoryPages,
+    ...liveBlogPages,
+    ...articlePages,
+  ];
 }

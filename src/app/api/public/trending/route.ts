@@ -15,20 +15,24 @@ interface RawTrendingRow {
   is_breaking?: boolean | null;
   is_featured?: boolean | null;
   category?: { name?: string; slug?: string } | Array<{ name?: string; slug?: string }> | null;
-  featured_image?: { public_url?: string | null; url?: string | null; alt_text?: string | null } | Array<{ url?: string | null; alt_text?: string | null }> | null;
+  featured_image?:
+    | { public_url?: string | null; url?: string | null; alt_text?: string | null }
+    | Array<{ url?: string | null; alt_text?: string | null }>
+    | null;
 }
 
 function normalizeRow(row: RawTrendingRow, nowMs: number) {
   const cat = Array.isArray(row.category) ? row.category[0] : row.category;
   const img = Array.isArray(row.featured_image) ? row.featured_image[0] : row.featured_image;
-  const views = Number(row.view_count ?? 0);
+  const views = Math.max(0, Number(row.view_count ?? 0));
   const parsed = parseDbDate(row.published_at);
   const ageHours = parsed ? Math.max(1, (nowMs - parsed.getTime()) / 3_600_000) : 240;
 
-  // Fresh stories gain velocity boost while popular reads hold strong rank
-  const recencyBoost = ageHours < 72 ? Math.round(4000 / Math.pow(ageHours + 2, 0.7)) : 0;
-  const breakingBoost = row.is_breaking ? 1200 : 0;
-  const liveScore = views + recencyBoost + breakingBoost;
+  // Balanced proportional velocity: real reader views lead while fresh breaking stories gain a fair boost
+  const freshnessFactor = ageHours <= 24 ? 1.35 : ageHours <= 72 ? 1.15 : 1.0;
+  const breakingFactor = row.is_breaking ? 1.25 : 1.0;
+  const recencyTieBreak = ageHours < 72 ? Math.max(0, Math.round((72 - ageHours) / 12)) : 0;
+  const liveScore = Math.round(views * freshnessFactor * breakingFactor * 10) / 10 + recencyTieBreak;
 
   return {
     id: row.id,
@@ -42,7 +46,12 @@ function normalizeRow(row: RawTrendingRow, nowMs: number) {
     is_breaking: Boolean(row.is_breaking),
     liveScore,
     category: cat ? { name: cat.name, slug: cat.slug } : { name: 'भारत', slug: 'national' },
-    featured_image: img ? { public_url: img.url || (img as { public_url?: string | null }).public_url, alt_text: img.alt_text } : null,
+    featured_image: img
+      ? {
+          public_url: img.url || (img as { public_url?: string | null }).public_url,
+          alt_text: img.alt_text,
+        }
+      : null,
   };
 }
 
@@ -82,7 +91,6 @@ export async function GET(request: Request) {
       .sort((a, b) => b.liveScore - a.liveScore || b.views - a.views)
       .slice(0, limit);
 
-    // Pick diverse multi-category recommendations for AI Personalized feed
     const seenCats = new Set<string>();
     const recommended: typeof valid = [];
     const byRecency = [...valid].sort((a, b) => {
@@ -107,7 +115,7 @@ export async function GET(request: Request) {
       },
       {
         headers: {
-          'Cache-Control': 'no-store, max-age=0',
+          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
         },
       }
     );
