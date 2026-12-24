@@ -48,6 +48,7 @@ interface VisibilityPrefs {
 
 interface ProfileEditorProps {
   initialUser: AuthenticatedStaffUser & {
+    customUserId?: string | null;
     authorSlug?: string | null;
     socialLinks?: Record<string, unknown> | null;
     createdAt?: string | null;
@@ -138,6 +139,7 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
 
   const [fullName, setFullName] = React.useState(initialUser.fullName || '');
   const [phone, setPhone] = React.useState(initialUser.phone || '');
+  const [customUserId, setCustomUserId] = React.useState(initialUser.customUserId || '');
   const [bio, setBio] = React.useState(initialUser.bio || '');
   const [avatarUrl, setAvatarUrl] = React.useState(initialUser.avatarUrl || '');
   const [authorSlug, setAuthorSlug] = React.useState<string | null>(initialUser.authorSlug || null);
@@ -290,6 +292,7 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
         body: JSON.stringify({
           fullName: fullName.trim(),
           phone: phone.trim() || null,
+          customUserId: customUserId.trim().replace(/^@+/, '').toLowerCase() || null,
           bio: bio.trim() || null,
           avatarUrl: avatarUrl.trim() || null,
           socialLinks: {
@@ -308,6 +311,9 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
         throw new Error(json.error || 'प्रोफ़ाइल सेव करने में त्रुटि आई');
       }
       if (json.data?.authorSlug) setAuthorSlug(json.data.authorSlug);
+      if (json.data && 'customUserId' in json.data) {
+        setCustomUserId(typeof json.data.customUserId === 'string' ? json.data.customUserId : '');
+      }
       if (json.data?.socialLinks) {
         const s = json.data.socialLinks as Record<string, unknown>;
         setTwitter(readStr(s, ['twitter']));
@@ -367,6 +373,123 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
     .join('')
     .slice(0, 2)
     .toUpperCase();
+
+  // Simple, clean 4-field profile for common readers (no staff/press-card clutter)
+  if (!isStaff && !isAdminView) {
+    return (
+      <div className="max-w-xl mx-auto">
+        <div className="rounded-2xl border border-slate-200/90 border-t-2 border-t-[#D71920] bg-white shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-200/80 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-12 h-12 rounded-full bg-[#D71920]/10 text-[#D71920] flex items-center justify-center font-black text-base shrink-0 border border-[#D71920]/20">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-lg font-black text-[#171A21] truncate">
+                  {fullName || 'मेरी प्रोफ़ाइल'}
+                </h1>
+                <p className="text-xs text-slate-500 truncate">
+                  {customUserId ? `@${customUserId}` : initialUser.email}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:border-[#D71920] hover:text-[#D71920] text-xs font-bold text-slate-700 cursor-pointer shrink-0 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              लॉगआउट
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveProfile} className="p-6 space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500">
+                नाम (Name) *
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="अपना पूरा नाम लिखें"
+                  className="w-full text-sm rounded-xl border border-slate-200 bg-white pl-10 pr-3.5 py-2.5 text-[#171A21] focus:outline-none focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 transition-all"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500">
+                ईमेल ID (Email ID)
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="email"
+                  value={initialUser.email}
+                  readOnly
+                  disabled
+                  className="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-slate-500 cursor-not-allowed"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500">
+                मोबाइल नंबर (Mobile Number)
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98XXXXXXXX"
+                  className="w-full text-sm rounded-xl border border-slate-200 bg-white pl-10 pr-3.5 py-2.5 text-[#171A21] focus:outline-none focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 transition-all"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500">
+                कस्टम यूज़र ID (Custom User ID)
+              </label>
+              <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 focus-within:border-[#D71920] focus-within:ring-2 focus-within:ring-[#D71920]/15 transition-all">
+                <span className="text-sm font-bold text-[#D71920] mr-1">@</span>
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={customUserId}
+                  onChange={(e) =>
+                    setCustomUserId(e.target.value.replace(/^@+/, '').toLowerCase())
+                  }
+                  placeholder="aman_reader"
+                  className="w-full text-sm bg-transparent text-[#171A21] focus:outline-none"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400">
+                छोटे अक्षर (a-z), अंक (0-9), `_`, `.`, `-` (3–30 अक्षर)।
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <Button
+                type="submit"
+                disabled={saving}
+                className="w-full rounded-full bg-[#D71920] hover:bg-[#AE1218] text-white font-extrabold text-sm py-2.5 h-auto cursor-pointer shadow-sm"
+              >
+                {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                Save Profile
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">

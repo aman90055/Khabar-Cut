@@ -61,6 +61,17 @@ const updateMeSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v && v.length > 0 ? v : null)),
+  customUserId: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(30, 'Custom User ID अधिकतम 30 अक्षरों की हो सकती है')
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v.replace(/^@+/, '').trim() : null))
+    .refine((v) => !v || /^[a-z0-9][a-z0-9._-]{2,29}$/.test(v), {
+      message: 'Custom User ID में केवल छोटे अक्षर (a-z), अंक (0-9), _, ., - (3–30 अक्षर) हो सकते हैं',
+    }),
   bio: z
     .string()
     .trim()
@@ -94,16 +105,27 @@ export async function GET() {
   try {
     const user = await requireAuth();
     const adminSupabase = createAdminClient();
-    const { data: authorProfile } = await adminSupabase
-      .from('authors')
-      .select('id, display_name, slug, bio, avatar_url, is_verified, social_links')
-      .eq('user_id', user.id)
-      .is('deleted_at', null)
-      .maybeSingle();
+    const [{ data: authorProfile }, { data: handleRow }] = await Promise.all([
+      adminSupabase
+        .from('authors')
+        .select('id, display_name, slug, bio, avatar_url, is_verified, social_links')
+        .eq('user_id', user.id)
+        .is('deleted_at', null)
+        .maybeSingle(),
+      adminSupabase
+        .from('settings')
+        .select('value')
+        .eq('group', 'user_handles')
+        .eq('key', user.id)
+        .maybeSingle(),
+    ]);
+
+    const handleVal = handleRow?.value as { customUserId?: string } | null;
 
     return NextResponse.json({
       data: {
         ...user,
+        customUserId: typeof handleVal?.customUserId === 'string' ? handleVal.customUserId : null,
         authorProfile: authorProfile || null,
       },
     });
@@ -125,9 +147,58 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { fullName, phone, bio, avatarUrl, socialLinks } = parsed.data;
+    const { fullName, phone, customUserId, bio, avatarUrl, socialLinks } = parsed.data;
     const now = new Date().toISOString();
     const adminSupabase = createAdminClient();
+
+    // Enforce unique Custom User ID across users using settings(group='user_handles')
+    let savedCustomUserId: string | null | undefined = undefined;
+    if (customUserId !== undefined) {
+      if (customUserId) {
+        const { data: allHandles } = await adminSupabase
+          .from('settings')
+          .select('id, key, value')
+          .eq('group', 'user_handles')
+          .limit(5000);
+        const takenByOther = (allHandles || []).some((row) => {
+          const val = row.value as { customUserId?: string } | null;
+          return (
+            row.key !== currentUser.id &&
+            typeof val?.customUserId === 'string' &&
+            val.customUserId.toLowerCase() === customUserId.toLowerCase()
+          );
+        });
+        if (takenByOther) {
+          return NextResponse.json(
+            { success: false, error: `User ID "${customUserId}" पहले से किसी और के पास है। कोई दूसरी ID चुनें।` },
+            { status: 409 }
+          );
+        }
+        const existingHandle = (allHandles || []).find((row) => row.key === currentUser.id);
+        if (existingHandle?.id) {
+          await adminSupabase
+            .from('settings')
+            .update({ value: { customUserId }, updated_at: now })
+            .eq('id', existingHandle.id);
+        } else {
+          await adminSupabase.from('settings').insert({
+            id: crypto.randomUUID(),
+            group: 'user_handles',
+            key: currentUser.id,
+            value: { customUserId },
+            updated_at: now,
+          });
+        }
+        savedCustomUserId = customUserId;
+      } else {
+        await adminSupabase
+          .from('settings')
+          .delete()
+          .eq('group', 'user_handles')
+          .eq('key', currentUser.id);
+        savedCustomUserId = null;
+      }
+    }
 
     const { data: updatedUser, error } = await adminSupabase
       .from('users')
@@ -247,6 +318,7 @@ export async function PATCH(request: NextRequest) {
         isVerified: updatedUser.is_verified,
         isActive: updatedUser.is_active,
         role: roleObj,
+        ...(savedCustomUserId !== undefined ? { customUserId: savedCustomUserId } : {}),
         authorSlug,
         socialLinks: mergedSocial,
       },
