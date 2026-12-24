@@ -54,16 +54,83 @@ const NAV_CATEGORIES = [
   { label: 'मनोरंजन', en: 'Entertainment', href: '/entertainment', icon: Video },
 ];
 
-const MOBILE_SPECIAL_TOPICS = [
-  { label: 'ट्रेंडिंग', href: '/trending', icon: '🔥' },
-  { label: 'लाइव ब्लॉग', href: '/live-blogs', icon: '📡' },
-  { label: 'ई-पेपर', href: '/epaper', icon: '📰' },
-  { label: 'राजनीति', href: '/politics', icon: '🏛️' },
-  { label: 'अर्थव्यवस्था', href: '/economy', icon: '💹' },
-  { label: 'डिफेंस', href: '/defense', icon: '🛡️' },
-  { label: 'एजुकेशन', href: '/education', icon: '🎓' },
-  { label: 'योजनाएं', href: '/schemes', icon: '📋' },
-  { label: 'झारखंड', href: '/jharkhand', icon: '🌿' },
+const DRAWER_MENU_GROUPS: Array<{
+  key: string;
+  label: string;
+  en: string;
+  href?: string;
+  highlight?: boolean;
+  children?: Array<{ label: string; en: string; href: string }>;
+}> = [
+  {
+    key: 'states',
+    label: 'राज्य व शहर',
+    en: 'States & Cities',
+    children: [
+      { label: 'उत्तर प्रदेश', en: 'Uttar Pradesh', href: '/states/uttar-pradesh' },
+      { label: 'बिहार', en: 'Bihar', href: '/states/bihar' },
+      { label: 'झारखंड', en: 'Jharkhand', href: '/jharkhand' },
+      { label: 'सभी 28 राज्य व ज़िले', en: 'All States', href: '/states' },
+    ],
+  },
+  {
+    key: 'politics',
+    label: 'देश व राजनीति',
+    en: 'India & Politics',
+    highlight: true,
+    children: [
+      { label: 'भारत', en: 'India', href: '/national' },
+      { label: 'राजनीति', en: 'Politics', href: '/politics' },
+      { label: 'डिफेंस', en: 'Defense', href: '/defense' },
+      { label: 'कानून व कोर्ट', en: 'Legal', href: '/legal' },
+    ],
+  },
+  {
+    key: 'business',
+    label: 'बिज़नेस & योजना',
+    en: 'Business & Schemes',
+    children: [
+      { label: 'बिज़नेस', en: 'Business', href: '/business' },
+      { label: 'अर्थव्यवस्था', en: 'Economy', href: '/economy' },
+      { label: 'सरकारी योजनाएं', en: 'Schemes', href: '/schemes' },
+      { label: 'कृषि न्यूज़', en: 'Agriculture', href: '/agriculture' },
+    ],
+  },
+  {
+    key: 'sports',
+    label: 'खेल',
+    en: 'Sports',
+    href: '/sports',
+  },
+  {
+    key: 'tech',
+    label: 'टेक्नोलॉजी & विज्ञान',
+    en: 'Tech & Science',
+    children: [
+      { label: 'टेक्नोलॉजी', en: 'Technology', href: '/technology' },
+      { label: 'विज्ञान', en: 'Science', href: '/science' },
+      { label: 'ऑटोमोबाइल', en: 'Automobile', href: '/automobile' },
+      { label: 'इंफ्रास्ट्रक्चर', en: 'Infrastructure', href: '/infrastructure' },
+    ],
+  },
+  {
+    key: 'lifestyle',
+    label: 'शिक्षा & लाइफस्टाइल',
+    en: 'Education & Life',
+    children: [
+      { label: 'शिक्षा', en: 'Education', href: '/education' },
+      { label: 'स्वास्थ्य', en: 'Health', href: '/health' },
+      { label: 'पर्यावरण', en: 'Environment', href: '/environment' },
+      { label: 'धर्म व संस्कृति', en: 'Religion', href: '/religion' },
+      { label: 'यात्रा', en: 'Travel', href: '/travel' },
+    ],
+  },
+  { key: 'world', label: 'विश्व', en: 'World', href: '/world' },
+  { key: 'trending', label: 'ट्रेंडिंग', en: 'Trending', href: '/trending' },
+  { key: 'reels', label: 'रील्स', en: 'Reels', href: '/reels' },
+  { key: 'web-stories', label: 'वेब स्टोरीज़', en: 'Web Stories', href: '/web-stories' },
+  { key: 'epaper', label: 'ई-पेपर', en: 'E-Paper', href: '/epaper' },
+  { key: 'live-blogs', label: 'लाइव ब्लॉग', en: 'Live Blogs', href: '/live-blogs' },
 ];
 
 const MEGA_MENU_ITEMS = [
@@ -108,6 +175,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   const { lang, setLang } = useLanguage();
   const [liveTrendingTags, setLiveTrendingTags] = React.useState<Array<{ title: string; slug: string; category?: { slug?: string } }>>([]);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [openDrawerKey, setOpenDrawerKey] = React.useState<string | null>('states');
   const clockOffsetRef = React.useRef<number>(0);
 
   React.useEffect(() => {
@@ -703,50 +771,82 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           </div>
         </nav>
 
-        {/* ── Mobile Menu Drawer ── */}
+        {/* ── Mobile Menu Drawer (Clean White + Red Accordion with Angle Arrows) ── */}
         {menuOpen && (
-          <div className="lg:hidden border-t border-gray-100 dark:border-white/5 bg-white dark:bg-[#070C18] animate-slide-down max-h-[80dvh] overflow-y-auto">
-            <div className="px-4 py-4 space-y-1">
-              {NAV_CATEGORIES.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                      active
-                        ? 'text-[#D90429] bg-red-50 dark:bg-red-950/20'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <item.icon className="w-4 h-4 opacity-70" />
-                    {lang === 'en' ? item.en : item.label}
-                  </Link>
-                );
-              })}
+          <div className="lg:hidden border-t border-slate-200 bg-white animate-slide-down max-h-[82dvh] overflow-y-auto shadow-lg">
+            <div className="px-4 py-3 space-y-3">
+              <div className="divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 overflow-hidden bg-white">
+                {DRAWER_MENU_GROUPS.map((group) => {
+                  const hasChildren = Boolean(group.children && group.children.length > 0);
+                  const isExpanded = openDrawerKey === group.key;
+                  const label = lang === 'en' ? group.en : group.label;
 
-              {/* Special Topics Chips cleanly moved inside Mobile Menu */}
-              <div className="pt-3 border-t border-gray-100 dark:border-white/5">
-                <p className="px-2 mb-2 text-[10px] font-black uppercase tracking-wider text-gray-400">
-                  विशेष श्रेणियाँ (Topics)
-                </p>
-                <div className="flex flex-wrap gap-1.5 px-1 pb-2">
-                  {MOBILE_SPECIAL_TOPICS.map((t) => (
-                    <Link
-                      key={t.href}
-                      href={t.href}
-                      prefetch={false}
-                      onClick={() => setMenuOpen(false)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-white/5 border border-gray-200/70 dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-200 hover:text-[#D90429]"
-                    >
-                      <span>{t.icon}</span>
-                      <span>{t.label}</span>
-                    </Link>
-                  ))}
-                </div>
+                  if (!hasChildren && group.href) {
+                    const active = pathname === group.href;
+                    return (
+                      <Link
+                        key={group.key}
+                        href={group.href}
+                        prefetch={false}
+                        onClick={() => setMenuOpen(false)}
+                        className={`flex items-center justify-between px-4 py-3.5 text-sm font-extrabold transition-colors ${
+                          active
+                            ? 'text-[#D71920] bg-red-50/70'
+                            : 'text-[#171A21] hover:text-[#D71920] hover:bg-slate-50'
+                        }`}
+                      >
+                        <span>{label}</span>
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <div key={group.key} className="bg-white">
+                      <button
+                        type="button"
+                        onClick={() => setOpenDrawerKey(isExpanded ? null : group.key)}
+                        aria-expanded={isExpanded}
+                        className={`w-full flex items-center justify-between px-4 py-3.5 text-sm font-extrabold transition-colors cursor-pointer ${
+                          isExpanded || group.highlight
+                            ? 'text-[#D71920]'
+                            : 'text-[#171A21] hover:text-[#D71920]'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180 text-[#D71920]' : 'text-slate-500'
+                          }`}
+                        />
+                      </button>
+                      {isExpanded && group.children && (
+                        <div className="bg-slate-50/70 border-t border-slate-100 py-1">
+                          {group.children.map((sub) => {
+                            const subActive = pathname === sub.href;
+                            return (
+                              <Link
+                                key={sub.href}
+                                href={sub.href}
+                                prefetch={false}
+                                onClick={() => setMenuOpen(false)}
+                                className={`flex items-center justify-between pl-7 pr-4 py-2.5 text-[13px] font-bold transition-colors ${
+                                  subActive
+                                    ? 'text-[#D71920]'
+                                    : 'text-slate-700 hover:text-[#D71920]'
+                                }`}
+                              >
+                                <span>{lang === 'en' ? sub.en : sub.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              <div className="pt-3 border-t border-gray-100 dark:border-white/5 space-y-2">
+
+              <div className="pt-1 space-y-2">
                 {/* Mobile Language Toggle */}
                 <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5">
                   <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
