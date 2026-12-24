@@ -207,7 +207,7 @@ export function SeoRankPanel({
       if (onApplyTags && Array.isArray(json.tags) && json.tags.length > 0 && tags.length < 3) {
         onApplyTags(Array.from(new Set([...tags, ...json.tags])).slice(0, 10));
       }
-      if (onApplySlug && typeof json.slug === 'string' && json.slug.trim() && containsNonAscii(slug)) {
+      if (onApplySlug && typeof json.slug === 'string' && json.slug.trim() && !containsNonAscii(json.slug)) {
         onApplySlug(json.slug.trim());
       }
 
