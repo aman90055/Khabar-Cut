@@ -99,11 +99,21 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function normalizeForMatch(text: string): string {
+  return text
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[\u2010-\u2015-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function countOccurrences(haystack: string, needle: string): number {
-  const cleanNeedle = needle.trim().toLowerCase();
+  const cleanNeedle = normalizeForMatch(needle);
   if (!cleanNeedle) return 0;
+  const normHaystack = normalizeForMatch(haystack);
   const re = new RegExp(escapeRegex(cleanNeedle), 'gi');
-  const matches = haystack.toLowerCase().match(re);
+  const matches = normHaystack.match(re);
   return matches ? matches.length : 0;
 }
 
@@ -172,11 +182,17 @@ export function evaluateArticleSeo(input: SeoAuditInput): SeoAuditResult {
     }
   }
 
-  // Keyword metrics
-  const kwLower = focusKeyword.toLowerCase();
+  // Keyword metrics (supports NFC Hindi normalization, hyphen/space flexibility & primary comma-separated keyword)
+  const primaryFocusKeyword = focusKeyword.split(',')[0]?.trim() || focusKeyword;
+  const kwLower = normalizeForMatch(primaryFocusKeyword);
   const hasKw = kwLower.length >= 2;
   const titleForSeo = metaTitle || title;
   const descForSeo = metaDescription || excerpt;
+  const normTitle = normalizeForMatch(title);
+  const normMetaTitle = normalizeForMatch(metaTitle);
+  const normMetaDesc = normalizeForMatch(metaDescription);
+  const normExcerpt = normalizeForMatch(excerpt);
+  const normIntro = normalizeForMatch(introText);
   const keywordMatches = hasKw ? countOccurrences(plain, kwLower) : 0;
   const kwWordCount = hasKw ? countWords(kwLower) : 0;
   const keywordDensity =
@@ -200,8 +216,7 @@ export function evaluateArticleSeo(input: SeoAuditInput): SeoAuditResult {
   });
 
   const kwInHeadline =
-    hasKw &&
-    (title.toLowerCase().includes(kwLower) || metaTitle.toLowerCase().includes(kwLower));
+    hasKw && (normTitle.includes(kwLower) || normMetaTitle.includes(kwLower));
   checks.push({
     id: 'keyword_in_title',
     group: 'basic',
@@ -216,8 +231,8 @@ export function evaluateArticleSeo(input: SeoAuditInput): SeoAuditResult {
     status: kwInHeadline ? 'pass' : hasKw ? 'fail' : 'warn',
   });
 
-  const kwInMetaDesc = hasKw && metaDescription.toLowerCase().includes(kwLower);
-  const kwInExcerpt = !kwInMetaDesc && hasKw && excerpt.toLowerCase().includes(kwLower);
+  const kwInMetaDesc = hasKw && normMetaDesc.includes(kwLower);
+  const kwInExcerpt = !kwInMetaDesc && hasKw && normExcerpt.includes(kwLower);
   checks.push({
     id: 'keyword_in_meta_desc',
     group: 'basic',
@@ -234,7 +249,7 @@ export function evaluateArticleSeo(input: SeoAuditInput): SeoAuditResult {
     status: kwInMetaDesc ? 'pass' : kwInExcerpt ? 'warn' : 'fail',
   });
 
-  const kwInIntro = hasKw && introText.toLowerCase().includes(kwLower);
+  const kwInIntro = hasKw && normIntro.includes(kwLower);
   checks.push({
     id: 'keyword_in_intro',
     group: 'basic',
