@@ -677,7 +677,7 @@ export default function NewArticlePage() {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#DEC285] text-[10px] font-black uppercase tracking-[0.14em]">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#D71920] text-[10px] font-black uppercase tracking-[0.14em]">
                     {selectedCategory ? selectedCategory.name : 'New Story'}
                   </span>
                   {selectedState && (

@@ -415,9 +415,9 @@ function ArticlesContent() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold px-3.5 py-2.5 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:border-[#D71920] hover:text-[#D71920] border border-slate-200 text-[#171A21] shadow-sm text-xs font-bold px-3.5 py-2.5 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#DEC285]" />
+              <Download className="w-3.5 h-3.5 text-[#D71920]" />
               Export CSV
             </button>
             <Link
@@ -883,7 +883,7 @@ function ArticlesContent() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-5 py-3.5 bg-[#D71920] text-white flex items-center justify-between gap-2 shrink-0">
-                <span className="text-[11px] font-black uppercase tracking-widest text-[#DEC285]">
+                <span className="text-[11px] font-black uppercase tracking-widest text-[#D71920]">
                   Quick Editorial Preview
                 </span>
                 <button

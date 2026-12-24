@@ -295,7 +295,7 @@ export default function SeoRankMathDashboard() {
               type="button"
               onClick={() => void handleIndexNowPing()}
               disabled={pinging}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-white text-[#DEC285] text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-white text-[#D71920] text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
             >
               {pinging ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
               Ping IndexNow (Top 20)

@@ -125,9 +125,9 @@ export function LiveBlogsClient({
               href="/live-blogs"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold px-3.5 py-2.5 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:border-[#D71920] hover:text-[#D71920] border border-slate-200 text-[#171A21] shadow-sm text-xs font-bold px-3.5 py-2.5 transition-colors"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#DEC285]" /> View Public
+              <ExternalLink className="w-3.5 h-3.5 text-[#D71920]" /> View Public
             </Link>
             <Link
               href="/admin/live-blogs/new"
@@ -239,7 +239,7 @@ export function LiveBlogsClient({
                     href={`/admin/live-blogs/${blog.id}`}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#D71920] hover:bg-[#1a2942] text-white text-xs font-bold"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-[#DEC285]" /> Manage Updates
+                    <Edit2 className="w-3.5 h-3.5 text-[#D71920]" /> Manage Updates
                   </Link>
                   {st === 'ACTIVE' && (
                     <button

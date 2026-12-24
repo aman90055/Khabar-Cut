@@ -684,7 +684,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#DEC285] text-[10px] font-black uppercase tracking-[0.14em]">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#D71920] text-[10px] font-black uppercase tracking-[0.14em]">
                     {selectedCategory ? selectedCategory.name : 'Edit Story'}
                   </span>
                   {selectedState && (
@@ -744,7 +744,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
                     type="button"
                     onClick={() => void handleGenerateAiSlug()}
                     disabled={isGeneratingSlug || title.trim().length < 4}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white text-[#DEC285] hover:bg-[#1a2942] dark:bg-white/10 dark:hover:bg-white/15 disabled:opacity-45 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white text-[#D71920] hover:bg-[#1a2942] dark:bg-white/10 dark:hover:bg-white/15 disabled:opacity-45 transition-colors cursor-pointer"
                   >
                     {isGeneratingSlug && <Loader2 className="w-3 h-3 animate-spin" />}
                     AI English Slug

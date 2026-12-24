@@ -442,7 +442,7 @@ export function BreakingNewsClient({
             >
               <div className="px-5 py-4 bg-[#D71920] text-white flex items-center justify-between">
                 <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-[#DEC285]" />
+                  <Zap className="w-4 h-4 text-[#D71920]" />
                   {editing ? 'Edit Breaking Alert' : 'New Breaking Alert'}
                 </h2>
                 <button

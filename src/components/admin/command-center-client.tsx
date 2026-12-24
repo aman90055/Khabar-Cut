@@ -104,7 +104,7 @@ export function CommandCenterClient({
         actions={
           <Link
             href="/admin/breaking-news"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold px-3.5 py-2.5"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:border-[#D71920] hover:text-[#D71920] border border-slate-200 text-[#171A21] shadow-sm text-xs font-bold px-3.5 py-2.5"
           >
             Manage All Tickers
           </Link>
