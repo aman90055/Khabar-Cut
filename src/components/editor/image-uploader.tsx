@@ -105,8 +105,32 @@ export function ImageUploader({
     e.target.value = '';
   };
 
+  const handlePaste = useCallback(
+    (e: React.ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+            const named =
+              blob.name && blob.name !== 'image.png'
+                ? blob
+                : new File([blob], `pasted-${Date.now()}.${ext}`, { type: blob.type || 'image/png' });
+            toast.info('क्लिपबोर्ड से फोटो अपलोड हो रही है...');
+            void uploadFile(named);
+            return;
+          }
+        }
+      }
+    },
+    [uploadFile]
+  );
+
   return (
-    <div className={`space-y-3 ${className}`}>
+    <div className={`space-y-3 ${className}`} onPaste={handlePaste}>
       {label && (
         <div className="flex items-center justify-between gap-2">
           <label className="text-[11px] font-black uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
@@ -176,7 +200,7 @@ export function ImageUploader({
               {uploading ? 'Uploading image…' : 'Drop image here or click to upload'}
             </p>
             <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug">
-              {hint}
+              {hint} · या स्क्रीनशॉट/कॉपी फोटो <kbd className="font-mono font-bold text-[#D71920]">Ctrl+V</kbd> से पेस्ट करें
             </p>
           </div>
         </div>

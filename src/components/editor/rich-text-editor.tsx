@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { uploadFileDirect } from '@/lib/signed-upload';
 import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -567,6 +569,61 @@ export function RichTextEditor({
       attributes: {
         class:
           'prose prose-sm sm:prose-base dark:prose-invert prose-p:leading-[1.85] prose-headings:font-extrabold prose-headings:text-[#101A2C] dark:prose-headings:text-white prose-blockquote:border-[#D71920] prose-a:text-[#D71920] focus:outline-none min-h-[340px] max-w-none px-5 sm:px-6 py-5 text-[#171A21] dark:text-slate-100',
+      },
+      handlePaste: (view, event) => {
+        const items = event.clipboardData?.items;
+        if (!items) return false;
+        const imgItem = Array.from(items).find((it) => it.type.startsWith('image/'));
+        if (!imgItem) return false;
+        const blob = imgItem.getAsFile();
+        if (!blob) return false;
+
+        event.preventDefault();
+        const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+        const file =
+          blob.name && blob.name !== 'image.png'
+            ? blob
+            : new File([blob], `pasted-${Date.now()}.${ext}`, { type: blob.type || 'image/png' });
+
+        const toastId = toast.loading('फोटो अपलोड हो रही है...');
+        (async () => {
+          try {
+            let uploadedUrl = '';
+            if (file.size > 3.5 * 1024 * 1024) {
+              const direct = await uploadFileDirect(file, 'image');
+              uploadedUrl = direct.url;
+            } else {
+              const formData = new FormData();
+              formData.append('file', file);
+              formData.append('alt_text', 'News image');
+              const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
+              const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+              if (!res.ok || !data.url) {
+                if (res.status === 413) {
+                  const direct = await uploadFileDirect(file, 'image');
+                  uploadedUrl = direct.url;
+                } else {
+                  throw new Error(data.error || 'Upload failed');
+                }
+              } else {
+                uploadedUrl = data.url;
+              }
+            }
+            if (uploadedUrl && view.state.schema.nodes.image) {
+              const node = view.state.schema.nodes.image.create({
+                src: uploadedUrl,
+                alt: 'News image',
+              });
+              view.dispatch(view.state.tr.replaceSelectionWith(node));
+              toast.success('फोटो पेस्ट हो गई!', { id: toastId });
+            } else {
+              toast.error('फोटो डालने में समस्या आई', { id: toastId });
+            }
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'फोटो अपलोड नहीं हो सकी', { id: toastId });
+          }
+        })();
+        return true;
       },
     },
     onUpdate: ({ editor }) => {
