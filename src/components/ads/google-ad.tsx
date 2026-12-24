@@ -69,7 +69,7 @@ export function GoogleAd({
     }
   }, [hasRealSlot]);
 
-  if (!hasRealSlot) {
+  if (ENABLE_ADSTERRA || !hasRealSlot) {
     if (ENABLE_ADSTERRA) {
       if (adFormat === 'horizontal') {
         return <ResponsiveAdsterraLeaderboard className={className} />;

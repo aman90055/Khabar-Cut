@@ -96,7 +96,7 @@ export function AdsterraBanner({
 
   return (
     <div
-      className={`no-print flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0D1526]/80 px-3 py-3 text-center overflow-hidden max-w-full ${className}`}
+      className={`no-print flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0D1526]/80 px-2 sm:px-3 py-3 text-center overflow-hidden w-full max-w-full ${className}`}
       aria-label="Advertisement"
     >
       <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
@@ -104,7 +104,7 @@ export function AdsterraBanner({
       </span>
       <div
         className="flex items-center justify-center overflow-hidden rounded-lg bg-slate-100/60 dark:bg-white/[0.03] max-w-full"
-        style={{ width: unit.width, height: unit.height }}
+        style={{ width: unit.width, maxWidth: '100%', height: unit.height }}
       >
         <iframe
           key={variant}
@@ -115,8 +115,8 @@ export function AdsterraBanner({
           loading="eager"
           scrolling="no"
           referrerPolicy="no-referrer-when-downgrade"
-          className="border-0 overflow-hidden bg-transparent"
-          style={{ width: unit.width, height: unit.height }}
+          className="border-0 overflow-hidden bg-transparent max-w-full"
+          style={{ width: unit.width, maxWidth: '100%', height: unit.height }}
         />
       </div>
       <Link
