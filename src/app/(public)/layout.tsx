@@ -44,9 +44,9 @@ export default async function PublicLayout({ children }: { children: React.React
   const initialBreaking = await getInitialBreaking();
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F8FA] dark:bg-[#0B1220]">
+    <div className="flex flex-col min-h-screen bg-white dark:bg-[#0B1220]">
       <Header initialBreaking={initialBreaking} />
-      <main className="flex-1 bg-[#F7F8FA] dark:bg-[#0B1220] pb-20 lg:pb-0">
+      <main className="flex-1 bg-white dark:bg-[#0B1220] pb-20 lg:pb-0">
         {children}
       </main>
       <Footer />

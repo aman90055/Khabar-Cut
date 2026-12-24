@@ -9,23 +9,23 @@
 /* ── Brand Tokens — Master Editorial Design System ── */
 
 :root {
-  /* Core Brand Palette */
-  --kc-navy:       #101A2C;
-  --kc-navy-light: #1B2A44;
+  /* Core Brand Palette — Red + Pure White Liquid UI */
+  --kc-navy:       #111827;
+  --kc-navy-light: #1F2937;
   --kc-red:        #D71920;
   --kc-red-dark:   #AE1218;
   --kc-red-light:  #EB2A31;
-  --kc-gold:       #C8A45D;
-  --kc-gold-light: #DEC285;
+  --kc-gold:       #D71920;
+  --kc-gold-light: #EB2A31;
   --kc-charcoal:   #171A21;
-  --kc-muted:      #727B89;
-  --kc-blue:       #1D4E89;
-  --kc-blue-dark:  #143A68;
+  --kc-muted:      #64748B;
+  --kc-blue:       #D71920;
+  --kc-blue-dark:  #AE1218;
 
   /* Neutrals */
   --kc-white:      #FFFFFF;
-  --kc-off-white:  #F7F8FA;
-  --kc-bg:         #F7F8FA;
+  --kc-off-white:  #FFFFFF;
+  --kc-bg:         #FFFFFF;
   --kc-bg-card:    #FFFFFF;
   --kc-gray-50:    #F7F8FA;
   --kc-gray-100:   #ECEFF4;
@@ -44,13 +44,13 @@
   --kc-warning:    #B4690E;
   --kc-danger:     #D71920;
 
-  /* Background / Foreground (light) */
-  --background:    #F7F8FA;
+  /* Background / Foreground (light — pure white) */
+  --background:    #FFFFFF;
   --foreground:    #171A21;
   --card-bg:       #FFFFFF;
-  --border:        #E2E6ED;
-  --muted:         #ECEFF4;
-  --muted-fg:      #727B89;
+  --border:        #E5E7EB;
+  --muted:         #F9FAFB;
+  --muted-fg:      #64748B;
 
   /* Typography — Hindi Devanagari + Inter */
   --font-sans:     var(--font-noto-devanagari), var(--font-inter), var(--font-geist-sans), system-ui, sans-serif;
@@ -117,6 +117,20 @@ body {
   line-height: 1.6;
   min-height: 100dvh;
   overflow-x: hidden;
+}
+
+/* ── Liquid Glass UI Utilities (Red + White) ── */
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(229, 231, 235, 0.85);
+  box-shadow: 0 8px 30px -12px rgba(17, 24, 39, 0.08);
+}
+
+.dark .liquid-glass {
+  background: rgba(16, 26, 44, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* ── Premium Scrollbar ── */
