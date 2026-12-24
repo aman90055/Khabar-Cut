@@ -11,7 +11,6 @@ import {
   Settings,
   ChevronDown,
   Menu,
-  X,
   Globe,
   Plus,
   ChevronRight,
@@ -110,8 +109,8 @@ export function AdminHeader({
               aria-label={sidebarHidden ? 'Show sidebar sections' : 'Hide sidebar sections'}
               className={`hidden md:inline-flex items-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer ${
                 sidebarHidden
-                  ? 'px-3 bg-white text-[#D71920] border-[#101A2C] hover:bg-[#1a2942] text-xs font-bold'
-                  : 'w-9 justify-center border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                  ? 'px-3 bg-white text-[#D71920] border-[#D71920]/40 hover:bg-red-50 text-xs font-bold'
+                  : 'w-9 justify-center border-slate-200/80 bg-slate-50 text-slate-600 hover:text-slate-950 hover:bg-slate-100'
               }`}
             >
               {sidebarHidden ? (
@@ -272,20 +271,13 @@ export function AdminHeader({
             onClick={() => setDrawerOpen(false)}
           >
             <div
-              className="relative h-full bg-white dark:bg-[#090D16] shadow-2xl"
+              className="relative h-[100dvh] bg-white shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close menu"
-                className="absolute top-3.5 right-3 z-10 w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
               <AdminSidebar
                 userRoleSlug={user.role?.slug}
                 userRoleLevel={user.role?.level}
+                onCloseMobile={() => setDrawerOpen(false)}
               />
             </div>
           </div>

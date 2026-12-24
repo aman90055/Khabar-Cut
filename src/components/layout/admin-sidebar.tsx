@@ -164,12 +164,14 @@ interface AdminSidebarProps {
   userRoleSlug?: string;
   userRoleLevel?: number;
   onCollapse?: () => void;
+  onCloseMobile?: () => void;
 }
 
 export function AdminSidebar({
   userRoleSlug = 'super-admin',
   userRoleLevel = 0,
   onCollapse,
+  onCloseMobile,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const [query, setQuery] = React.useState('');
@@ -234,25 +236,19 @@ export function AdminSidebar({
         prefetch={false}
         title={item.superAdminOnly ? `${item.title} (Super Admin only)` : item.title}
         className={cn(
-          'group relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold transition-all duration-150',
+          'group relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-150 border',
           isActive
-            ? 'bg-gradient-to-r from-[#D90429]/12 via-[#D90429]/6 to-transparent text-[#D90429] dark:from-[#D90429]/20 dark:via-[#D90429]/8 dark:text-rose-300 shadow-[inset_0_0_0_1px_rgba(217,4,41,0.18)]'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/90 dark:hover:bg-white/[0.05]'
+            ? 'bg-red-50 border-red-200 text-[#D71920] shadow-xs'
+            : 'border-transparent text-slate-600 hover:text-[#171A21] hover:bg-slate-100/90'
         )}
       >
-        {isActive && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-[#D90429]"
-          />
-        )}
         {IconComponent && (
           <IconComponent
             className={cn(
               'h-4 w-4 shrink-0 transition-colors',
               isActive
-                ? 'text-[#D90429] dark:text-rose-400'
-                : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                ? 'text-[#D71920]'
+                : 'text-slate-400 group-hover:text-slate-700'
             )}
           />
         )}
@@ -262,11 +258,11 @@ export function AdminSidebar({
   };
 
   return (
-    <nav className="w-[264px] bg-white dark:bg-[#090D16] border-r border-slate-200/80 dark:border-white/[0.08] h-screen sticky top-0 flex flex-col">
+    <nav className="w-[264px] max-w-[85vw] bg-white border-r border-slate-200/80 h-[100dvh] sticky top-0 flex flex-col">
       {/* Brand Header */}
-      <div className="flex items-center justify-between gap-2 px-4 h-16 border-b border-slate-200/80 dark:border-white/[0.08] shrink-0">
+      <div className="flex items-center justify-between gap-2 px-4 h-16 border-b border-slate-200/80 shrink-0">
         <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#071330] p-1 flex items-center justify-center shadow-sm ring-1 ring-slate-200/50 dark:ring-white/10 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-200 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
@@ -275,10 +271,10 @@ export function AdminSidebar({
             />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-black text-slate-900 dark:text-white tracking-tight truncate leading-tight">
+            <p className="text-sm font-black text-slate-900 tracking-tight truncate leading-tight">
               Khabar Cut
             </p>
-            <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 leading-tight mt-0.5">
+            <p className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1 leading-tight mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Newsroom OS
             </p>
@@ -286,9 +282,19 @@ export function AdminSidebar({
         </Link>
         <div className="flex items-center gap-1.5 shrink-0">
           {isSuperAdmin && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
               <Crown className="w-2.5 h-2.5" /> Root
             </span>
+          )}
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close menu"
+              className="md:hidden w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           )}
           {onCollapse && (
             <button
@@ -296,7 +302,7 @@ export function AdminSidebar({
               onClick={onCollapse}
               title="सेक्शन पैनल छुपाएं (Ctrl+\)"
               aria-label="Hide sidebar sections"
-              className="hidden md:inline-flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="hidden md:inline-flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <PanelLeftClose className="w-4 h-4" />
             </button>

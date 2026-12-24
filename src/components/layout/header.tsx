@@ -557,32 +557,32 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
             : 'bg-white dark:bg-[#101A2C] border-b border-[#E2E6ED] dark:border-[#1F2D45]'
         }`}
       >
-        <div className="mx-auto max-w-[1440px] px-3.5 sm:px-6 xl:px-10">
-          <div className="flex h-16 items-center justify-between gap-3">
+        <div className="mx-auto max-w-[1440px] px-2.5 sm:px-6 xl:px-10">
+          <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-3">
 
             {/* ── Left: Hamburger Button + Logo & Brand Tagline ── */}
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50/60 transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50/60 transition-colors cursor-pointer shrink-0"
                 aria-label="Toggle menu"
                 aria-expanded={menuOpen}
               >
-                {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {menuOpen ? <X className="w-4.5 h-4.5 sm:w-5 sm:h-5" /> : <Menu className="w-4.5 h-4.5 sm:w-5 sm:h-5" />}
               </button>
 
-              <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Khabar Cut Home">
+              <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Khabar Cut Home">
                 <img
                   src="/logo.png"
                   alt="Khabar Cut News Logo"
-                  className="h-11 sm:h-12 w-auto object-contain dark:brightness-105"
+                  className="h-9 sm:h-12 w-auto object-contain"
                 />
-                <span className="hidden sm:flex flex-col leading-none border-l border-[#E2E6ED] dark:border-white/15 pl-2.5">
-                  <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#101A2C] dark:text-white uppercase">
+                <span className="hidden sm:flex flex-col leading-none border-l border-slate-200 pl-2.5">
+                  <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#171A21] uppercase">
                     {siteConfig.name}
                   </span>
-                  <span className="text-[8.5px] font-bold tracking-[0.16em] text-[#727B89] dark:text-[#C8A45D] mt-1">
+                  <span className="text-[8.5px] font-bold tracking-[0.16em] text-[#D71920] mt-1">
                     {siteConfig.tagline}
                   </span>
                 </span>
@@ -590,20 +590,20 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
             </div>
 
             {/* ── Right Actions ── */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
 
               {/* Search Trigger */}
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="flex items-center gap-2 h-9 px-3 sm:px-3.5 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#F7F8FA] dark:bg-white/5 text-[#727B89] dark:text-slate-300 text-[12.5px] font-medium whitespace-nowrap shrink-0 hover:border-[#101A2C]/30 dark:hover:border-white/25 transition-colors cursor-pointer"
+                className="flex items-center justify-center gap-2 h-8 w-8 sm:w-auto sm:h-9 sm:px-3.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-[12.5px] font-medium whitespace-nowrap shrink-0 hover:border-[#D71920]/40 hover:text-[#D71920] transition-colors cursor-pointer"
                 aria-label="Search"
               >
                 <Search className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline whitespace-nowrap">
                   {lang === 'en' ? 'Search news…' : 'खबर खोजें…'}
                 </span>
-                <kbd className="hidden md:inline-flex items-center text-[10px] px-1.5 py-0.5 bg-white dark:bg-[#0B1220] border border-[#E2E6ED] dark:border-white/15 rounded font-mono text-[#727B89]">
+                <kbd className="hidden md:inline-flex items-center text-[10px] px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-slate-500">
                   ⌘K
                 </kbd>
               </button>
@@ -628,11 +628,11 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
                   aria-label="ब्रेकिंग न्यूज़ अलर्ट्स"
-                  className="flex w-9 h-9 rounded-lg items-center justify-center text-[#727B89] dark:text-slate-300 hover:bg-[#ECEFF4] dark:hover:bg-white/10 transition-colors relative cursor-pointer"
+                  className="flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-[#D71920] transition-colors relative cursor-pointer"
                 >
-                  <Bell className="w-4.5 h-4.5" />
+                  <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
                   {liveBreaking.length > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#D71920] rounded-full border border-white dark:border-[#101A2C]" />
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#D71920] rounded-full border border-white" />
                   )}
                 </button>
 
@@ -746,7 +746,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                 ) : (
                   <Link
                     href="/login"
-                    className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-black uppercase tracking-wide hover:opacity-90 transition-all shadow-sm"
+                    className="flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#D71920] hover:bg-[#AE1218] text-white text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all shadow-sm whitespace-nowrap shrink-0"
                   >
                     <User className="w-3.5 h-3.5" />
                     {lang === 'en' ? 'Login' : 'लॉगिन'}
