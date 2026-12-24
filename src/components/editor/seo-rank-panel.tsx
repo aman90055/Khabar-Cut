@@ -331,9 +331,11 @@ export function SeoRankPanel({
           {/* Live Google Search Snippet Preview */}
           <div className="rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] p-3.5 space-y-1">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-5 h-5 rounded-full bg-[#D71920] text-white text-[9px] font-black flex items-center justify-center shrink-0">
-                K
-              </div>
+              <img
+                src="/logo.png"
+                alt="Khabar Cut"
+                className="w-6 h-6 rounded-full object-contain bg-white border border-slate-200 shrink-0"
+              />
               <div className="min-w-0 leading-tight">
                 <p className="text-[11px] font-bold text-[#101A2C] dark:text-slate-200">
                   Khabar Cut News
