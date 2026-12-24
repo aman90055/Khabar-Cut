@@ -195,21 +195,31 @@ export async function syncArticleSeo(
 export async function syncArticlePhotoCredit(
   supabase: AdminSupabaseClient,
   mediaId: string | null | undefined,
-  rawCredit: unknown
+  rawCredit: unknown,
+  rawAltText?: unknown
 ): Promise<void> {
   if (!mediaId || typeof mediaId !== 'string' || !mediaId.trim()) return;
-  if (rawCredit === undefined) return;
+  if (rawCredit === undefined && rawAltText === undefined) return;
 
-  const trimmed =
-    typeof rawCredit === 'string' ? rawCredit.trim().slice(0, 160) : '';
-  const captionValue = trimmed.length > 0 ? trimmed : null;
+  const updates: { caption?: string | null; alt_text?: string | null; updated_at: string } = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (rawCredit !== undefined) {
+    const trimmed =
+      typeof rawCredit === 'string' ? rawCredit.trim().slice(0, 160) : '';
+    updates.caption = trimmed.length > 0 ? trimmed : null;
+  }
+
+  if (rawAltText !== undefined) {
+    const trimmedAlt =
+      typeof rawAltText === 'string' ? rawAltText.trim().slice(0, 220) : '';
+    updates.alt_text = trimmedAlt.length > 0 ? trimmedAlt : null;
+  }
 
   await supabase
     .from('media')
-    .update({
-      caption: captionValue,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updates)
     .eq('id', mediaId.trim());
 }
 

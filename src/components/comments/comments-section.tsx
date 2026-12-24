@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { User, MessageSquare, Send, Clock } from 'lucide-react';
 import { formatIstDateTime } from '@/lib/date';
@@ -22,12 +22,7 @@ export function CommentsSection({ articleId }: { articleId: string }) {
     body: '',
   });
 
-  useEffect(() => {
-    fetchComments();
-  }, [articleId]);
-
-  const fetchComments = async () => {
-    setLoading(true);
+  const fetchComments = useCallback(async () => {
     try {
       const res = await fetch(`/api/articles/${articleId}/comments`);
       const json = await res.json();
@@ -41,7 +36,30 @@ export function CommentsSection({ articleId }: { articleId: string }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [articleId]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/articles/${articleId}/comments`)
+      .then(async (res) => {
+        const json = await res.json();
+        if (!active) return;
+        if (res.ok) {
+          setComments(json.data || []);
+        } else {
+          console.error('Failed to fetch comments', json);
+        }
+      })
+      .catch((err) => {
+        if (active) console.error('Error fetching comments:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [articleId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +75,20 @@ export function CommentsSection({ articleId }: { articleId: string }) {
       });
 
       if (res.ok) {
-        toast.success('आपकी टिप्पणी सफलतापूर्वक सबमिट कर दी गई है और समीक्षा के लिए लंबित है।');
+        const json = (await res.json().catch(() => null)) as {
+          data?: Comment;
+          pendingModeration?: boolean;
+        } | null;
+        if (json?.pendingModeration) {
+          toast.success('आपकी टिप्पणी सबमिट हो गई है और लिंक के कारण समीक्षा के लिए लंबित है।');
+        } else {
+          if (json?.data) {
+            setComments((prev) => [...prev, json.data as Comment]);
+          } else {
+            void fetchComments();
+          }
+          toast.success('आपकी टिप्पणी लाइव हो गई है!');
+        }
         setFormData({ author_name: '', author_email: '', body: '' });
       } else {
         const errData = await res.json();

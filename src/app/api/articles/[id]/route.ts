@@ -171,6 +171,12 @@ export async function PATCH(
           : existingArticle.featured_image_id;
     const rawPhotoCredit =
       body.photo_credit !== undefined ? body.photo_credit : body.photoCredit;
+    const rawImageAlt =
+      body.image_alt !== undefined
+        ? body.image_alt
+        : body.alt_text !== undefined
+          ? body.alt_text
+          : body.imageAlt;
 
     const rawFocusKeyword =
       body.focus_keyword !== undefined ? body.focus_keyword : body.focusKeyword;
@@ -182,8 +188,8 @@ export async function PATCH(
       rawFocusKeyword !== undefined
         ? syncArticleSeo(supabase, id, body.seo_title, body.seo_description, rawFocusKeyword)
         : Promise.resolve(),
-      rawPhotoCredit !== undefined
-        ? syncArticlePhotoCredit(supabase, targetFeaturedId, rawPhotoCredit)
+      rawPhotoCredit !== undefined || rawImageAlt !== undefined
+        ? syncArticlePhotoCredit(supabase, targetFeaturedId, rawPhotoCredit, rawImageAlt)
         : Promise.resolve(),
     ]);
 

@@ -148,6 +148,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
   const [featuredImageUrl, setFeaturedImageUrl] = useState('');
   const [featuredImageMediaId, setFeaturedImageMediaId] = useState<string | null>(null);
   const [photoCredit, setPhotoCredit] = useState('');
+  const [imageAlt, setImageAlt] = useState('');
   const [tagList, setTagList] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -229,6 +230,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
         );
         setFeaturedImageMediaId(article.featured_image_id || article.featured_image?.id || null);
         setPhotoCredit(article.featured_image?.caption || '');
+        setImageAlt(article.featured_image?.alt_text || '');
         if (Array.isArray(article.tags)) {
           const parsedTags = article.tags
             .map((t: { name?: string; tag?: { name?: string } } | string) =>
@@ -303,6 +305,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
       focusKeyword,
       featuredImageUrl,
       photoCredit,
+      imageAlt,
       tagList,
     ]
   );
@@ -416,6 +419,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
             featured_image_url: featuredImageUrl || null,
             featured_image_media_id: featuredImageMediaId || null,
             photo_credit: photoCredit.trim() || null,
+            image_alt: imageAlt.trim() || null,
             tags: tagList,
           }),
         });
@@ -459,6 +463,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
       featuredImageUrl,
       featuredImageMediaId,
       photoCredit,
+      imageAlt,
       tagList,
       router,
     ]
@@ -1070,6 +1075,17 @@ export default function EditArticlePage({ params }: EditArticleProps) {
                 />
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#1F2D45]">
                   <label className="text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 block">
+                    Photo Caption / Alt Text (फोटो विवरण)
+                  </label>
+                  <input
+                    type="text"
+                    value={imageAlt}
+                    onChange={(e) => setImageAlt(e.target.value)}
+                    maxLength={220}
+                    placeholder="जैसे: दिल्ली-NCR में घने कोहरे से ढका राजमार्ग"
+                    className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 focus:border-[#D71920] outline-none"
+                  />
+                  <label className="text-[10.5px] font-black uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 block pt-1">
                     Photo Credit (फोटो क्रेडिट)
                   </label>
                   <input

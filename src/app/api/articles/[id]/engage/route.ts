@@ -143,7 +143,15 @@ export async function POST(
       try {
         const sb = await createClient();
         const { data: authData } = await sb.auth.getUser();
-        userId = authData.user?.id ?? null;
+        if (authData.user?.id) {
+          // Map auth.users.id -> public.users.id so foreign key inserts never fail silently
+          const { data: publicUser } = await admin
+            .from('users')
+            .select('id')
+            .eq('auth_id', authData.user.id)
+            .maybeSingle();
+          userId = publicUser?.id ?? null;
+        }
       } catch {}
 
       const { data: existing } = await admin
@@ -155,15 +163,23 @@ export async function POST(
         .maybeSingle();
 
       if (existing?.id) {
-        await admin.from('article_reactions').delete().eq('id', existing.id);
+        const { error: delErr } = await admin.from('article_reactions').delete().eq('id', existing.id);
+        if (delErr) {
+          console.error('[Engage POST] Reaction delete error:', delErr.message);
+          return NextResponse.json({ error: delErr.message }, { status: 500 });
+        }
       } else {
-        await admin.from('article_reactions').insert({
+        const { error: insErr } = await admin.from('article_reactions').insert({
           id: crypto.randomUUID(),
           article_id: articleId,
           reaction_type: reactionType,
           session_id: effectiveSession,
           user_id: userId,
         });
+        if (insErr) {
+          console.error('[Engage POST] Reaction insert error:', insErr.message);
+          return NextResponse.json({ error: insErr.message }, { status: 500 });
+        }
       }
 
       const snapshot = await getEngageSnapshot(articleId, effectiveSession);

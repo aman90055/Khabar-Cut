@@ -146,9 +146,21 @@ export function ArticleActions({
             wow: json.userReactions.includes('wow'),
           });
         }
+      } else {
+        setActiveMap((prev) => ({ ...prev, [type]: !nextActive }));
+        setCounts((prev) => ({
+          ...prev,
+          [type]: Math.max(0, prev[type] + (nextActive ? -1 : 1)),
+        }));
+        toast.error('प्रतिक्रिया सेव नहीं हो सकी। कृपया दोबारा प्रयास करें।');
       }
     } catch {
-      // keep optimistic update
+      setActiveMap((prev) => ({ ...prev, [type]: !nextActive }));
+      setCounts((prev) => ({
+        ...prev,
+        [type]: Math.max(0, prev[type] + (nextActive ? -1 : 1)),
+      }));
+      toast.error('नेटवर्क त्रुटि: प्रतिक्रिया सेव नहीं हो सकी।');
     }
   };
 

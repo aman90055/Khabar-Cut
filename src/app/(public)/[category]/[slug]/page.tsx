@@ -383,6 +383,21 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     .filter((a: { id?: string; slug?: string }) => a.id !== data.id && a.slug && !a.slug.includes(' '))
     .slice(0, 4);
 
+  let authorProfileHref = '/authors';
+  if (rawData.author?.id) {
+    try {
+      const { data: authorRow } = await getPublicClient()
+        .from('authors')
+        .select('slug')
+        .eq('user_id', rawData.author.id)
+        .is('deleted_at', null)
+        .maybeSingle();
+      if (authorRow?.slug) {
+        authorProfileHref = `/authors/${authorRow.slug}`;
+      }
+    } catch {}
+  }
+
   // Parse Editor.js / Slate / HTML content safely
   let blocks: EditorBlock[] = [];
   let sanitizedHtmlBody: string | null = null;
@@ -496,6 +511,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     author: {
       '@type': 'Person',
       name: data.author.fullName,
+      url: getAbsoluteUrl(authorProfileHref),
     },
     publisher: {
       '@type': 'NewsMediaOrganization',
@@ -681,7 +697,11 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
               {/* Author & Timestamps Strip */}
               <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-[#E2E6ED] dark:border-[#1F2D45] text-xs text-[#727B89] dark:text-slate-400">
-                <div className="flex items-center gap-3">
+                <Link
+                  href={authorProfileHref}
+                  prefetch={false}
+                  className="flex items-center gap-3 group"
+                >
                   {data.author.avatarUrl ? (
                     <img
                       src={data.author.avatarUrl}
@@ -689,19 +709,14 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                       className="w-10 h-10 rounded-full object-cover border border-[#E2E6ED] dark:border-[#1F2D45]"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-white text-[#C8A45D] flex items-center justify-center font-extrabold text-sm">
+                    <div className="w-10 h-10 rounded-full bg-white text-[#D71920] border border-slate-200 flex items-center justify-center font-extrabold text-sm">
                       <User className="w-4 h-4" />
                     </div>
                   )}
-                  <div>
-                    <p className="text-sm font-bold text-[#101A2C] dark:text-white">
-                      {data.author.fullName}
-                    </p>
-                    <p className="text-[11px] text-[#727B89] dark:text-slate-400">
-                      Khabar Cut Editorial Desk
-                    </p>
-                  </div>
-                </div>
+                  <span className="text-sm font-bold text-[#101A2C] dark:text-white group-hover:text-[#D71920] group-hover:underline transition-colors">
+                    {data.author.fullName}
+                  </span>
+                </Link>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-medium">
                   <span className="inline-flex items-center gap-1">

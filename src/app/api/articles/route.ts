@@ -182,6 +182,7 @@ export async function POST(request: Request) {
       featured_image_media_id,
       featured_image_id,
       photo_credit,
+      image_alt,
       tags,
     } = body;
 
@@ -274,7 +275,7 @@ export async function POST(request: Request) {
       await Promise.all([
         syncArticleTags(supabase, article.id, tags),
         syncArticleSeo(supabase, article.id, seo_title, seo_description, focus_keyword),
-        syncArticlePhotoCredit(supabase, resolvedFeaturedId, photo_credit),
+        syncArticlePhotoCredit(supabase, resolvedFeaturedId, photo_credit, image_alt),
       ]);
       const cat = Array.isArray(article.category) ? article.category[0] : article.category;
       const catSlug = (cat as { slug?: string } | null)?.slug;
