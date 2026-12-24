@@ -118,6 +118,7 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
   });
 
   const [loading, setLoading] = React.useState(true);
+  const [loadedAtMs, setLoadedAtMs] = React.useState<number>(0);
   const [includeDeleted, setIncludeDeleted] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [roleFilter, setRoleFilter] = React.useState<string>('all');
@@ -193,6 +194,7 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
       if (rolesJson) {
         setRoles((rolesJson.data as RoleRow[]) || []);
       }
+      setLoadedAtMs(Date.now());
     },
     []
   );
@@ -670,15 +672,25 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
     return matchesSearch && matchesRole && matchesStatus;
   });
 
-  const staffAndAll = filteredUsers;
-  const readersList = users.filter(
-    (u) =>
-      !u.deleted_at &&
-      (u.role?.level ?? 100) > 49 &&
-      (!searchQuery.trim() ||
-        u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.email?.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const isReaderUser = (u: UserRow) =>
+    (u.role?.slug || '').toLowerCase() === 'reader' || (u.role?.level ?? 100) > 49;
+
+  const isRecentSignup = (iso?: string | null) => {
+    if (!iso || !loadedAtMs) return false;
+    const ts = new Date(iso).getTime();
+    return Number.isFinite(ts) && loadedAtMs - ts < 7 * 24 * 60 * 60 * 1000;
+  };
+
+  // Staff Team tab: ONLY editorial/admin staff (exclude common Readers/new users)
+  const staffOnlyUsers = filteredUsers.filter((u) => !isReaderUser(u));
+  const totalStaffCount = users.filter((u) => !isReaderUser(u) && (includeDeleted || !u.deleted_at)).length;
+
+  // Separate New Users / Readers list (sorted newest first)
+  const readersList = filteredUsers
+    .filter((u) => isReaderUser(u))
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const totalReadersCount = users.filter((u) => isReaderUser(u) && (includeDeleted || !u.deleted_at)).length;
+  const newReadersCount = users.filter((u) => !u.deleted_at && isReaderUser(u) && isRecentSignup(u.created_at)).length;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-14">
@@ -804,8 +816,12 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'team', label: `टीम व यूज़र्स (${users.length})`, icon: Users },
-            { id: 'audience', label: `पाठक व सब्सक्राइबर (${readersList.length + subscribers.length})`, icon: Mail },
+            { id: 'team', label: `संपादकीय टीम / Staff (${totalStaffCount})`, icon: Users },
+            {
+              id: 'audience',
+              label: `नए यूज़र्स / Readers (${totalReadersCount})${newReadersCount > 0 ? ` · ${newReadersCount} New` : ''}`,
+              icon: UserPlus,
+            },
             { id: 'roles', label: `पद व अधिकार (${roles.length})`, icon: Shield },
             { id: 'authors', label: `प्रेस ऑथर्स (${authors.length})`, icon: PenTool },
           ].map((t) => {
@@ -888,8 +904,8 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
               <div className="p-12 text-center text-zinc-400 flex items-center justify-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin text-[#D90429]" /> टीम डेटा लोड हो रहा है...
               </div>
-            ) : staffAndAll.length === 0 ? (
-              <div className="p-12 text-center text-zinc-500">कोई सदस्य नहीं मिला।</div>
+            ) : staffOnlyUsers.length === 0 ? (
+              <div className="p-12 text-center text-zinc-500">कोई स्टाफ़ सदस्य नहीं मिला। नए यूज़र / Readers देखने के लिए &ldquo;नए यूज़र्स / Readers&rdquo; टैब खोलें।</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-zinc-600 dark:text-zinc-400">
@@ -902,7 +918,7 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-                    {staffAndAll.map((user) => {
+                    {staffOnlyUsers.map((user) => {
                       const isSelf = user.id === currentUserId;
                       const isBusy = busyUserId === user.id;
                       const isDeleted = Boolean(user.deleted_at);
@@ -1094,49 +1110,99 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
             </div>
 
             {readersList.length === 0 ? (
-              <p className="text-xs text-zinc-500 py-8 text-center">कोई Reader खाता नहीं मिला।</p>
+              <p className="text-xs text-zinc-500 py-8 text-center">कोई नया यूज़र / Reader खाता नहीं मिला।</p>
             ) : (
-              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {readersList.map((u) => (
-                  <div key={u.id} className="py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                        {u.full_name}
-                      </p>
-                      <p className="text-[11px] text-zinc-400 truncate">{u.email}</p>
+              <div className="divide-y divide-zinc-100">
+                {readersList.map((u) => {
+                  const isNew = isRecentSignup(u.created_at);
+                  const isDeleted = Boolean(u.deleted_at);
+                  return (
+                    <div key={u.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-red-50 text-[#D71920] font-black flex items-center justify-center text-xs overflow-hidden shrink-0 border border-red-200">
+                          {u.avatar_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={u.avatar_url} alt={u.full_name} className="w-full h-full object-cover" />
+                          ) : (
+                            (u.full_name || 'U').charAt(0).toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs font-bold text-[#171A21] truncate">
+                              {u.full_name || 'Anonymous'}
+                            </p>
+                            {u.is_verified && <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
+                            {isNew && !isDeleted && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[9px] font-black uppercase tracking-wider">
+                                NEW
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                          {u.phone && <p className="text-[10px] text-slate-400">{u.phone}</p>}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        {isDeleted ? (
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreUser(u)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" /> Restore
+                          </button>
+                        ) : (
+                          <>
+                            <select
+                              value={u.role?.id || ''}
+                              onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                              className="text-[11px] font-semibold bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-[#171A21]"
+                            >
+                              {roles.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {r.name}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => openEditMemberModal(u)}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:border-[#D71920] hover:text-[#D71920] text-[11px] font-semibold cursor-pointer"
+                              title="Edit User"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSendWelcomeEmail(u)}
+                              disabled={!u.is_active || sendingEmailUserId === u.id}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50 text-[11px] font-semibold disabled:opacity-50 cursor-pointer"
+                              title="Email भेजें"
+                            >
+                              {sendingEmailUserId === u.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Mail className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteTarget(u);
+                                setPermanentDelete(false);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
+                              title="Remove User"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <select
-                        value={u.role?.id || ''}
-                        onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                        className="text-[11px] font-semibold bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-2 py-1"
-                      >
-                        {roles.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => openEditMemberModal(u)}
-                        className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteTarget(u);
-                          setPermanentDelete(false);
-                        }}
-                        className="p-1.5 rounded-lg border border-red-200 dark:border-red-900/50 text-red-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
