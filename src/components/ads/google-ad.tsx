@@ -121,8 +121,8 @@ export function SidebarAd() {
     <GoogleAd
       adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR || ''}
       adFormat="auto"
-      className="sticky-ad"
-      style={{ minHeight: '250px', minWidth: '300px' }}
+      className="sticky-ad w-full max-w-full"
+      style={{ minHeight: '250px' }}
     />
   );
 }
