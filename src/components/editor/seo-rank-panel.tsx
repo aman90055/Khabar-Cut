@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import {
-  Sparkles,
   Loader2,
   CheckCircle2,
   AlertTriangle,
@@ -310,11 +309,7 @@ export function SeoRankPanel({
                 disabled={isOptimizing || title.trim().length < 4}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#D71920] hover:bg-[#AE1218] text-white shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
-                {isOptimizing ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <Sparkles className="w-3 h-3" />
-                )}
+                {isOptimizing && <Loader2 className="w-3 h-3 animate-spin" />}
                 AI Optimize SEO
               </button>
             </div>

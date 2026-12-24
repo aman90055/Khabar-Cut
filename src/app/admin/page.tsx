@@ -19,7 +19,6 @@ import {
   Film,
   Briefcase,
   MessageSquare,
-  Sparkles,
   Image as ImageIcon,
   Search,
   Radio,
@@ -302,7 +301,7 @@ export default function AdminDashboardPage() {
           title: 'SEO Records',
           value: stats.seoRowsCount ?? 0,
           sub: 'कस्टम SEO मेटाडेटा',
-          icon: Sparkles,
+          icon: Zap,
           iconCls: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
           accent: 'from-indigo-500 to-blue-400',
           href: '/admin/ai/seo',
@@ -490,7 +489,7 @@ export default function AdminDashboardPage() {
         ];
       case 'seo':
         return [
-          { label: 'AI SEO Tool', desc: 'मेटा व कीवर्ड', href: '/admin/ai/seo', icon: Sparkles, cls: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15' },
+          { label: 'AI SEO Tool', desc: 'मेटा व कीवर्ड', href: '/admin/ai/seo', icon: Zap, cls: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15' },
           { label: 'Articles', desc: 'सारांश अपडेट करें', href: '/admin/articles', icon: FileText, cls: 'text-[#D71920] bg-rose-50 dark:bg-[#D71920]/15' },
           { label: 'Categories', desc: 'श्रेणियां प्रबंधित', href: '/admin/categories', icon: FolderTree, cls: 'text-amber-600 bg-amber-50 dark:bg-amber-500/15' },
           { label: 'Tags', desc: 'टैग्स सूची', href: '/admin/tags', icon: Tag, cls: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15' },
@@ -519,7 +518,7 @@ export default function AdminDashboardPage() {
           { label: 'Review Queue', desc: 'लंबित खबरें जांचें', href: '/admin/articles?status=IN_REVIEW', icon: Clock, cls: 'text-amber-600 bg-amber-50 dark:bg-amber-500/15' },
           { label: 'Breaking News', desc: 'टिकर मैनेज करें', href: '/admin/breaking-news', icon: Zap, cls: 'text-red-600 bg-red-50 dark:bg-red-500/15' },
           { label: 'Upload Reel', desc: 'वीडियो रील जोड़ें', href: '/admin/reels/new', icon: Film, cls: 'text-pink-600 bg-pink-50 dark:bg-pink-500/15' },
-          { label: 'AI Newsroom', desc: 'राइटर व SEO', href: '/admin/ai', icon: Sparkles, cls: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15' },
+          { label: 'AI Newsroom', desc: 'राइटर व SEO', href: '/admin/ai', icon: Zap, cls: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15' },
           { label: 'Media Gallery', desc: 'फ़ोटो अपलोड', href: '/admin/media/upload', icon: ImageIcon, cls: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15' },
         ];
       default:
@@ -527,7 +526,7 @@ export default function AdminDashboardPage() {
           { label: 'Write Article', desc: 'नया समाचार लिखें', href: '/admin/articles/new', icon: Edit, cls: 'text-[#D71920] bg-rose-50 dark:bg-[#D71920]/15' },
           { label: 'Upload Reel', desc: 'वीडियो रील जोड़ें', href: '/admin/reels/new', icon: Film, cls: 'text-pink-600 bg-pink-50 dark:bg-pink-500/15' },
           { label: 'Lead CRM', desc: 'पाइपलाइन देखें', href: '/admin/crm', icon: Briefcase, cls: 'text-amber-600 bg-amber-50 dark:bg-amber-500/15' },
-          { label: 'AI Newsroom', desc: 'राइटर व SEO', href: '/admin/ai', icon: Sparkles, cls: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15' },
+          { label: 'AI Newsroom', desc: 'राइटर व SEO', href: '/admin/ai', icon: Zap, cls: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15' },
           { label: 'Analytics', desc: 'व्यूज़ रिपोर्ट', href: '/admin/analytics', icon: BarChart3, cls: 'text-blue-600 bg-blue-50 dark:bg-blue-500/15' },
           { label: 'Media Gallery', desc: 'फ़ोटो अपलोड', href: '/admin/media/upload', icon: ImageIcon, cls: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15' },
         ];

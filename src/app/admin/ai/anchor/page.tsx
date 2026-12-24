@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Cpu, ArrowLeft, Play, Square, Volume2, Mic, VolumeX, Sparkles } from 'lucide-react';
+import { Cpu, ArrowLeft, Play, Square, Volume2, Mic, VolumeX } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 

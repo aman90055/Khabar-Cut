@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Brain, ArrowLeft, Loader2, Copy, Plus } from 'lucide-react';
+import { Brain, ArrowLeft, Loader2, Copy, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
@@ -138,7 +138,7 @@ export default function AIWriterPage() {
             </div>
 
             <Button onClick={handleGenerate} disabled={isGenerating} className="w-full font-bold gap-2">
-              {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {isGenerating && <Loader2 className="h-4 w-4 animate-spin" />}
               Generate Editorial Draft
             </Button>
           </CardContent>

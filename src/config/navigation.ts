@@ -44,7 +44,7 @@ export const adminNavigation: NavItem[] = [
   {
     title: 'AI Newsroom',
     href: '/admin/ai',
-    icon: 'Sparkles',
+    icon: 'Zap',
     requiredPermission: 'articles.create',
   },
   // SuperAdmin-exclusive workspace modules

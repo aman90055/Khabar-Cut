@@ -19,7 +19,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Sparkles,
   Maximize2,
   Minimize2,
   CalendarClock,
@@ -747,11 +746,7 @@ export default function EditArticlePage({ params }: EditArticleProps) {
                     disabled={isGeneratingSlug || title.trim().length < 4}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white text-[#DEC285] hover:bg-[#1a2942] dark:bg-white/10 dark:hover:bg-white/15 disabled:opacity-45 transition-colors cursor-pointer"
                   >
-                    {isGeneratingSlug ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3 h-3" />
-                    )}
+                    {isGeneratingSlug && <Loader2 className="w-3 h-3 animate-spin" />}
                     AI English Slug
                   </button>
                 </div>

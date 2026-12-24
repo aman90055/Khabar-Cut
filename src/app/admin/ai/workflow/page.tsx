@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, ArrowLeft, Loader2, Play, CheckCircle2, ChevronRight, Share2, LineChart, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Loader2, Play, CheckCircle2, ChevronRight, Share2, LineChart, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
@@ -111,7 +111,7 @@ export default function AIWorkflowPage() {
 
       <div>
         <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
-          <Sparkles className="h-6 w-6 text-red-600" /> AI publishing workflow orchestrator
+           AI publishing workflow orchestrator
         </h1>
         <p className="text-sm text-zinc-555">
           Orchestrate sequential multi-stage pipelines drafting, verifying, and optimizing news contents automatically.
@@ -232,7 +232,7 @@ export default function AIWorkflowPage() {
               </div>
             ) : (
               <div className="text-center py-24 text-zinc-400">
-                <Sparkles className="h-10 w-10 text-zinc-300 dark:text-zinc-700 mx-auto" />
+                
                 <p className="text-sm mt-3 font-semibold">Initiate a pipeline check to see consolidated parameters.</p>
               </div>
             )}

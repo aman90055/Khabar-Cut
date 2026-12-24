@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Sparkles, Brain, X, Send, Loader2, Copy, Check } from 'lucide-react';
+import { Brain, X, Send, Loader2, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Portal } from '@/components/ui/portal';
 
@@ -81,7 +81,7 @@ export function AIAssistant() {
             <div className="px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600">
-                  <Sparkles className="h-4 w-4" />
+                  
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">AI Writing Assistant</h2>

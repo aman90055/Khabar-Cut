@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Hash, Plus, Sparkles, Loader2, X, CheckCheck } from 'lucide-react';
+import { Hash, Plus, Loader2, X, CheckCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface AutoTagEditorProps {
@@ -190,13 +190,9 @@ export function AutoTagEditor({
           type="button"
           disabled={loading || remainingSlots === 0}
           onClick={() => void fetchSuggestions(false)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#D71920] dark:bg-[#C8A45D]/15 text-[#DEC285] hover:bg-[#D71920] hover:text-white disabled:opacity-50 text-[10.5px] font-bold transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D71920] hover:bg-[#AE1218] text-white disabled:opacity-50 text-[10.5px] font-bold transition-colors cursor-pointer shrink-0"
         >
-          {loading ? (
-            <Loader2 className="w-3 h-3 animate-spin" />
-          ) : (
-            <Sparkles className="w-3 h-3" />
-          )}
+          {loading && <Loader2 className="w-3 h-3 animate-spin" />}
           <span>Auto Suggest</span>
         </button>
       </div>

@@ -3,7 +3,6 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Sparkles,
   Brain,
   Cpu,
   ShieldAlert,
@@ -77,7 +76,7 @@ const SUITE_TOOLS = [
     name: 'Pipeline Automator',
     href: '/admin/ai/workflow',
     desc: 'ड्राफ्ट से लेकर समीक्षा और प्रकाशन तक के वर्कफ़्लो टेम्पलेट्स।',
-    icon: Sparkles,
+    icon: Zap,
     tag: 'Workflow',
   },
 ];
@@ -175,7 +174,7 @@ export default function AIDashboardPage() {
             label: 'AI Modules',
             value: SUITE_TOOLS.length,
             tone: 'navy',
-            icon: Sparkles,
+            icon: Zap,
             hint: 'Active studio tools',
           },
           {

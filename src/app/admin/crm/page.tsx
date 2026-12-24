@@ -25,7 +25,7 @@ import {
   Calendar,
   Clock,
   FileText,
-  Sparkles,
+  Zap,
   RotateCcw,
 } from 'lucide-react';
 
@@ -379,7 +379,7 @@ export default function CRMPage() {
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-[#D90429]/15 border border-rose-200/70 dark:border-[#D90429]/30 text-[10px] font-black uppercase tracking-widest text-[#D90429] dark:text-rose-300">
-              <Sparkles className="w-3 h-3" /> Revenue &amp; Sales Pipeline
+               Revenue &amp; Sales Pipeline
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
               Lead Management CRM
@@ -968,7 +968,7 @@ export default function CRMPage() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { label: 'Deal Value', value: selected.value ? formatCurrency(selected.value) : '—', icon: DollarSign, highlight: true },
-                  { label: 'Source', value: SOURCE_LABELS[selected.source] || selected.source, icon: Sparkles },
+                  { label: 'Source', value: SOURCE_LABELS[selected.source] || selected.source, icon: Zap },
                   { label: 'Email', value: selected.email || '—', icon: Mail },
                   { label: 'Phone', value: selected.phone || '—', icon: Phone },
                   { label: 'Location', value: [selected.city, selected.state].filter(Boolean).join(', ') || '—', icon: MapPin },

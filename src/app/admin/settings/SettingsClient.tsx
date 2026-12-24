@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, Globe, Settings, Mail, Key, Sparkles, Layout } from 'lucide-react';
+import { Loader2, Globe, Settings, Mail, Key, Layout } from 'lucide-react';
 import { toast } from 'sonner';
 
 type ActiveTab = 'general' | 'seo' | 'ads' | 'smtp' | 'api';
@@ -282,7 +282,7 @@ export function SettingsClient() {
                       <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
                         Gemini API Key
                         <span className="flex items-center gap-0.5 text-[9px] font-black uppercase text-purple-600 bg-purple-50 px-1 py-0.5 rounded-sm">
-                          <Sparkles className="h-2.5 w-2.5" /> AI Engine
+                           AI Engine
                         </span>
                       </label>
                       <input

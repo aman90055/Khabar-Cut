@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import {
-  Sparkles,
   FileText,
   ShieldCheck,
   Wand2,
@@ -166,7 +165,7 @@ export function ArticleAiToolbar({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#C8A45D]/35 bg-[#FDFBF6] dark:bg-[#101A2C] px-3.5 py-2.5">
         <span className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-[#8F6F2C] dark:text-[#DEC285] mr-1">
-          <Sparkles className="w-3.5 h-3.5" /> AI Newsroom
+           AI Newsroom
         </span>
 
         <button

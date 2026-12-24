@@ -17,7 +17,6 @@ import {
   Mail,
   Lock,
   KeyRound,
-  Sparkles,
   Loader2,
   ArrowRight,
   CheckCircle2,
@@ -117,7 +116,7 @@ export function LoginForm({ redirectTo = null, oauthError = null }: LoginFormPro
       {/* Heading */}
       <div className="space-y-1 text-center lg:text-left">
         <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D90429]/10 text-[#D90429] dark:bg-rose-500/20 dark:text-rose-300 text-[10px] font-black uppercase tracking-wider">
-          <Sparkles className="w-3 h-3" /> सदस्य एवं स्टाफ लॉगिन
+           सदस्य एवं स्टाफ लॉगिन
         </span>
         <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
           अपने अकाउंट में साइन इन करें

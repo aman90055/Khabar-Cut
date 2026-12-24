@@ -12,7 +12,7 @@ import { PushBellButton } from '@/components/notifications/push-bell';
 import { Portal } from '@/components/ui/portal';
 import {
   Search, Menu, X, Bell, Tv, ChevronDown,
-  Sparkles, TrendingUp, Globe, Zap, Mic, User, LogOut,
+  TrendingUp, Globe, Zap, Mic, User, LogOut,
   Newspaper, Video, Film, BookOpen, BarChart3,
   Home, Smartphone, Hash, MapPin, Pause, Play, Mail,
   Twitter, Facebook, Youtube, Instagram, MessageCircle,
@@ -988,7 +988,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                   {[
                     { label: 'ब्रेकिंग न्यूज़', href: '/national', icon: Zap },
                     { label: 'रील्स (Reels)', href: '/reels', icon: Film },
-                    { label: 'वेब स्टोरीज़', href: '/web-stories', icon: Sparkles },
+                    { label: 'वेब स्टोरीज़', href: '/web-stories', icon: Zap },
                   ].map((link) => (
                     <Link
                       key={link.href}

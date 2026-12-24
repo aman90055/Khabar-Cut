@@ -14,7 +14,6 @@ import {
   Image as ImageIcon,
   Loader2,
   Play,
-  Sparkles,
   Upload,
   Youtube,
 } from 'lucide-react';
@@ -533,7 +532,7 @@ export function ReelForm({ mode, categories, articles, initialReel }: ReelFormPr
         {/* Right Live 9:16 Smartphone Preview */}
         <div className="xl:col-span-4 flex flex-col items-center gap-3 sticky top-20">
           <div className="text-xs font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#D90429]" />
+            
             लाइव 9:16 मोबाइल प्रीव्यू
           </div>
 

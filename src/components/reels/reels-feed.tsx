@@ -19,7 +19,7 @@ import {
   Search,
   Compass,
   Film,
-  Sparkles,
+  Zap,
   User,
   Music2,
   ArrowUpRight,
@@ -505,7 +505,7 @@ export function ReelsFeed({
               { label: 'खोजें', href: '/search', icon: Search, active: false },
               { label: 'ताज़ा खबरें', href: '/national', icon: Compass, active: false },
               { label: 'रील्स', href: '/reels', icon: Film, active: true },
-              { label: 'वेब स्टोरीज़', href: '/web-stories', icon: Sparkles, active: false },
+              { label: 'वेब स्टोरीज़', href: '/web-stories', icon: Zap, active: false },
               {
                 label: sessionUser ? sessionUser.fullName.split(' ')[0] : 'लॉगिन',
                 href: sessionUser ? '/profile' : '/login',
@@ -1162,7 +1162,7 @@ export function ReelsFeed({
             className="p-2 text-zinc-400 hover:text-white"
             aria-label="Web Stories"
           >
-            <Sparkles className="w-6 h-6" />
+            
           </Link>
           <Link
             href={sessionUser ? '/admin' : '/login'}
