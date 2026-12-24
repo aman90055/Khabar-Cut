@@ -700,22 +700,9 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 <Link
                   href={authorProfileHref}
                   prefetch={false}
-                  className="flex items-center gap-3 group"
+                  className="text-sm font-bold text-[#101A2C] dark:text-white hover:text-[#D71920] hover:underline transition-colors"
                 >
-                  {data.author.avatarUrl ? (
-                    <img
-                      src={data.author.avatarUrl}
-                      alt={data.author.fullName}
-                      className="w-10 h-10 rounded-full object-cover border border-[#E2E6ED] dark:border-[#1F2D45]"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-white text-[#D71920] border border-slate-200 flex items-center justify-center font-extrabold text-sm">
-                      <User className="w-4 h-4" />
-                    </div>
-                  )}
-                  <span className="text-sm font-bold text-[#101A2C] dark:text-white group-hover:text-[#D71920] group-hover:underline transition-colors">
-                    {data.author.fullName}
-                  </span>
+                  {data.author.fullName}
                 </Link>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-medium">
