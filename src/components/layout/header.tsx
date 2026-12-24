@@ -560,22 +560,34 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
         <div className="mx-auto max-w-[1440px] px-3.5 sm:px-6 xl:px-10">
           <div className="flex h-16 items-center justify-between gap-3">
 
-            {/* ── Logo & Brand Tagline ── */}
-            <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Khabar Cut Home">
-              <img
-                src="/logo.png"
-                alt="Khabar Cut News Logo"
-                className="h-11 sm:h-12 w-auto object-contain dark:brightness-105"
-              />
-              <span className="hidden sm:flex flex-col leading-none border-l border-[#E2E6ED] dark:border-white/15 pl-2.5">
-                <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#101A2C] dark:text-white uppercase">
-                  {siteConfig.name}
+            {/* ── Left: Hamburger Button + Logo & Brand Tagline ── */}
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(!menuOpen)}
+                className="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50/60 transition-colors cursor-pointer shrink-0"
+                aria-label="Toggle menu"
+                aria-expanded={menuOpen}
+              >
+                {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+
+              <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Khabar Cut Home">
+                <img
+                  src="/logo.png"
+                  alt="Khabar Cut News Logo"
+                  className="h-11 sm:h-12 w-auto object-contain dark:brightness-105"
+                />
+                <span className="hidden sm:flex flex-col leading-none border-l border-[#E2E6ED] dark:border-white/15 pl-2.5">
+                  <span className="text-[10px] font-extrabold tracking-[0.2em] text-[#101A2C] dark:text-white uppercase">
+                    {siteConfig.name}
+                  </span>
+                  <span className="text-[8.5px] font-bold tracking-[0.16em] text-[#727B89] dark:text-[#C8A45D] mt-1">
+                    {siteConfig.tagline}
+                  </span>
                 </span>
-                <span className="text-[8.5px] font-bold tracking-[0.16em] text-[#727B89] dark:text-[#C8A45D] mt-1">
-                  {siteConfig.tagline}
-                </span>
-              </span>
-            </Link>
+              </Link>
+            </div>
 
             {/* ── Right Actions ── */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -741,17 +753,6 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                   </Link>
                 )}
               </div>
-
-              {/* Hamburger Menu (Desktop & Mobile Accordion Drawer) */}
-              <button
-                type="button"
-                onClick={() => setMenuOpen(!menuOpen)}
-                className="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50/60 transition-colors cursor-pointer shrink-0"
-                aria-label="Toggle menu"
-                aria-expanded={menuOpen}
-              >
-                {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
             </div>
           </div>
         </div>
@@ -948,13 +949,13 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
         {menuOpen && (
           <Portal lockScroll onEscape={() => setMenuOpen(false)}>
             <div
-              className="fixed inset-0 z-[9100] bg-slate-950/40 backdrop-blur-[2px] flex justify-end"
+              className="fixed inset-0 z-[9100] bg-slate-950/40 backdrop-blur-[2px] flex justify-start"
               onClick={() => setMenuOpen(false)}
             >
               <aside
                 aria-label="All sections menu"
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-[360px] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden"
+                className="w-full max-w-[360px] h-full bg-white shadow-2xl border-r border-slate-200 flex flex-col overflow-hidden"
               >
                 {/* Drawer Header */}
                 <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-white shrink-0">
