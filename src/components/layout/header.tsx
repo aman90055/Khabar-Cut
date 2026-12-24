@@ -3,7 +3,6 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
 import { signOut } from '@/features/auth/actions';
 import { formatHeaderIstClock } from '@/lib/date';
@@ -12,7 +11,7 @@ import { useLanguage } from '@/components/providers/language-provider';
 import { PushBellButton } from '@/components/notifications/push-bell';
 import { Portal } from '@/components/ui/portal';
 import {
-  Search, Menu, X, Sun, Moon, Monitor, Bell, Tv, ChevronDown,
+  Search, Menu, X, Bell, Tv, ChevronDown,
   Sparkles, TrendingUp, Globe, Zap, Mic, User, LogOut,
   Newspaper, Video, Film, BookOpen, BarChart3,
   Home, Smartphone, Hash, MapPin, Pause, Play, Mail,
@@ -103,12 +102,6 @@ const MEGA_MENU_ITEMS = [
 export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHeadline[] }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, setTheme, resolvedTheme } = useTheme();
-  const mounted = React.useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
   const [istTime, setIstTime] = React.useState('Live Desk · IST');
   const [liveBreaking, setLiveBreaking] = React.useState<BreakingHeadline[]>(initialBreaking);
   const [tickerPaused, setTickerPaused] = React.useState(false);
@@ -493,48 +486,6 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                 LIVE TV
               </Link>
 
-              {/* Auto / Light / Dark Mode Switcher */}
-              {(() => {
-                const activeMode = mounted ? theme || 'system' : 'system';
-                const nextMode = activeMode === 'system' ? 'light' : activeMode === 'light' ? 'dark' : 'system';
-                const modeLabel =
-                  activeMode === 'system'
-                    ? lang === 'en'
-                      ? 'Auto'
-                      : 'ऑटो'
-                    : activeMode === 'dark'
-                      ? lang === 'en'
-                        ? 'Dark'
-                        : 'डार्क'
-                      : lang === 'en'
-                        ? 'Light'
-                        : 'लाइट';
-                return (
-                  <button
-                    type="button"
-                    onClick={() => setTheme(nextMode)}
-                    className="h-9 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-[#171A21] dark:text-slate-200 bg-[#F7F8FA] dark:bg-white/5 hover:bg-[#ECEFF4] dark:hover:bg-white/10 transition-colors border border-[#E2E6ED] dark:border-[#1F2D45] cursor-pointer shrink-0"
-                    aria-label={`थीम: ${modeLabel} (बदलने के लिए क्लिक करें)`}
-                    title={`थीम मोड: ${modeLabel} (Auto / Light / Dark)`}
-                  >
-                    {mounted ? (
-                      activeMode === 'system' ? (
-                        <Monitor className="w-4 h-4 text-[#101A2C] dark:text-[#C8A45D]" />
-                      ) : activeMode === 'dark' ? (
-                        <Moon className="w-4 h-4 text-[#C8A45D]" />
-                      ) : (
-                        <Sun className="w-4 h-4 text-amber-600" />
-                      )
-                    ) : (
-                      <div className="w-4 h-4" />
-                    )}
-                    <span className="hidden xl:inline text-[11px] font-bold">
-                      {mounted ? modeLabel : lang === 'en' ? 'Auto' : 'ऑटो'}
-                    </span>
-                  </button>
-                );
-              })()}
-
               {/* Notifications */}
               <div className="relative" ref={notifRef}>
                 <button
@@ -836,46 +787,6 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                   <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                   LIVE TV देखें
                 </Link>
-                {mounted && (
-                  <div className="p-2 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 space-y-2">
-                    <div className="flex items-center justify-between px-2">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        थीम मोड (Theme)
-                      </span>
-                      <span className="text-[10px] font-bold text-[#0057FF] dark:text-sky-400">
-                        {(theme || 'system') === 'system'
-                          ? `ऑटो (${resolvedTheme === 'dark' ? 'डार्क' : 'लाइट'})`
-                          : theme === 'dark'
-                          ? 'डार्क मोड'
-                          : 'लाइट मोड'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { key: 'system', label: 'ऑटो', Icon: Monitor },
-                        { key: 'light', label: 'लाइट', Icon: Sun },
-                        { key: 'dark', label: 'डार्क', Icon: Moon },
-                      ].map(({ key, label, Icon }) => {
-                        const selected = (theme || 'system') === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setTheme(key)}
-                            className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all ${
-                              selected
-                                ? 'bg-[#D90429] text-white shadow-sm'
-                                : 'bg-white dark:bg-[#0D1526] text-gray-700 dark:text-gray-300 border border-gray-200/70 dark:border-white/10'
-                            }`}
-                          >
-                            <Icon className="w-3.5 h-3.5" />
-                            <span>{label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>

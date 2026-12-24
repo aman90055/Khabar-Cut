@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ExternalLink,
-  Sun,
-  Moon,
   LogOut,
   ShieldCheck,
   User,
@@ -20,7 +18,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import { useTheme } from 'next-themes';
 import { signOut } from '@/features/auth/actions';
 import { AdminSidebar } from '@/components/layout/admin-sidebar';
 import { adminNavigation } from '@/config/navigation';
@@ -40,12 +37,6 @@ export function AdminHeader({
 }: AdminHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
-  const mounted = React.useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -162,27 +153,11 @@ export function AdminHeader({
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#D90429] bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200/80 dark:hover:bg-white/[0.1] border border-slate-200/60 dark:border-white/[0.08] px-3 py-2 rounded-xl transition-all"
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#D71920] bg-white hover:border-[#D71920]/40 border border-slate-200 px-3 py-2 rounded-full transition-all"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>वेबसाइट देखें</span>
           </Link>
-
-          {mounted && (
-            <button
-              type="button"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.04] text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.1] transition-colors cursor-pointer"
-              title="थीम बदलें (Light / Dark)"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
-          )}
 
           {/* Staff Profile Dropdown */}
           <div
