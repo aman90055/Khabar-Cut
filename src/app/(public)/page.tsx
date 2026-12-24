@@ -6,7 +6,6 @@ import {
   Play,
   ChevronRight,
   Newspaper,
-  Compass,
   MessageCircle,
   User,
   MapPin,
@@ -32,7 +31,6 @@ import { LatestNewsFeed } from '@/components/home/latest-news-feed';
 import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
 import { AudioBriefingButton } from '@/components/public/audio-briefing-button';
 import { ContinueReadingStrip } from '@/components/public/continue-reading-strip';
-import { NewsroomTrustStrip } from '@/components/public/newsroom-trust-strip';
 import { NewsImage } from '@/components/ui/news-image';
 import { formatCompactCount } from '@/lib/reels-utils';
 import { formatIstDate } from '@/lib/date';
@@ -758,62 +756,6 @@ export default async function HomePage() {
 
       {/* ── Native Sponsored Content Banner (Adsterra 4:1 / AdSense Multiplex) ── */}
       <MultiplexAd />
-
-      {/* ── 10. All Active Sections Directory ── */}
-      <section className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-3">
-          <h2 className="text-sm font-extrabold uppercase tracking-[0.08em] text-[#101A2C] dark:text-white flex items-center gap-2">
-            <Compass className="w-4 h-4 text-[#D71920]" />
-            सभी समाचार सेक्शन
-          </h2>
-          <Link href="/search" prefetch={false} className="text-xs font-bold text-[#D71920] hover:underline">
-            आर्काइव खोजें →
-          </Link>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {[
-            { label: 'भारत', href: '/national' },
-            { label: 'विश्व', href: '/world' },
-            { label: 'राजनीति', href: '/politics' },
-            { label: 'झारखंड', href: '/jharkhand' },
-            { label: 'उत्तर प्रदेश', href: '/states/uttar-pradesh' },
-            { label: 'बिहार', href: '/states/bihar' },
-            { label: 'बिज़नेस', href: '/business' },
-            { label: 'अर्थव्यवस्था', href: '/economy' },
-            { label: 'शिक्षा', href: '/education' },
-            { label: 'टेक्नोलॉजी', href: '/technology' },
-            { label: 'विज्ञान', href: '/science' },
-            { label: 'डिफेंस', href: '/defense' },
-            { label: 'खेल', href: '/sports' },
-            { label: 'स्वास्थ्य', href: '/health' },
-            { label: 'पर्यावरण', href: '/environment' },
-            { label: 'ऑटोमोबाइल', href: '/automobile' },
-            { label: 'इंफ्रास्ट्रक्चर', href: '/infrastructure' },
-            { label: 'रेल व परिवहन', href: '/transport' },
-            { label: 'कृषि', href: '/agriculture' },
-            { label: 'सरकारी योजनाएं', href: '/schemes' },
-            { label: 'कानून व कोर्ट', href: '/legal' },
-            { label: 'धर्म व संस्कृति', href: '/religion' },
-            { label: 'यात्रा', href: '/travel' },
-            { label: 'रील्स', href: '/reels' },
-            { label: 'वेब स्टोरीज़', href: '/web-stories' },
-            { label: 'ई-पेपर', href: '/epaper' },
-            { label: 'लाइव ब्लॉग', href: '/live-blogs' },
-          ].map((topic) => (
-            <Link
-              key={topic.href}
-              href={topic.href}
-              prefetch={false}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F7F8FA] dark:bg-white/5 text-[#171A21] dark:text-slate-200 border border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920] hover:text-[#D71920] transition-colors"
-            >
-              {topic.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ── 11. NEWSROOM STANDARDS & TRUST STRIP ── */}
-      <NewsroomTrustStrip />
 
       {/* ── 11B. OFFICIAL WHATSAPP CHANNEL BANNER ── */}
       <WhatsappChannelBanner variant="card" />
