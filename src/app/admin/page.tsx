@@ -536,22 +536,22 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* ── Role-Specific Command Hero ── */}
-      <section className="relative overflow-hidden rounded-2xl bg-[#D71920] text-white p-6 sm:p-8 shadow-lg border border-[#1F2D45]">
+      {/* ── Role-Specific Command Hero (Clean White + Red Liquid UI) ── */}
+      <section className="relative overflow-hidden rounded-2xl bg-white/95 dark:bg-[#0D1526] backdrop-blur-xl text-[#171A21] dark:text-white p-6 sm:p-8 shadow-sm border border-slate-200/90 dark:border-[#1F2D45] border-t-2 border-t-[#D71920]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.28),transparent_70%)]"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.08),transparent_70%)]"
         />
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#C8A45D]">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#D71920]/8 border border-[#D71920]/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#D71920]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse" />
               {viewer ? `${viewer.roleName} · ${meta.badge}` : 'Loading Workspace...'}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#171A21] dark:text-white">
               {meta.heading}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {viewer ? `नमस्ते, ${viewer.fullName} — ` : ''}
               {meta.subtitle}
             </p>
@@ -560,9 +560,9 @@ export default function AdminDashboardPage() {
             {(scope === 'executive' || scope === 'ceo') && (
               <Link
                 href="/admin/crm"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-bold px-4 py-2.5 transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/10 hover:border-[#D71920] hover:text-[#D71920] text-[#171A21] dark:text-white text-xs sm:text-sm font-bold px-4 py-2.5 shadow-sm transition-all"
               >
-                <Briefcase className="h-4 w-4 text-[#C8A45D]" />
+                <Briefcase className="h-4 w-4 text-[#D71920]" />
                 Lead CRM
               </Link>
             )}
@@ -570,9 +570,9 @@ export default function AdminDashboardPage() {
               <>
                 <Link
                   href="/admin/reels/new"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-bold px-4 py-2.5 transition-all"
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/10 hover:border-[#D71920] hover:text-[#D71920] text-[#171A21] dark:text-white text-xs sm:text-sm font-bold px-4 py-2.5 shadow-sm transition-all"
                 >
-                  <Film className="h-4 w-4 text-rose-400" />
+                  <Film className="h-4 w-4 text-[#D71920]" />
                   रील अपलोड
                 </Link>
                 <Link
