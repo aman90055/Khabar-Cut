@@ -367,7 +367,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   return (
     <>
       {/* ── Top Utility Bar (Primary Navy #101A2C) ── */}
-      <div className="bg-[#D71920] text-slate-200 border-b border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
+      <div className="bg-white text-slate-200 border-b border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
         <div className="mx-auto max-w-[1440px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide">
             <span className="text-[#C8A45D] font-semibold tracking-wide shrink-0 tabular-nums">{istTime}</span>
@@ -890,7 +890,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           className="bg-[#D71920] text-white h-9 flex items-center overflow-hidden relative z-40 no-print"
         >
           <div className="flex items-center gap-0 h-full shrink-0">
-            <div className="flex items-center gap-1.5 bg-[#D71920] h-full px-3.5 sm:px-4 text-[10.5px] font-black uppercase tracking-[0.12em] select-none">
+            <div className="flex items-center gap-1.5 bg-white h-full px-3.5 sm:px-4 text-[10.5px] font-black uppercase tracking-[0.12em] select-none">
               <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse" />
               {lang === 'en' ? 'Breaking News' : 'ब्रेकिंग न्यूज़'}
             </div>

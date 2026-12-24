@@ -93,7 +93,7 @@ export default async function PublicLivePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
         {/* Broadcast Theater Panel (Honest Standby State) */}
         <div className="lg:col-span-8 space-y-5">
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-[#D71920] border border-[#1F2D45] shadow-lg flex items-center justify-center p-6 text-center">
+          <div className="relative aspect-video rounded-3xl overflow-hidden bg-white border border-[#1F2D45] shadow-lg flex items-center justify-center p-6 text-center">
             <div className="max-w-md space-y-4">
               <div className="w-16 h-16 rounded-2xl bg-white/10 border border-[#C8A45D]/40 text-[#DEC285] flex items-center justify-center mx-auto">
                 <Tv className="w-8 h-8" />

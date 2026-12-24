@@ -127,7 +127,7 @@ export function ContactClient() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 sm:px-6 xl:px-10 py-10 space-y-10">
       <header className="text-center space-y-3 max-w-2xl mx-auto">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D71920] text-[#DEC285] font-extrabold text-[10px] uppercase tracking-[0.14em] px-3.5 py-1">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#DEC285] font-extrabold text-[10px] uppercase tracking-[0.14em] px-3.5 py-1">
           Contact Newsroom
         </span>
         <h1 className="text-3xl sm:text-4xl font-black text-[#101A2C] dark:text-white tracking-tight">

@@ -669,7 +669,7 @@ function ArticlesContent() {
 
                   <div className="flex items-center gap-2 text-[10.5px] text-slate-500 flex-wrap mt-auto">
                     {catName && (
-                      <span className="px-2 py-0.5 bg-[#D71920]/6 dark:bg-white/10 rounded font-bold text-[#101A2C] dark:text-slate-200">
+                      <span className="px-2 py-0.5 bg-white/6 dark:bg-white/10 rounded font-bold text-[#101A2C] dark:text-slate-200">
                         {catName}
                       </span>
                     )}

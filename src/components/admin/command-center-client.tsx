@@ -201,7 +201,7 @@ export function CommandCenterClient({
               {teamMembers.map((m) => (
                 <li key={m.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-[#101A2C] dark:text-white truncate">{m.fullName}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#D71920]/8 dark:bg-white/10 text-[10px] font-bold text-[#101A2C] dark:text-[#DEC285] shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-white/8 dark:bg-white/10 text-[10px] font-bold text-[#101A2C] dark:text-[#DEC285] shrink-0">
                     {m.roleName}
                   </span>
                 </li>

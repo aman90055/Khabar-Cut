@@ -93,7 +93,7 @@ const ZONE_COLORS: Record<string, string> = {
 };
 
 const ZONE_LEGEND: Array<{ key: string; label: string; swatch: string }> = [
-  { key: 'north', label: 'उत्तर भारत', swatch: 'bg-[#D71920]' },
+  { key: 'north', label: 'उत्तर भारत', swatch: 'bg-white' },
   { key: 'east', label: 'पूर्व भारत', swatch: 'bg-[#D71920]' },
   { key: 'central', label: 'मध्य भारत', swatch: 'bg-[#B45309]' },
   { key: 'west', label: 'पश्चिम भारत', swatch: 'bg-[#1D4ED8]' },

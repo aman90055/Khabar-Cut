@@ -197,7 +197,7 @@ export function WebStoriesClient({
                 key={story.id}
                 className="group rounded-2xl border border-slate-200/80 dark:border-[#1F2D45] bg-white dark:bg-[#0D1526] overflow-hidden shadow-xs hover:border-[#C8A45D] transition-all flex flex-col"
               >
-                <div className="relative aspect-[9/14] bg-[#D71920] overflow-hidden">
+                <div className="relative aspect-[9/14] bg-white overflow-hidden">
                   {story.coverImageUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img

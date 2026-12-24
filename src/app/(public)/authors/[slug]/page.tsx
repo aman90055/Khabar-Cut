@@ -231,7 +231,7 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
 
         {/* Journalist Profile Card */}
         <section className="rounded-3xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
-          <div className="h-28 w-28 rounded-full overflow-hidden shrink-0 border-2 border-[#C8A45D] bg-[#D71920] text-[#DEC285] shadow">
+          <div className="h-28 w-28 rounded-full overflow-hidden shrink-0 border-2 border-[#C8A45D] bg-white text-[#DEC285] shadow">
             {author.avatar_url ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img

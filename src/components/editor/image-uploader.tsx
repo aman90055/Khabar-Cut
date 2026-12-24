@@ -157,7 +157,7 @@ export function ImageUploader({
           className={`relative aspect-video flex flex-col items-center justify-center gap-2.5 px-4 rounded-xl border-2 border-dashed cursor-pointer transition-all duration-200 ${
             dragOver
               ? 'border-[#D71920] bg-rose-50/60 dark:bg-rose-950/20'
-              : 'border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220]/70 hover:border-[#D71920]/60 hover:bg-white dark:hover:bg-[#D71920]'
+              : 'border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220]/70 hover:border-[#D71920]/60 hover:bg-white dark:hover:bg-white'
           } ${uploading ? 'pointer-events-none opacity-75' : ''}`}
         >
           {uploading ? (
@@ -199,13 +199,13 @@ export function ImageUploader({
             value={value || ''}
             onChange={(e) => onChange(e.target.value, null)}
             placeholder="Paste image URL (https://...)"
-            className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#D71920] focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
+            className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:bg-white dark:focus:bg-white focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
           />
         </div>
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-[#24344F] bg-white dark:bg-[#101A2C] hover:border-[#101A2C]/30 dark:hover:border-white/25 hover:bg-slate-50 dark:hover:bg-[#D71920] text-xs font-bold text-[#101A2C] dark:text-slate-200 transition-all cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-[#24344F] bg-white dark:bg-[#101A2C] hover:border-[#101A2C]/30 dark:hover:border-white/25 hover:bg-slate-50 dark:hover:bg-white text-xs font-bold text-[#101A2C] dark:text-slate-200 transition-all cursor-pointer"
         >
           <FolderOpen className="w-3.5 h-3.5 text-[#D71920]" />
           Choose from Media Library

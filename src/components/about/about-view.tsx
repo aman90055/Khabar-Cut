@@ -444,9 +444,9 @@ export function AboutView({
                   key={leader.id}
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1526] shadow-sm hover:border-[#C8A45D] hover:shadow-lg transition-all"
                 >
-                  <div className="h-1 w-full bg-gradient-to-r from-[#D71920] via-[#D71920] to-[#C8A45D]" />
+                  <div className="h-1 w-full bg-gradient-to-r from-white via-white to-[#C8A45D]" />
                   <div className="p-6 sm:p-7 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-                    <div className="w-32 h-36 sm:w-36 sm:h-40 rounded-2xl overflow-hidden bg-[#D71920] ring-2 ring-[#C8A45D]/50 shadow-md shrink-0 flex items-center justify-center">
+                    <div className="w-32 h-36 sm:w-36 sm:h-40 rounded-2xl overflow-hidden bg-white ring-2 ring-[#C8A45D]/50 shadow-md shrink-0 flex items-center justify-center">
                       {leader.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -463,7 +463,7 @@ export function AboutView({
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-2.5 pt-1">
-                      <span className="inline-block px-3 py-1 rounded-full bg-[#D71920] dark:bg-[#D71920]/20 text-[#C8A45D] dark:text-rose-300 text-[10px] font-black uppercase tracking-wider">
+                      <span className="inline-block px-3 py-1 rounded-full bg-white dark:bg-[#D71920]/20 text-[#C8A45D] dark:text-rose-300 text-[10px] font-black uppercase tracking-wider">
                         {roleLabel}
                       </span>
                       <h3 className="text-2xl font-black text-[#101A2C] dark:text-white flex items-center justify-center sm:justify-start gap-2">
@@ -510,7 +510,7 @@ export function AboutView({
                 className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1526] p-7 shadow-sm flex flex-col justify-between gap-5"
               >
                 <div className="flex items-start justify-between">
-                  <div className="w-12 h-12 rounded-xl bg-[#D71920] dark:bg-[#D71920]/20 text-[#C8A45D] dark:text-rose-300 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-white dark:bg-[#D71920]/20 text-[#C8A45D] dark:text-rose-300 flex items-center justify-center">
                     <Icon className="w-6 h-6" />
                   </div>
                   <span className="text-3xl font-black text-slate-200 dark:text-white/10 tabular-nums">
@@ -549,7 +549,7 @@ export function AboutView({
               <Link
                 key={std.href}
                 href={std.href}
-                className="group rounded-2xl border border-slate-200 dark:border-white/10 bg-[#F7F8FA] dark:bg-[#0D1526] p-6 hover:border-[#D71920] hover:bg-white dark:hover:bg-[#D71920] transition-all flex items-start gap-4"
+                className="group rounded-2xl border border-slate-200 dark:border-white/10 bg-[#F7F8FA] dark:bg-[#0D1526] p-6 hover:border-[#D71920] hover:bg-white dark:hover:bg-white transition-all flex items-start gap-4"
               >
                 <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 text-[#D71920] flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" />

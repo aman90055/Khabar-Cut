@@ -132,7 +132,7 @@ export function TrendingBoardClient({
                 idx === 0
                   ? 'bg-[#D71920] text-white'
                   : idx === 1
-                    ? 'bg-[#D71920] text-[#DEC285]'
+                    ? 'bg-white text-[#DEC285]'
                     : 'bg-[#C8A45D] text-[#101A2C]';
               return (
                 <article

@@ -244,7 +244,7 @@ export function AutoTagEditor({
             }}
             disabled={remainingSlots === 0}
             placeholder="जैसे: झारखंड, राजनीति, शिक्षा"
-            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#D71920] focus:border-[#D71920] outline-none transition-all disabled:opacity-50"
+            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-white focus:border-[#D71920] outline-none transition-all disabled:opacity-50"
           />
           <button
             type="button"

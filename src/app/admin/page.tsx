@@ -911,7 +911,7 @@ export default function AdminDashboardPage() {
                           className="h-9 w-9 rounded-full object-cover shrink-0"
                         />
                       ) : (
-                        <div className="h-9 w-9 rounded-full bg-[#D71920] flex items-center justify-center text-[#C8A45D] text-xs font-black shrink-0">
+                        <div className="h-9 w-9 rounded-full bg-white flex items-center justify-center text-[#C8A45D] text-xs font-black shrink-0">
                           {getInitials(author.full_name)}
                         </div>
                       )}

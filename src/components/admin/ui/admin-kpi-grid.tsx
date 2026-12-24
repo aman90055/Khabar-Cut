@@ -15,7 +15,7 @@ export interface AdminKpiItem {
 }
 
 const TONE_MAP: Record<AdminKpiTone, string> = {
-  navy: 'bg-[#D71920]/8 text-[#101A2C] dark:bg-white/10 dark:text-slate-100',
+  navy: 'bg-white/8 text-[#101A2C] dark:bg-white/10 dark:text-slate-100',
   red: 'bg-[#D71920]/10 text-[#D71920] dark:bg-[#D71920]/20 dark:text-rose-300',
   gold: 'bg-[#C8A45D]/15 text-[#8F6F2C] dark:bg-[#C8A45D]/20 dark:text-[#DEC285]',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',

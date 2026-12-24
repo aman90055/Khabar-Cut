@@ -24,7 +24,7 @@ export function AdminEmptyState({
         className
       )}
     >
-      <div className="w-12 h-12 rounded-2xl bg-[#D71920]/5 dark:bg-white/5 text-slate-400 flex items-center justify-center mx-auto">
+      <div className="w-12 h-12 rounded-2xl bg-white/5 dark:bg-white/5 text-slate-400 flex items-center justify-center mx-auto">
         <Icon className="w-6 h-6" />
       </div>
       <h3 className="text-base font-extrabold text-[#101A2C] dark:text-white">{title}</h3>

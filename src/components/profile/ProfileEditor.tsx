@@ -379,7 +379,7 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
               <div className="w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-2xl p-[2px] bg-gradient-to-br from-[#C8A45D] to-[#DEC285] shadow-md">
-                <div className="w-full h-full rounded-[14px] overflow-hidden bg-[#D71920] flex items-center justify-center text-2xl font-black">
+                <div className="w-full h-full rounded-[14px] overflow-hidden bg-white flex items-center justify-center text-2xl font-black">
                   {avatarUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img

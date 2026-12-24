@@ -351,7 +351,7 @@ export function MarketWidget() {
                   <MapPin className="w-3 h-3 text-[#D71920] shrink-0" />
                   {displayCity}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-[#D71920]/8 dark:bg-[#C8A45D]/15 text-[#101A2C] dark:text-[#C8A45D] text-[8.5px] font-black uppercase">
+                <span className="px-1.5 py-0.5 rounded bg-white/8 dark:bg-[#C8A45D]/15 text-[#101A2C] dark:text-[#C8A45D] text-[8.5px] font-black uppercase">
                   {sourceBadge}
                 </span>
               </div>

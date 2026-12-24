@@ -351,7 +351,7 @@ export function BreakingNewsClient({
                       {expired ? 'Expired' : alert.is_active ? 'Live' : 'Paused'}
                     </span>
 
-                    <span className="px-2 py-0.5 rounded bg-[#D71920]/8 dark:bg-white/10 text-[10px] font-bold text-[#101A2C] dark:text-[#DEC285] tabular-nums">
+                    <span className="px-2 py-0.5 rounded bg-white/8 dark:bg-white/10 text-[10px] font-bold text-[#101A2C] dark:text-[#DEC285] tabular-nums">
                       Priority {alert.priority}
                     </span>
 

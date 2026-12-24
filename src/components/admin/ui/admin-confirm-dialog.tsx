@@ -48,7 +48,7 @@ export function AdminConfirmDialog({
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   tone === 'danger'
                     ? 'bg-red-50 text-[#D71920] dark:bg-red-950/40 dark:text-rose-400'
-                    : 'bg-[#D71920]/10 text-[#101A2C] dark:bg-white/10 dark:text-[#DEC285]'
+                    : 'bg-white/10 text-[#101A2C] dark:bg-white/10 dark:text-[#DEC285]'
                 }`}
               >
                 <AlertTriangle className="w-5 h-5" />
@@ -91,7 +91,7 @@ export function AdminConfirmDialog({
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer disabled:opacity-60 transition-colors ${
                 tone === 'danger'
                   ? 'bg-[#D71920] hover:bg-[#AE1218]'
-                  : 'bg-[#D71920] hover:bg-[#1a2942]'
+                  : 'bg-white hover:bg-[#1a2942]'
               }`}
             >
               {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

@@ -218,7 +218,7 @@ export default async function VerifyPressCardPage({
                 {/* Holder Profile */}
                 <div className="flex flex-col sm:flex-row items-center gap-5 bg-[#F7F8FA] dark:bg-[#0D1526] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-2xl p-5">
                   <div className="relative shrink-0">
-                    <div className="w-24 h-28 rounded-xl overflow-hidden border-2 border-[#C8A45D] bg-[#D71920] shadow-md">
+                    <div className="w-24 h-28 rounded-xl overflow-hidden border-2 border-[#C8A45D] bg-white shadow-md">
                       {record.avatar_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -246,7 +246,7 @@ export default async function VerifyPressCardPage({
                     <p className="text-xs font-extrabold uppercase tracking-wider text-[#D71920]">
                       {record.pressCard.designation || record.role?.name || 'Press Representative'}
                     </p>
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-[#D71920] text-[#DEC285] mt-1">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-white text-[#DEC285] mt-1">
                       <CreditCard className="w-3.5 h-3.5" />
                       {pressId}
                     </p>

@@ -698,7 +698,7 @@ export function AnalyticsClient({ initialScope, roleName }: AnalyticsClientProps
                       </div>
                       <div className="h-2 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#D71920] to-[#D71920]"
+                          className="h-full rounded-full bg-gradient-to-r from-white to-white"
                           style={{ width: `${Math.max(r.pct, 3)}%` }}
                         />
                       </div>
