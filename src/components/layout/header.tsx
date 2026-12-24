@@ -366,26 +366,26 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
 
   return (
     <>
-      {/* ── Top Utility Bar (Primary Navy #101A2C) ── */}
-      <div className="bg-white text-slate-200 border-b border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
+      {/* ── Top Utility Bar (Clean White + Red) ── */}
+      <div className="bg-white/95 dark:bg-[#0B1220] backdrop-blur-md text-slate-700 dark:text-slate-200 border-b border-slate-200/80 dark:border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
         <div className="mx-auto max-w-[1440px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide">
-            <span className="text-[#C8A45D] font-semibold tracking-wide shrink-0 tabular-nums">{istTime}</span>
-            <span className="text-white/20">|</span>
-            <Link href="/epaper" prefetch={false} className="inline-flex items-center gap-1 hover:text-[#C8A45D] transition-colors shrink-0">
+            <span className="text-[#D71920] font-semibold tracking-wide shrink-0 tabular-nums">{istTime}</span>
+            <span className="text-slate-300 dark:text-white/20">|</span>
+            <Link href="/epaper" prefetch={false} className="inline-flex items-center gap-1 hover:text-[#D71920] transition-colors shrink-0">
               <Newspaper className="w-3 h-3" /> {lang === 'en' ? 'E-Paper' : 'ई-पेपर'}
             </Link>
-            <span className="text-white/20">|</span>
-            <Link href="/#newsletter" prefetch={false} className="inline-flex items-center gap-1 hover:text-[#C8A45D] transition-colors shrink-0">
+            <span className="text-slate-300 dark:text-white/20">|</span>
+            <Link href="/#newsletter" prefetch={false} className="inline-flex items-center gap-1 hover:text-[#D71920] transition-colors shrink-0">
               <Mail className="w-3 h-3" /> {lang === 'en' ? 'Newsletter' : 'न्यूज़लेटर'}
             </Link>
-            <span className="hidden lg:inline text-white/20">|</span>
-            <Link href="/reels" prefetch={false} className="hidden lg:inline hover:text-[#C8A45D] transition-colors shrink-0">{lang === 'en' ? 'Reels' : 'रील्स'}</Link>
-            <span className="hidden lg:inline text-white/20">|</span>
-            <Link href="/web-stories" prefetch={false} className="hidden lg:inline hover:text-[#C8A45D] transition-colors shrink-0">{lang === 'en' ? 'Web Stories' : 'वेब स्टोरीज़'}</Link>
-            <span className="hidden lg:inline text-white/20">|</span>
-            <Link href="/live-blogs" prefetch={false} className="hidden lg:inline-flex items-center gap-1.5 text-emerald-300 hover:underline shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="hidden lg:inline text-slate-300 dark:text-white/20">|</span>
+            <Link href="/reels" prefetch={false} className="hidden lg:inline hover:text-[#D71920] transition-colors shrink-0">{lang === 'en' ? 'Reels' : 'रील्स'}</Link>
+            <span className="hidden lg:inline text-slate-300 dark:text-white/20">|</span>
+            <Link href="/web-stories" prefetch={false} className="hidden lg:inline hover:text-[#D71920] transition-colors shrink-0">{lang === 'en' ? 'Web Stories' : 'वेब स्टोरीज़'}</Link>
+            <span className="hidden lg:inline text-slate-300 dark:text-white/20">|</span>
+            <Link href="/live-blogs" prefetch={false} className="hidden lg:inline-flex items-center gap-1.5 text-[#D71920] font-semibold hover:underline shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse" />
               {lang === 'en' ? 'Live Blog' : 'लाइव ब्लॉग'}
             </Link>
           </div>
@@ -399,20 +399,20 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="w-5 h-5 rounded flex items-center justify-center text-slate-300 hover:text-[#C8A45D] transition-colors"
+                  className="w-5 h-5 rounded flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-[#D71920] transition-colors"
                 >
                   <Icon className="w-3 h-3" />
                 </a>
               ))}
             </div>
-            <span className="text-white/20">|</span>
-            <div data-no-translate className="inline-flex items-center rounded border border-white/15 overflow-hidden text-[10px] font-bold" role="group" aria-label="Language selector">
+            <span className="text-slate-300 dark:text-white/20">|</span>
+            <div data-no-translate className="inline-flex items-center rounded border border-slate-200 dark:border-white/15 overflow-hidden text-[10px] font-bold" role="group" aria-label="Language selector">
               <button
                 type="button"
                 onClick={() => handleLanguageSelect('hi')}
                 aria-pressed={lang === 'hi'}
                 className={`px-2 py-0.5 transition-colors cursor-pointer ${
-                  lang === 'hi' ? 'bg-[#D71920] text-white' : 'text-slate-300 hover:bg-white/10'
+                  lang === 'hi' ? 'bg-[#D71920] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
               >
                 हिं
@@ -422,7 +422,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                 onClick={() => handleLanguageSelect('en')}
                 aria-pressed={lang === 'en'}
                 className={`px-2 py-0.5 transition-colors cursor-pointer ${
-                  lang === 'en' ? 'bg-[#D71920] text-white' : 'text-slate-300 hover:bg-white/10'
+                  lang === 'en' ? 'bg-[#D71920] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
               >
                 EN
