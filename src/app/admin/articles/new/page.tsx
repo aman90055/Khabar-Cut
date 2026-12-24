@@ -402,6 +402,16 @@ export default function NewArticlePage() {
     }
   }, []);
 
+  // Auto-generate clean AI English URL slug after user stops typing headline
+  useEffect(() => {
+    const clean = title.trim();
+    if (clean.length < 8 || slugEdited || slugModeRef.current === 'manual') return;
+    const timer = setTimeout(() => {
+      void requestAiSlug(clean, true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [title, slugEdited, requestAiSlug]);
+
   const handleCleanNoise = () => {
     const cleanedTitle = cleanPastedHeadline(title);
     const cleanedExcerpt = excerpt
@@ -735,7 +745,7 @@ export default function NewArticlePage() {
                   type="button"
                   onClick={() => void requestAiSlug(title, false)}
                   disabled={isGeneratingSlug || title.trim().length < 4}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white text-[#DEC285] hover:bg-[#1a2942] dark:bg-white/10 dark:hover:bg-white/15 disabled:opacity-45 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white text-[#D71920] border border-[#D71920]/30 hover:bg-[#D71920] hover:text-white dark:bg-white/10 dark:text-red-300 dark:border-red-500/30 dark:hover:bg-[#D71920] dark:hover:text-white disabled:opacity-45 transition-colors cursor-pointer"
                 >
                   {isGeneratingSlug ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
