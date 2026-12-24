@@ -25,7 +25,6 @@ import { getPublishedReels } from '@/lib/db/reels';
 import { getPublicClient } from '@/lib/supabase/server';
 import { HomeReelsSection } from '@/components/reels/home-reels-section';
 import { TopTenDrawer } from '@/components/home/top-ten-drawer';
-import { HomeNewsletterBanner } from '@/components/home/home-newsletter-banner';
 import { WhatsappChannelBanner } from '@/components/public/whatsapp-channel-banner';
 import { LatestNewsFeed } from '@/components/home/latest-news-feed';
 import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
@@ -760,15 +759,10 @@ export default async function HomePage() {
       {/* ── 11B. OFFICIAL WHATSAPP CHANNEL BANNER ── */}
       <WhatsappChannelBanner variant="card" />
 
-      {/* ── 12. NEWSLETTER & SPONSOR SLOT ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-8">
-          <HomeNewsletterBanner />
-        </div>
-        <div className="lg:col-span-4 flex flex-col justify-center">
-          <SidebarAd />
-        </div>
-      </section>
+      {/* ── 12. SPONSOR SLOT ── */}
+      <div className="flex justify-center">
+        <SidebarAd />
+      </div>
     </div>
   );
 }

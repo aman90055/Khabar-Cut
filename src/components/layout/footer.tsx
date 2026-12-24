@@ -22,17 +22,23 @@ export function Footer() {
   const isEn = lang === 'en';
   const [email, setEmail] = React.useState('');
   const [name, setName] = React.useState('');
+  const [agreed, setAgreed] = React.useState(false);
   const subscribeMutation = useSubscribe();
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
+    if (!agreed) {
+      toast.error(isEn ? 'Please agree to receive newsletters.' : 'कृपया न्यूज़लेटर प्राप्त करने की सहमति दें।');
+      return;
+    }
 
     try {
       await subscribeMutation.mutateAsync({ email, name, source: 'footer' });
-      toast.success('Successfully subscribed to newsletter!');
+      toast.success(isEn ? 'Successfully subscribed to newsletter!' : 'न्यूज़लेटर सदस्यता सफल!');
       setEmail('');
       setName('');
+      setAgreed(false);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Subscription failed');
     }
@@ -136,28 +142,43 @@ export function Footer() {
               <li><Link href="/disclaimer" prefetch={false} className="hover:text-[#D71920] transition-colors">{isEn ? 'Disclaimer' : 'Disclaimer (अस्वीकरण)'}</Link></li>
               <li><Link href="/cookie-policy" prefetch={false} className="hover:text-[#D71920] transition-colors">{isEn ? 'Cookie Policy' : 'Cookie Policy (कुकी नीति)'}</Link></li>
             </ul>
-
-            <form className="space-y-2" onSubmit={handleSubscribe}>
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  required
-                  placeholder={isEn ? 'Enter your email' : 'अपना ईमेल दर्ज करें'}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full min-w-0 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 px-4 py-2 text-xs text-[#171A21] dark:text-white placeholder-slate-400 focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 focus:outline-none transition-all"
-                />
-                <Button
-                  type="submit"
-                  disabled={subscribeMutation.isPending}
-                  className="bg-[#D71920] text-white hover:bg-[#AE1218] rounded-full font-bold text-xs px-4 py-2 shrink-0 cursor-pointer shadow-sm"
-                >
-                  {isEn ? 'Join' : 'जुड़ें'}
-                </Button>
-              </div>
-            </form>
           </div>
 
+        </div>
+
+        {/* Clean Newsletter Bar (moved into Footer) */}
+        <div
+          id="newsletter"
+          className="scroll-mt-24 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 mb-8 shadow-sm"
+        >
+          <form className="space-y-3" onSubmit={handleSubscribe}>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="email"
+                required
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#171A21] placeholder-slate-400 focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 focus:outline-none transition-all"
+              />
+              <Button
+                type="submit"
+                disabled={subscribeMutation.isPending}
+                className="bg-[#D71920] text-white hover:bg-[#AE1218] rounded-xl font-black uppercase tracking-wider text-xs px-7 py-3 h-auto shrink-0 cursor-pointer shadow-sm"
+              >
+                {subscribeMutation.isPending ? '...' : 'SUBSCRIBE'}
+              </Button>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 accent-[#D71920]"
+              />
+              <span>{isEn ? 'I agree to receive newsletters' : 'I agree to receive newsletters'}</span>
+            </label>
+          </form>
         </div>
 
         {/* Editorial Standards Strip */}
