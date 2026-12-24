@@ -64,6 +64,35 @@ function extractCandidateSlug(rawText: string, maxLength: number): string {
  * Uses Gemini (fast lite model) with strict timeout & LRU cache, and falls back deterministically
  * to accurate Devanagari-to-Latin transliteration if AI is unavailable.
  */
+async function translateHindiToEnglishFallback(
+  text: string,
+  maxLength: number
+): Promise<string> {
+  try {
+    const url =
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(text)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) return '';
+      const data = (await res.json()) as unknown;
+      if (!Array.isArray(data) || !Array.isArray(data[0])) return '';
+      const translated = data[0]
+        .map((chunk: unknown) => (Array.isArray(chunk) && typeof chunk[0] === 'string' ? chunk[0] : ''))
+        .join('')
+        .trim();
+      if (!translated) return '';
+      const cleaned = sanitizeAsciiSlug(translated, maxLength);
+      return isCleanEnglishSlug(cleaned, maxLength) ? cleaned : '';
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return '';
+  }
+}
+
 export async function generateEnglishSeoSlug(
   title: string,
   options: { maxLength?: number } = {}
@@ -105,7 +134,15 @@ export async function generateEnglishSeoSlug(
       }
     }
   } catch (err) {
-    console.warn('[SEO Slug] AI generation failed, using transliteration fallback:', err instanceof Error ? err.message : '');
+    console.warn('[SEO Slug] AI generation failed, trying free translate fallback:', err instanceof Error ? err.message : '');
+  }
+
+  // Fast zero-key Hindi -> English translation fallback so slugs stay real English even if Gemini fails
+  const translatedSlug = await translateHindiToEnglishFallback(cleanTitle, maxLength);
+  if (translatedSlug) {
+    const result: GeneratedSeoSlug = { slug: translatedSlug, source: 'ai' };
+    setCache(cacheKey, result);
+    return result;
   }
 
   const fallbackResult: GeneratedSeoSlug = { slug: fallback, source: 'transliteration' };
