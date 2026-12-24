@@ -2,7 +2,7 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronRight, Compass } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { SidebarAd } from '@/components/ads/google-ad';
 import { MarketWidget } from '@/components/widgets/market-widget';
 import { LiveTrendingWidget } from '@/components/widgets/live-trending-widget';
@@ -22,21 +22,6 @@ export const revalidate = 60;
 
 const DEFAULT_IMG =
   'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=720&q=80';
-
-const RELATED_SECTIONS = [
-  { slug: 'national', label: 'भारत' },
-  { slug: 'world', label: 'विश्व' },
-  { slug: 'politics', label: 'राजनीति' },
-  { slug: 'jharkhand', label: 'झारखंड' },
-  { slug: 'business', label: 'बिज़नेस' },
-  { slug: 'economy', label: 'अर्थव्यवस्था' },
-  { slug: 'technology', label: 'टेक्नोलॉजी' },
-  { slug: 'education', label: 'शिक्षा' },
-  { slug: 'sports', label: 'खेल' },
-  { slug: 'health', label: 'स्वास्थ्य' },
-  { slug: 'science', label: 'विज्ञान' },
-  { slug: 'defense', label: 'रक्षा' },
-];
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>;
@@ -229,38 +214,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
           <span className="text-[#101A2C] dark:text-white font-bold">{categoryName}</span>
         </nav>
 
-        {/* Editorial Section Header */}
-        <header className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] border-t-4 border-t-[#D71920] rounded-2xl p-5 sm:p-7 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.16em] text-[#D71920]">
-                <Compass className="w-3.5 h-3.5" /> Khabar Cut Section Desk
-              </span>
-              <h1 className="text-2xl sm:text-3xl xl:text-4xl font-extrabold text-[#101A2C] dark:text-white tracking-tight">
-                {categoryName}
-              </h1>
-              <p className="text-xs sm:text-sm text-[#727B89] dark:text-slate-300 max-w-2xl leading-relaxed">
-                {category?.description ||
-                  `${categoryName} की सटीक, निष्पक्ष और ताज़ा हिंदी खबरें, ग्राउंड रिपोर्ट और विश्लेषण।`}
-              </p>
-            </div>
-            <span className="text-xs font-bold text-[#101A2C] dark:text-[#DEC285] bg-[#F7F8FA] dark:bg-white/5 border border-[#E2E6ED] dark:border-[#1F2D45] px-3 py-1.5 rounded-lg tabular-nums shrink-0 self-start sm:self-auto">
-              {items.length} रिपोर्ट्स
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-3 border-t border-[#E2E6ED] dark:border-[#1F2D45] scrollbar-hide">
-            {RELATED_SECTIONS.filter((s) => s.slug !== categorySlug.toLowerCase()).map((sec) => (
-              <Link
-                key={sec.slug}
-                href={`/${sec.slug}`}
-                prefetch={false}
-                className="px-3 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-[#F7F8FA] dark:bg-white/5 text-[#171A21] dark:text-slate-200 border border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920] hover:text-[#D71920] transition-colors"
-              >
-                {sec.label}
-              </Link>
-            ))}
-          </div>
+        {/* Clean Minimal Section Heading (SEO H1 kept intact) */}
+        <header className="border-b border-slate-200 pb-3">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171A21] tracking-tight">
+            {categoryName}
+          </h1>
         </header>
 
         {/* Main Content + Sticky Sidebar */}
