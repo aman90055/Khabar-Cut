@@ -26,6 +26,7 @@ import { getPublicClient } from '@/lib/supabase/server';
 import { HomeReelsSection } from '@/components/reels/home-reels-section';
 import { TopTenDrawer } from '@/components/home/top-ten-drawer';
 import { WhatsappChannelBanner } from '@/components/public/whatsapp-channel-banner';
+import { PopularGamesSection } from '@/components/games/popular-games-section';
 import { LatestNewsFeed } from '@/components/home/latest-news-feed';
 import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
 import { AudioBriefingButton } from '@/components/public/audio-briefing-button';
@@ -755,6 +756,9 @@ export default async function HomePage() {
 
       {/* ── Native Sponsored Content Banner (Adsterra 4:1 / AdSense Multiplex) ── */}
       <MultiplexAd />
+
+      {/* ── 10. POPULAR GAMES (4x2 Playable Mini-Games Grid) ── */}
+      <PopularGamesSection />
 
       {/* ── 11B. OFFICIAL WHATSAPP CHANNEL BANNER ── */}
       <WhatsappChannelBanner variant="card" />

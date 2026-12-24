@@ -39,9 +39,28 @@ function socialHref(platform: string, handle: string): string {
   return `https://${platform}.com/${handle.replace('@', '')}`;
 }
 
-const NAV_CATEGORIES = [
+const NAV_CATEGORIES: Array<{
+  label: string;
+  en: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children?: Array<{ label: string; en: string; href: string }>;
+}> = [
   { label: 'होम', en: 'Home', href: '/', icon: Home },
-  { label: 'भारत', en: 'India', href: '/national', icon: Newspaper },
+  {
+    label: 'भारत',
+    en: 'India',
+    href: '/national',
+    icon: Newspaper,
+    children: [
+      { label: 'राष्ट्रीय समाचार', en: 'National News', href: '/national' },
+      { label: 'उत्तर प्रदेश', en: 'Uttar Pradesh', href: '/states/uttar-pradesh' },
+      { label: 'बिहार', en: 'Bihar', href: '/states/bihar' },
+      { label: 'झारखंड', en: 'Jharkhand', href: '/jharkhand' },
+      { label: 'राजनीति व चुनाव', en: 'Politics', href: '/politics' },
+      { label: 'सभी राज्य व ज़िले', en: 'All States', href: '/states' },
+    ],
+  },
   { label: 'विश्व', en: 'World', href: '/world', icon: Globe },
   { label: 'राजनीति', en: 'Politics', href: '/politics', icon: MapPin },
   { label: 'उत्तर प्रदेश', en: 'Uttar Pradesh', href: '/states/uttar-pradesh', icon: MapPin },
@@ -51,7 +70,32 @@ const NAV_CATEGORIES = [
   { label: 'शिक्षा', en: 'Education', href: '/education', icon: BookOpen },
   { label: 'टेक', en: 'Tech', href: '/technology', icon: Smartphone },
   { label: 'खेल', en: 'Sports', href: '/sports', icon: Hash },
-  { label: 'मनोरंजन', en: 'Entertainment', href: '/entertainment', icon: Video },
+  {
+    label: 'मनोरंजन',
+    en: 'Entertainment',
+    href: '/entertainment',
+    icon: Video,
+    children: [
+      { label: 'मनोरंजन', en: 'Entertainment', href: '/entertainment' },
+      { label: 'रील्स (Reels)', en: 'Reels', href: '/reels' },
+      { label: 'वेब स्टोरीज़', en: 'Web Stories', href: '/web-stories' },
+      { label: 'खेल समाचार', en: 'Sports News', href: '/sports' },
+      { label: 'ट्रेंडिंग खबरें', en: 'Trending', href: '/trending' },
+      { label: 'पॉपुलर गेम्स', en: 'Popular Games', href: '/games' },
+    ],
+  },
+  {
+    label: 'धर्म',
+    en: 'Religion',
+    href: '/religion',
+    icon: BookOpen,
+    children: [
+      { label: 'धर्म व संस्कृति', en: 'Religion & Culture', href: '/religion' },
+      { label: 'यात्रा (Travel)', en: 'Travel', href: '/travel' },
+      { label: 'स्वास्थ्य (Health)', en: 'Health', href: '/health' },
+      { label: 'पर्यावरण', en: 'Environment', href: '/environment' },
+    ],
+  },
 ];
 
 const DRAWER_MENU_GROUPS: Array<{
@@ -129,6 +173,7 @@ const DRAWER_MENU_GROUPS: Array<{
   { key: 'trending', label: 'ट्रेंडिंग', en: 'Trending', href: '/trending' },
   { key: 'reels', label: 'रील्स', en: 'Reels', href: '/reels' },
   { key: 'web-stories', label: 'वेब स्टोरीज़', en: 'Web Stories', href: '/web-stories' },
+  { key: 'games', label: 'पॉपुलर गेम्स', en: 'Popular Games', href: '/games' },
   { key: 'epaper', label: 'ई-पेपर', en: 'E-Paper', href: '/epaper' },
   { key: 'live-blogs', label: 'लाइव ब्लॉग', en: 'Live Blogs', href: '/live-blogs' },
 ];
@@ -163,6 +208,7 @@ const MEGA_MENU_ITEMS = [
     { label: 'पर्यावरण & सैर-सपाटा', href: '/travel', icon: '✈️' },
     { label: 'रील्स (Reels)', href: '/reels', icon: '🎬' },
     { label: 'वेब स्टोरीज़', href: '/web-stories', icon: '⚡' },
+    { label: 'पॉपुलर गेम्स', href: '/games', icon: '🎮' },
   ]},
 ];
 
@@ -259,10 +305,13 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   const [isListening, setIsListening] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [megaMenu, setMegaMenu] = React.useState(false);
+  const [openNavDropdown, setOpenNavDropdown] = React.useState<{ key: string; left: number } | null>(null);
   const [scrolled, setScrolled] = React.useState(false);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const megaRef = React.useRef<HTMLDivElement>(null);
+  const navBarRef = React.useRef<HTMLDivElement>(null);
   const notifRef = React.useRef<HTMLDivElement>(null);
+  const navCloseTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [user, setUser] = React.useState<{
     id?: string;
@@ -358,9 +407,15 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
       }
+      if (navBarRef.current && !navBarRef.current.contains(e.target as Node)) {
+        setOpenNavDropdown(null);
+      }
     };
     document.addEventListener('mousedown', clickOutside);
-    return () => document.removeEventListener('mousedown', clickOutside);
+    return () => {
+      document.removeEventListener('mousedown', clickOutside);
+      if (navCloseTimerRef.current) clearTimeout(navCloseTimerRef.current);
+    };
   }, []);
 
   React.useEffect(() => {
@@ -407,6 +462,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
       if (e.key === 'Escape') {
         setSearchOpen(false);
         setMegaMenu(false);
+        setOpenNavDropdown(null);
         setMenuOpen(false);
         setNotifOpen(false);
         setAuthDropdownOpen(false);
@@ -700,42 +756,159 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           </div>
         </div>
 
-        {/* ── Dedicated Editorial Navigation Bar (12 Core Sections + Mega Menu) ── */}
+        {/* ── Dedicated Editorial Navigation Bar (Core Sections + Angle Dropdowns + Mega Menu) ── */}
         <nav
           aria-label="Primary Editorial Navigation"
-          className="hidden lg:block border-t border-[#E2E6ED] dark:border-[#1F2D45] bg-[#FFFFFF] dark:bg-[#0D1627]"
+          className="hidden lg:block border-t border-slate-200 bg-white"
         >
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 flex items-center justify-between h-11 gap-2">
+          <div
+            ref={navBarRef}
+            onMouseLeave={() => {
+              if (navCloseTimerRef.current) clearTimeout(navCloseTimerRef.current);
+              navCloseTimerRef.current = setTimeout(() => setOpenNavDropdown(null), 160);
+            }}
+            onMouseEnter={() => {
+              if (navCloseTimerRef.current) clearTimeout(navCloseTimerRef.current);
+            }}
+            className="relative mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 flex items-center justify-between h-11 gap-2"
+          >
             <div className="flex items-center gap-0.5 xl:gap-1 overflow-x-auto scrollbar-hide min-w-0">
               {NAV_CATEGORIES.map((item) => {
-                const active = item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href);
+                const hasChildren = Boolean(item.children && item.children.length > 0);
+                const isOpen = openNavDropdown?.key === item.href;
+                const active =
+                  item.href === '/'
+                    ? pathname === '/'
+                    : pathname?.startsWith(item.href) ||
+                      Boolean(item.children?.some((c) => pathname?.startsWith(c.href)));
+
+                const openForTarget = (el: HTMLElement) => {
+                  if (!hasChildren) {
+                    setOpenNavDropdown(null);
+                    return;
+                  }
+                  if (navCloseTimerRef.current) clearTimeout(navCloseTimerRef.current);
+                  const navRect = navBarRef.current?.getBoundingClientRect();
+                  const elRect = el.getBoundingClientRect();
+                  const rawLeft = navRect ? elRect.left - navRect.left : 0;
+                  const maxLeft = navRect ? Math.max(12, navRect.width - 236) : rawLeft;
+                  setMegaMenu(false);
+                  setOpenNavDropdown({
+                    key: item.href,
+                    left: Math.min(Math.max(8, rawLeft), maxLeft),
+                  });
+                };
+
+                if (!hasChildren) {
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={false}
+                      onMouseEnter={() => setOpenNavDropdown(null)}
+                      className={`relative px-2 xl:px-2.5 py-2.5 text-[12px] xl:text-[12.5px] font-bold whitespace-nowrap transition-colors ${
+                        active ? 'text-[#D71920]' : 'text-[#171A21] hover:text-[#D71920]'
+                      }`}
+                    >
+                      {lang === 'en' ? item.en : item.label}
+                      {active && (
+                        <span className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-[#D71920]" />
+                      )}
+                    </Link>
+                  );
+                }
+
                 return (
-                  <Link
+                  <button
                     key={item.href}
-                    href={item.href}
-                    prefetch={false}
-                    className={`relative px-2.5 xl:px-3 py-2.5 text-[12.5px] font-bold whitespace-nowrap transition-colors ${
-                      active
-                        ? 'text-[#D71920]'
-                        : 'text-[#171A21] dark:text-slate-200 hover:text-[#D71920]'
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-haspopup="menu"
+                    onMouseEnter={(e) => openForTarget(e.currentTarget)}
+                    onClick={(e) => {
+                      if (isOpen) {
+                        setOpenNavDropdown(null);
+                      } else {
+                        openForTarget(e.currentTarget);
+                      }
+                    }}
+                    className={`relative inline-flex items-center gap-1 px-2 xl:px-2.5 py-2.5 text-[12px] xl:text-[12.5px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                      active || isOpen ? 'text-[#D71920]' : 'text-[#171A21] hover:text-[#D71920]'
                     }`}
                   >
-                    {lang === 'en' ? item.en : item.label}
+                    <span>{lang === 'en' ? item.en : item.label}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[#D71920]' : 'text-slate-400'
+                      }`}
+                    />
                     {active && (
                       <span className="absolute bottom-0 left-2 right-2 h-[2.5px] bg-[#D71920]" />
                     )}
-                  </Link>
+                  </button>
                 );
               })}
             </div>
+
+            {/* Active Category Dropdown Panel (White + Red Liquid UI) */}
+            {openNavDropdown && (() => {
+              const activeGroup = NAV_CATEGORIES.find((c) => c.href === openNavDropdown.key);
+              if (!activeGroup?.children) return null;
+              return (
+                <div
+                  role="menu"
+                  style={{ left: `${openNavDropdown.left}px` }}
+                  onMouseEnter={() => {
+                    if (navCloseTimerRef.current) clearTimeout(navCloseTimerRef.current);
+                  }}
+                  className="absolute top-full mt-1 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-[260] animate-slide-down"
+                >
+                  <div className="px-3.5 py-1.5 mb-1 border-b border-slate-100 flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#D71920]">
+                      {lang === 'en' ? activeGroup.en : activeGroup.label}
+                    </span>
+                    <Link
+                      href={activeGroup.href}
+                      prefetch={false}
+                      onClick={() => setOpenNavDropdown(null)}
+                      className="text-[10px] font-bold text-slate-500 hover:text-[#D71920]"
+                    >
+                      {lang === 'en' ? 'View all →' : 'सभी →'}
+                    </Link>
+                  </div>
+                  {activeGroup.children.map((sub) => {
+                    const subActive = pathname === sub.href;
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        prefetch={false}
+                        role="menuitem"
+                        onClick={() => setOpenNavDropdown(null)}
+                        className={`flex items-center justify-between px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                          subActive
+                            ? 'bg-red-50 text-[#D71920]'
+                            : 'text-[#171A21] hover:bg-red-50/70 hover:text-[#D71920]'
+                        }`}
+                      >
+                        <span>{lang === 'en' ? sub.en : sub.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* More Dropdown */}
             <div className="relative shrink-0" ref={megaRef}>
               <button
                 type="button"
-                onClick={() => setMegaMenu(!megaMenu)}
+                onClick={() => {
+                  setOpenNavDropdown(null);
+                  setMegaMenu(!megaMenu);
+                }}
                 onBlur={(e) => { if (!megaRef.current?.contains(e.relatedTarget as Node)) setMegaMenu(false); }}
-                className="flex items-center gap-1 px-2.5 py-1.5 text-[12px] font-bold whitespace-nowrap text-[#727B89] dark:text-slate-300 hover:text-[#D71920] rounded-lg transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 text-[12px] font-bold whitespace-nowrap text-slate-600 hover:text-[#D71920] rounded-lg transition-colors cursor-pointer"
               >
                 {lang === 'en' ? 'All Sections' : 'सभी सेक्शन'}
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${megaMenu ? 'rotate-180' : ''}`} />
