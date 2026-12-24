@@ -493,16 +493,19 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* ── SINGLE UNIFIED PROFILE & PRESS ID BAR (No duplicate stacked banner!) ── */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#C8A45D]/40 bg-gradient-to-br from-[#09111F] via-[#D71920] to-[#1A2440] text-white shadow-lg">
-        <div className="h-1 bg-gradient-to-r from-[#D71920] via-[#C8A45D] to-[#D71920]" />
+      {/* ── SINGLE UNIFIED PROFILE & PRESS ID BAR (Clean White + Red Liquid UI) ── */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 border-t-[3px] border-t-[#D71920] bg-white text-[#171A21] shadow-sm">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_92%_18%,rgba(215,25,32,0.06),transparent_55%)]"
+        />
 
-        <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="relative p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           {/* Left: Avatar + Identity */}
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
-              <div className="w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-2xl p-[2px] bg-gradient-to-br from-[#C8A45D] to-[#DEC285] shadow-md">
-                <div className="w-full h-full rounded-[14px] overflow-hidden bg-white flex items-center justify-center text-2xl font-black">
+              <div className="w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-2xl p-[2px] bg-gradient-to-br from-[#D71920]/40 to-red-100 shadow-xs">
+                <div className="w-full h-full rounded-[14px] overflow-hidden bg-red-50 text-[#D71920] flex items-center justify-center text-2xl font-black">
                   {avatarUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -518,7 +521,7 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
               </div>
               <label
                 title="प्रोफ़ाइल फ़ोटो बदलें"
-                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white text-[#101A2C] flex items-center justify-center shadow-md cursor-pointer hover:bg-[#DEC285] transition-colors border-2 border-[#101A2C]"
+                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white text-[#171A21] flex items-center justify-center shadow-md cursor-pointer hover:bg-[#D71920] hover:text-white transition-colors border border-slate-200"
               >
                 {uploadingAvatar ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -541,27 +544,29 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
 
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight truncate">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#171A21] truncate">
                   {fullName || 'खबर कट उपयोगकर्ता'}
                 </h1>
                 {initialUser.isVerified && (
-                  <CheckCircle2 className="w-5 h-5 text-sky-400 shrink-0" aria-label="Verified" />
+                  <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" aria-label="Verified" />
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D71920]/90 text-white font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D71920] text-white font-bold shadow-xs">
                   <ShieldCheck className="w-3 h-3" />
                   {initialUser.role?.name || 'Reader'}
                 </span>
                 {isTeamMember && (
                   <>
-                    <span className="px-2 py-0.5 rounded bg-white/10 text-[#DEC285] font-mono text-[10px] font-bold border border-[#C8A45D]/40">
+                    <span className="px-2 py-0.5 rounded-md bg-red-50 text-[#D71920] font-mono text-[10px] font-bold border border-red-200">
                       {pressId}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider ${
-                        initialUser.isActive ? 'text-emerald-400' : 'text-red-400'
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                        initialUser.isActive
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-red-50 text-[#D71920] border-red-200'
                       }`}
                     >
                       <BadgeCheck className="w-3 h-3" />
@@ -571,13 +576,13 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
                 )}
               </div>
 
-              <p className="text-xs text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="inline-flex items-center gap-1 break-all">
-                  <Mail className="w-3.5 h-3.5 text-[#DEC285] shrink-0" />
+                  <Mail className="w-3.5 h-3.5 text-[#D71920] shrink-0" />
                   {initialUser.email}
                 </span>
                 {isTeamMember && (
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-500">
                     Authorized Signatory: Aman Vishwakarma (Founder)
                   </span>
                 )}
@@ -601,9 +606,9 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
                   href={`/verify-press/${initialUser.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-red-50 hover:border-[#D71920]/40 hover:text-[#D71920] border border-slate-200 text-[#171A21] text-xs font-bold transition-colors"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-[#DEC285]" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#D71920]" />
                   Verify
                 </Link>
               </>
@@ -611,23 +616,23 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
             {isStaff && !isAdminView && (
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-red-50 hover:border-[#D71920]/40 hover:text-[#D71920] border border-slate-200 text-[#171A21] text-xs font-bold transition-colors"
               >
-                <LayoutDashboard className="w-3.5 h-3.5" /> एडमिन पैनल
+                <LayoutDashboard className="w-3.5 h-3.5 text-[#D71920]" /> एडमिन पैनल
               </Link>
             )}
             {authorSlug && (
               <Link
                 href={`/authors/${encodeURIComponent(authorSlug)}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-red-50 hover:border-[#D71920]/40 hover:text-[#D71920] border border-slate-200 text-[#171A21] text-xs font-bold transition-colors"
               >
-                <User className="w-3.5 h-3.5" /> लेखक पेज
+                <User className="w-3.5 h-3.5 text-[#D71920]" /> लेखक पेज
               </Link>
             )}
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-400/40 text-rose-200 hover:bg-[#D71920] hover:text-white hover:border-[#D71920] text-xs font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-red-200 text-[#D71920] hover:bg-[#D71920] hover:text-white hover:border-[#D71920] text-xs font-bold transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" /> लॉग आउट
             </button>
