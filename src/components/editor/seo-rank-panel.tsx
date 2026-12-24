@@ -168,6 +168,49 @@ export function SeoRankPanel({
   const titleLen = metaTitle.length;
   const descLen = metaDescription.length;
 
+  const applyLocalSeoFallback = () => {
+    const cleanTitle = title.trim().replace(/\s+/g, ' ');
+    const plainBody = content
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Pick a crisp 2-3 word focus keyword from the start of the headline
+    const kwWords = cleanTitle
+      .replace(/[:|।–—,"'()]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 2)
+      .slice(0, 3);
+    const autoKw = (focusKeyword.trim() || kwWords.join(' ')).trim().slice(0, 60);
+    if (autoKw && !focusKeyword.trim()) {
+      onFocusKeywordChange(autoKw);
+    }
+
+    // Trim Meta Title to ideal 35-65 chars on word boundary
+    let autoMetaTitle = cleanTitle;
+    if (autoMetaTitle.length > 62) {
+      const sliced = autoMetaTitle.slice(0, 62);
+      const lastSpace = sliced.lastIndexOf(' ');
+      autoMetaTitle = (lastSpace >= 35 ? sliced.slice(0, lastSpace) : sliced).trim();
+    }
+    onMetaTitleChange(autoMetaTitle);
+
+    // Build ideal 110-160 char Meta Description containing the keyword
+    const baseDesc = (excerpt.trim() || plainBody || cleanTitle).replace(/\s+/g, ' ');
+    let autoDesc = baseDesc;
+    if (autoKw && !autoDesc.toLowerCase().includes(autoKw.toLowerCase())) {
+      autoDesc = `${autoKw}: ${autoDesc}`;
+    }
+    if (autoDesc.length > 155) {
+      const sliced = autoDesc.slice(0, 155);
+      const lastSpace = sliced.lastIndexOf(' ');
+      autoDesc = `${(lastSpace >= 110 ? sliced.slice(0, lastSpace) : sliced).trim()}...`;
+    }
+    onMetaDescriptionChange(autoDesc);
+
+    toast.success('✨ Auto SEO तैयार हो गया! (Focus Keyword, Meta Title व Description सेट)');
+  };
+
   const handleAiOptimize = async () => {
     if (title.trim().length < 4) {
       toast.error('पहले खबर का शीर्षक (Title) लिखें');
@@ -191,7 +234,7 @@ export function SeoRankPanel({
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json) {
-        toast.error(json?.error || 'AI SEO Optimize नहीं हो सका');
+        applyLocalSeoFallback();
         return;
       }
 
@@ -199,10 +242,10 @@ export function SeoRankPanel({
         onFocusKeywordChange(json.focusKeyword.trim());
       }
       if (typeof json.metaTitle === 'string' && json.metaTitle.trim()) {
-        onMetaTitleChange(json.metaTitle.trim().slice(0, 70));
+        onMetaTitleChange(json.metaTitle.trim().slice(0, 65));
       }
       if (typeof json.metaDescription === 'string' && json.metaDescription.trim()) {
-        onMetaDescriptionChange(json.metaDescription.trim().slice(0, 165));
+        onMetaDescriptionChange(json.metaDescription.trim().slice(0, 160));
       }
       if (onApplyTags && Array.isArray(json.tags) && json.tags.length > 0 && tags.length < 3) {
         onApplyTags(Array.from(new Set([...tags, ...json.tags])).slice(0, 10));
@@ -213,7 +256,7 @@ export function SeoRankPanel({
 
       toast.success(`✨ SEO Optimize हो गया! नया अनुमानित स्कोर: ${json.seoScore ?? audit.score}/100`);
     } catch {
-      toast.error('AI SEO Optimize में नेटवर्क त्रुटि आई');
+      applyLocalSeoFallback();
     } finally {
       setIsOptimizing(false);
     }
@@ -265,7 +308,7 @@ export function SeoRankPanel({
                 type="button"
                 onClick={() => void handleAiOptimize()}
                 disabled={isOptimizing || title.trim().length < 4}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-[#DEC285] hover:bg-[#1a2942] dark:bg-white/10 dark:text-[#DEC285] dark:hover:bg-white/15 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#D71920] hover:bg-[#AE1218] text-white shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 {isOptimizing ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -281,7 +324,7 @@ export function SeoRankPanel({
               onChange={(e) => onFocusKeywordChange(e.target.value)}
               maxLength={100}
               placeholder="जैसे: झारखंड बजट 2026, G20 Summit, लाहौर रेलवे प्रदर्शन"
-              className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-white focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
+              className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#0B1220] focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
             />
           </div>
 
