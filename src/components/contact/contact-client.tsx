@@ -127,7 +127,7 @@ export function ContactClient() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 sm:px-6 xl:px-10 py-10 space-y-10">
       <header className="text-center space-y-3 max-w-2xl mx-auto">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#101A2C] text-[#DEC285] font-extrabold text-[10px] uppercase tracking-[0.14em] px-3.5 py-1">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D71920] text-[#DEC285] font-extrabold text-[10px] uppercase tracking-[0.14em] px-3.5 py-1">
           Contact Newsroom
         </span>
         <h1 className="text-3xl sm:text-4xl font-black text-[#101A2C] dark:text-white tracking-tight">
@@ -184,7 +184,7 @@ export function ContactClient() {
             </div>
           </div>
 
-          <div className="bg-[#101A2C] text-white rounded-2xl p-6 space-y-3 border border-[#1F2D45]">
+          <div className="bg-[#D71920] text-white rounded-2xl p-6 space-y-3 border border-[#1F2D45]">
             <h3 className="text-sm font-extrabold text-[#DEC285]">
               तथ्य संशोधन व शिकायत निवारण
             </h3>
@@ -220,7 +220,7 @@ export function ContactClient() {
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}
-                className="mt-2 px-4 py-2 rounded-xl bg-[#101A2C] text-white text-xs font-bold hover:bg-[#D71920] cursor-pointer transition-colors"
+                className="mt-2 px-4 py-2 rounded-xl bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] cursor-pointer transition-colors"
               >
                 एक और संदेश भेजें
               </button>

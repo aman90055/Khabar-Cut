@@ -125,7 +125,7 @@ export default async function StatePage({ params }: Props) {
           <header className="mb-6 pb-5 border-b border-slate-200 dark:border-white/10 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white font-black text-sm flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#D71920] dark:bg-[#D71920] text-white font-black text-sm flex items-center justify-center shrink-0">
                   {state.code}
                 </div>
                 <div>
@@ -142,7 +142,7 @@ export default async function StatePage({ params }: Props) {
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/contact?type=tip"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D71920] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
                 >
                   <Send className="w-3.5 h-3.5 text-[#C8A45D] dark:text-white" />
                   क्षेत्रीय खबर भेजें

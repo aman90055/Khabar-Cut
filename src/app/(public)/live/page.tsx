@@ -84,7 +84,7 @@ export default async function PublicLivePage() {
 
         <Link
           href="/live-blogs"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D71920] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
         >
           लाइव ब्लॉग्स देखें <ArrowRight className="w-3.5 h-3.5" />
         </Link>
@@ -93,7 +93,7 @@ export default async function PublicLivePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
         {/* Broadcast Theater Panel (Honest Standby State) */}
         <div className="lg:col-span-8 space-y-5">
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-[#101A2C] border border-[#1F2D45] shadow-lg flex items-center justify-center p-6 text-center">
+          <div className="relative aspect-video rounded-3xl overflow-hidden bg-[#D71920] border border-[#1F2D45] shadow-lg flex items-center justify-center p-6 text-center">
             <div className="max-w-md space-y-4">
               <div className="w-16 h-16 rounded-2xl bg-white/10 border border-[#C8A45D]/40 text-[#DEC285] flex items-center justify-center mx-auto">
                 <Tv className="w-8 h-8" />

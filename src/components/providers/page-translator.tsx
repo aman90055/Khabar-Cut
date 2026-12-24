@@ -377,7 +377,7 @@ export function PageTranslator() {
   return (
     <div
       data-no-translate
-      className="no-print fixed bottom-20 lg:bottom-5 right-4 z-[9500] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#101A2C]/92 text-white text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md pointer-events-none"
+      className="no-print fixed bottom-20 lg:bottom-5 right-4 z-[9500] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D71920]/92 text-white text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md pointer-events-none"
     >
       <Loader2 className="w-3 h-3 animate-spin text-[#DEC285]" />
       Translating…

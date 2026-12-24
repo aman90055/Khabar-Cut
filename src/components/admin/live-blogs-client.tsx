@@ -167,7 +167,7 @@ export function LiveBlogsClient({
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                   : 'text-slate-500 hover:text-[#101A2C] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -237,7 +237,7 @@ export function LiveBlogsClient({
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Link
                     href={`/admin/live-blogs/${blog.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#101A2C] hover:bg-[#1a2942] text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#D71920] hover:bg-[#1a2942] text-white text-xs font-bold"
                   >
                     <Edit2 className="w-3.5 h-3.5 text-[#DEC285]" /> Manage Updates
                   </Link>

@@ -181,7 +181,7 @@ export function CategoryFeedClient({ items, categoryName }: CategoryFeedClientPr
                 onClick={() => setSort(opt.id)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
                   sort === opt.id
-                    ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                    ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                     : 'text-[#727B89] dark:text-slate-300 hover:text-[#101A2C] dark:hover:text-white'
                 }`}
               >
@@ -197,7 +197,7 @@ export function CategoryFeedClient({ items, categoryName }: CategoryFeedClientPr
               aria-label="Grid view"
               className={`p-1.5 rounded-md cursor-pointer ${
                 layout === 'grid'
-                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                   : 'text-[#727B89]'
               }`}
             >
@@ -209,7 +209,7 @@ export function CategoryFeedClient({ items, categoryName }: CategoryFeedClientPr
               aria-label="List view"
               className={`p-1.5 rounded-md cursor-pointer ${
                 layout === 'list'
-                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                   : 'text-[#727B89]'
               }`}
             >
@@ -366,7 +366,7 @@ export function CategoryFeedClient({ items, categoryName }: CategoryFeedClientPr
           <button
             type="button"
             onClick={() => setVisibleCount((n) => n + 12)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl border border-[#101A2C] dark:border-[#C8A45D] text-[#101A2C] dark:text-[#C8A45D] hover:bg-[#101A2C] hover:text-white dark:hover:bg-[#C8A45D] dark:hover:text-[#101A2C] text-xs font-extrabold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl border border-[#101A2C] dark:border-[#C8A45D] text-[#101A2C] dark:text-[#C8A45D] hover:bg-[#D71920] hover:text-white dark:hover:bg-[#C8A45D] dark:hover:text-[#101A2C] text-xs font-extrabold transition-colors cursor-pointer"
           >
             और खबरें देखें ({remaining} शेष) <ChevronDown className="w-4 h-4" />
           </button>

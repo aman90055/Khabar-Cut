@@ -125,7 +125,7 @@ export default function AdvertisePage() {
       </section>
 
       {/* CTA */}
-      <section className="text-center bg-[#101A2C] text-white rounded-3xl p-8 sm:p-10 space-y-4 border border-[#1F2D45]">
+      <section className="text-center bg-[#D71920] text-white rounded-3xl p-8 sm:p-10 space-y-4 border border-[#1F2D45]">
         <h2 className="text-2xl font-black">मीडिया किट और रेट कार्ड के लिए संपर्क करें</h2>
         <p className="text-sm text-slate-300">
           आधिकारिक ईमेल:{' '}

@@ -31,7 +31,7 @@ export default async function ReelsPage() {
 
   if (reels.length === 0) {
     return (
-      <main className="min-h-screen bg-[#0B1220] text-white flex flex-col justify-center px-4 py-12">
+      <main className="min-h-screen bg-[#D71920] text-white flex flex-col justify-center px-4 py-12">
         <h1 className="sr-only">खबर कट न्यूज़ रील्स (Short Video News)</h1>
         <div className="mx-auto max-w-xl w-full space-y-6">
           <Link

@@ -180,7 +180,7 @@ export default async function DistrictPage({ params }: Props) {
 
           <Link
             href="/contact?type=tip"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D71920] dark:bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors"
           >
             <Send className="w-3.5 h-3.5 text-[#C8A45D] dark:text-white" />
             {district.name} की खबर भेजें

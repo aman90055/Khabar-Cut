@@ -204,7 +204,7 @@ function CommentsContent() {
                 onClick={() => router.push(`/admin/comments?status=${tab.key}`)}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                    ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                     : 'text-slate-500 hover:text-[#101A2C] dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
@@ -234,7 +234,7 @@ function CommentsContent() {
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="rounded-xl bg-[#101A2C] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
+        <div className="rounded-xl bg-[#D71920] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
           <span className="text-xs font-bold">{selectedIds.length} selected</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button

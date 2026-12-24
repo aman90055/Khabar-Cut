@@ -230,7 +230,7 @@ function renderEditorBlock(block: EditorBlock, headingId?: string) {
       return (
         <pre
           key={block.id}
-          className="bg-[#101A2C] text-slate-100 p-5 rounded-xl overflow-x-auto text-[13px] font-mono mb-6 border border-[#1F2D45]"
+          className="bg-[#D71920] text-slate-100 p-5 rounded-xl overflow-x-auto text-[13px] font-mono mb-6 border border-[#1F2D45]"
         >
           <code>{data.code}</code>
         </pre>
@@ -689,7 +689,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                       className="w-10 h-10 rounded-full object-cover border border-[#E2E6ED] dark:border-[#1F2D45]"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#101A2C] text-[#C8A45D] flex items-center justify-center font-extrabold text-sm">
+                    <div className="w-10 h-10 rounded-full bg-[#D71920] text-[#C8A45D] flex items-center justify-center font-extrabold text-sm">
                       <User className="w-4 h-4" />
                     </div>
                   )}

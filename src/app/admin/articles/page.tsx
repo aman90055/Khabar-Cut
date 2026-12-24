@@ -518,7 +518,7 @@ function ArticlesContent() {
                 onClick={() => setStatusFilter(tab.value)}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors shrink-0 cursor-pointer ${
                   statusFilter === tab.value
-                    ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                    ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                     : 'text-slate-500 hover:text-[#101A2C] dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
@@ -540,7 +540,7 @@ function ArticlesContent() {
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="rounded-xl bg-[#101A2C] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
+        <div className="rounded-xl bg-[#D71920] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
           <span className="text-xs font-bold">{selectedIds.length} selected</span>
           <div className="flex flex-wrap items-center gap-1.5">
             {canPublish && (
@@ -669,7 +669,7 @@ function ArticlesContent() {
 
                   <div className="flex items-center gap-2 text-[10.5px] text-slate-500 flex-wrap mt-auto">
                     {catName && (
-                      <span className="px-2 py-0.5 bg-[#101A2C]/6 dark:bg-white/10 rounded font-bold text-[#101A2C] dark:text-slate-200">
+                      <span className="px-2 py-0.5 bg-[#D71920]/6 dark:bg-white/10 rounded font-bold text-[#101A2C] dark:text-slate-200">
                         {catName}
                       </span>
                     )}
@@ -882,7 +882,7 @@ function ArticlesContent() {
               className="w-full max-w-xl h-full bg-white dark:bg-[#0D1526] border-l border-slate-200 dark:border-[#1F2D45] flex flex-col shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 py-3.5 bg-[#101A2C] text-white flex items-center justify-between gap-2 shrink-0">
+              <div className="px-5 py-3.5 bg-[#D71920] text-white flex items-center justify-between gap-2 shrink-0">
                 <span className="text-[11px] font-black uppercase tracking-widest text-[#DEC285]">
                   Quick Editorial Preview
                 </span>

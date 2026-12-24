@@ -371,7 +371,7 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* ── SINGLE UNIFIED PROFILE & PRESS ID BAR (No duplicate stacked banner!) ── */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#C8A45D]/40 bg-gradient-to-br from-[#09111F] via-[#101A2C] to-[#1A2440] text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-2xl border border-[#C8A45D]/40 bg-gradient-to-br from-[#09111F] via-[#D71920] to-[#1A2440] text-white shadow-lg">
         <div className="h-1 bg-gradient-to-r from-[#D71920] via-[#C8A45D] to-[#D71920]" />
 
         <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -379,7 +379,7 @@ export function ProfileEditor({ initialUser, isAdminView = false }: ProfileEdito
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
               <div className="w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-2xl p-[2px] bg-gradient-to-br from-[#C8A45D] to-[#DEC285] shadow-md">
-                <div className="w-full h-full rounded-[14px] overflow-hidden bg-[#101A2C] flex items-center justify-center text-2xl font-black">
+                <div className="w-full h-full rounded-[14px] overflow-hidden bg-[#D71920] flex items-center justify-center text-2xl font-black">
                   {avatarUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img

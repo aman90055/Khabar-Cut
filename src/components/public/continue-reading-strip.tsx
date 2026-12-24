@@ -54,7 +54,7 @@ export function ContinueReadingStrip() {
               onClick={() => setTab('saved')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                 tab === 'saved'
-                  ? 'bg-[#101A2C] text-[#DEC285] dark:bg-[#D71920] dark:text-white'
+                  ? 'bg-[#D71920] text-[#DEC285] dark:bg-[#D71920] dark:text-white'
                   : 'bg-[#F7F8FA] dark:bg-white/5 text-[#727B89] dark:text-slate-300'
               }`}
             >
@@ -67,7 +67,7 @@ export function ContinueReadingStrip() {
               onClick={() => setTab('history')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                 tab === 'history'
-                  ? 'bg-[#101A2C] text-[#DEC285] dark:bg-[#D71920] dark:text-white'
+                  ? 'bg-[#D71920] text-[#DEC285] dark:bg-[#D71920] dark:text-white'
                   : 'bg-[#F7F8FA] dark:bg-white/5 text-[#727B89] dark:text-slate-300'
               }`}
             >

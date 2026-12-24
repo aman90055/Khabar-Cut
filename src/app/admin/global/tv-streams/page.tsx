@@ -70,7 +70,7 @@ export default async function TvStreamsAdminPage() {
             </Link>
             <Link
               href="/admin/reels"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#101A2C] text-white text-xs font-extrabold"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D71920] text-white text-xs font-extrabold"
             >
               <Film className="w-4 h-4 text-[#DEC285]" /> Reels Studio
             </Link>

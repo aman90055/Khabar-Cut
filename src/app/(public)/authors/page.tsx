@@ -147,7 +147,7 @@ export default async function AuthorsDirectoryPage() {
                 className="group rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-6 hover:border-[#D71920] transition-all shadow-xs flex flex-col justify-between gap-4"
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-[#101A2C] text-[#DEC285] flex items-center justify-center font-black text-lg overflow-hidden shrink-0 border-2 border-[#C8A45D]/40">
+                  <div className="w-16 h-16 rounded-full bg-[#D71920] text-[#DEC285] flex items-center justify-center font-black text-lg overflow-hidden shrink-0 border-2 border-[#C8A45D]/40">
                     {author.avatar_url ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img

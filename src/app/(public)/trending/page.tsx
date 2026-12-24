@@ -135,7 +135,7 @@ export default async function LiveTrendingPage() {
           <Link
             href="/"
             prefetch={false}
-            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#101A2C] text-white hover:bg-[#1B2A44] text-xs font-extrabold transition-colors self-start sm:self-auto"
+            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D71920] text-white hover:bg-[#D71920] text-xs font-extrabold transition-colors self-start sm:self-auto"
           >
             <Zap className="w-3.5 h-3.5 text-[#C8A45D]" />
             होम न्यूज़ डेस्क

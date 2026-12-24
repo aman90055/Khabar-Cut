@@ -351,7 +351,7 @@ export function BreakingNewsClient({
                       {expired ? 'Expired' : alert.is_active ? 'Live' : 'Paused'}
                     </span>
 
-                    <span className="px-2 py-0.5 rounded bg-[#101A2C]/8 dark:bg-white/10 text-[10px] font-bold text-[#101A2C] dark:text-[#DEC285] tabular-nums">
+                    <span className="px-2 py-0.5 rounded bg-[#D71920]/8 dark:bg-white/10 text-[10px] font-bold text-[#101A2C] dark:text-[#DEC285] tabular-nums">
                       Priority {alert.priority}
                     </span>
 
@@ -440,7 +440,7 @@ export function BreakingNewsClient({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-[#1F2D45] shadow-2xl overflow-hidden"
             >
-              <div className="px-5 py-4 bg-[#101A2C] text-white flex items-center justify-between">
+              <div className="px-5 py-4 bg-[#D71920] text-white flex items-center justify-between">
                 <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">
                   <Zap className="w-4 h-4 text-[#DEC285]" />
                   {editing ? 'Edit Breaking Alert' : 'New Breaking Alert'}

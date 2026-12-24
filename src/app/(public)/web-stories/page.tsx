@@ -113,7 +113,7 @@ export default async function WebStoriesPublicPage() {
                 key={story.id}
                 href={`/web-stories/${encodeURIComponent(story.slug)}`}
                 prefetch={false}
-                className="group relative aspect-[9/16] w-full rounded-2xl overflow-hidden border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#101A2C] shadow-sm flex flex-col justify-end text-white hover:border-[#D71920] transition-all"
+                className="group relative aspect-[9/16] w-full rounded-2xl overflow-hidden border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#D71920] shadow-sm flex flex-col justify-end text-white hover:border-[#D71920] transition-all"
               >
                 {cover && (
                   /* eslint-disable-next-line @next/next/no-img-element */

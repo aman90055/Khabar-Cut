@@ -145,7 +145,7 @@ export function ArticleReaderShell({
             href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(canonicalUrl)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#101A2C] hover:bg-[#1B2A44] text-white text-[11px] font-bold transition-colors"
+            className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#D71920] hover:bg-[#D71920] text-white text-[11px] font-bold transition-colors"
             aria-label="X पर शेयर करें"
           >
             X
@@ -224,7 +224,7 @@ export function ArticleReaderShell({
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="शीर्ष पर जाएं"
-              className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-[#101A2C] dark:bg-white/15 text-white hover:bg-[#D71920] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-[#D71920] dark:bg-white/15 text-white hover:bg-[#D71920] transition-colors cursor-pointer shrink-0"
             >
               <ArrowUp className="w-3.5 h-3.5" />
             </button>

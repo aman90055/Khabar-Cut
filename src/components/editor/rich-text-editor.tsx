@@ -100,7 +100,7 @@ function ToolButton({
       disabled={disabled}
       className={`h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
         active
-          ? 'bg-[#101A2C] text-white dark:bg-[#D71920] dark:text-white shadow-sm'
+          ? 'bg-[#D71920] text-white dark:bg-[#D71920] dark:text-white shadow-sm'
           : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-white/10 hover:text-[#101A2C] dark:hover:text-white'
       }`}
     >
@@ -498,7 +498,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
             <button
               type="button"
               onClick={applyImage}
-              className="h-8 px-3 inline-flex items-center gap-1 rounded-lg bg-[#101A2C] dark:bg-[#D71920] hover:opacity-90 text-white text-xs font-bold cursor-pointer transition-opacity"
+              className="h-8 px-3 inline-flex items-center gap-1 rounded-lg bg-[#D71920] dark:bg-[#D71920] hover:opacity-90 text-white text-xs font-bold cursor-pointer transition-opacity"
             >
               <Check className="w-3.5 h-3.5" /> Insert
             </button>

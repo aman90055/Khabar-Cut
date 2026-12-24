@@ -325,7 +325,7 @@ export default function SearchContent({
                 onClick={() => setRange(opt.value)}
                 className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                   range === opt.value
-                    ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
+                    ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
                     : 'bg-transparent text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920]'
                 }`}
               >

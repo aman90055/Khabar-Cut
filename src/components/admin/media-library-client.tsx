@@ -238,7 +238,7 @@ export function MediaLibraryClient({
               onClick={() => setTypeFilter(t)}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors shrink-0 cursor-pointer ${
                 typeFilter === t
-                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                   : 'text-slate-500 hover:text-[#101A2C] dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -284,7 +284,7 @@ export function MediaLibraryClient({
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="rounded-xl bg-[#101A2C] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div className="rounded-xl bg-[#D71920] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md">
           <span className="text-xs font-bold">
             {selectedIds.length} फ़ाइल चयनित (Selected)
           </span>
@@ -602,7 +602,7 @@ export function MediaLibraryClient({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-[#1F2D45] shadow-2xl overflow-hidden"
             >
-              <div className="px-5 py-3.5 bg-[#101A2C] text-white flex items-center justify-between">
+              <div className="px-5 py-3.5 bg-[#D71920] text-white flex items-center justify-between">
                 <h2 className="text-xs font-black uppercase tracking-wider">Edit Image SEO &amp; Credit</h2>
                 <button type="button" onClick={() => setEditItem(null)} className="text-slate-300 hover:text-white cursor-pointer">
                   <X className="w-4 h-4" />

@@ -139,7 +139,7 @@ export default async function VerifyPressCardPage({
 
         <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-2xl shadow-lg overflow-hidden">
           {/* Top Brand Header */}
-          <div className="bg-[#101A2C] text-white px-6 py-5 border-b-4 border-[#D71920] flex items-center justify-between gap-4">
+          <div className="bg-[#D71920] text-white px-6 py-5 border-b-4 border-[#D71920] flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -179,7 +179,7 @@ export default async function VerifyPressCardPage({
                 </p>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-lg bg-[#101A2C] text-white text-xs font-bold hover:bg-[#1B2A44] transition-colors"
+                  className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-lg bg-[#D71920] text-white text-xs font-bold hover:bg-[#D71920] transition-colors"
                 >
                   न्यूज़रूम से संपर्क करें
                 </Link>
@@ -218,7 +218,7 @@ export default async function VerifyPressCardPage({
                 {/* Holder Profile */}
                 <div className="flex flex-col sm:flex-row items-center gap-5 bg-[#F7F8FA] dark:bg-[#0D1526] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-2xl p-5">
                   <div className="relative shrink-0">
-                    <div className="w-24 h-28 rounded-xl overflow-hidden border-2 border-[#C8A45D] bg-[#101A2C] shadow-md">
+                    <div className="w-24 h-28 rounded-xl overflow-hidden border-2 border-[#C8A45D] bg-[#D71920] shadow-md">
                       {record.avatar_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -246,7 +246,7 @@ export default async function VerifyPressCardPage({
                     <p className="text-xs font-extrabold uppercase tracking-wider text-[#D71920]">
                       {record.pressCard.designation || record.role?.name || 'Press Representative'}
                     </p>
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-[#101A2C] text-[#DEC285] mt-1">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-[#D71920] text-[#DEC285] mt-1">
                       <CreditCard className="w-3.5 h-3.5" />
                       {pressId}
                     </p>

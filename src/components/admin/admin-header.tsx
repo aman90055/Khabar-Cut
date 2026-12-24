@@ -119,7 +119,7 @@ export function AdminHeader({
               aria-label={sidebarHidden ? 'Show sidebar sections' : 'Hide sidebar sections'}
               className={`hidden md:inline-flex items-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 cursor-pointer ${
                 sidebarHidden
-                  ? 'px-3 bg-[#101A2C] text-[#DEC285] border-[#101A2C] hover:bg-[#1a2942] text-xs font-bold'
+                  ? 'px-3 bg-[#D71920] text-[#DEC285] border-[#101A2C] hover:bg-[#1a2942] text-xs font-bold'
                   : 'w-9 justify-center border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
               }`}
             >

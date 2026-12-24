@@ -537,7 +537,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6 pb-8">
       {/* ── Role-Specific Command Hero ── */}
-      <section className="relative overflow-hidden rounded-2xl bg-[#101A2C] text-white p-6 sm:p-8 shadow-lg border border-[#1F2D45]">
+      <section className="relative overflow-hidden rounded-2xl bg-[#D71920] text-white p-6 sm:p-8 shadow-lg border border-[#1F2D45]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.28),transparent_70%)]"
@@ -911,7 +911,7 @@ export default function AdminDashboardPage() {
                           className="h-9 w-9 rounded-full object-cover shrink-0"
                         />
                       ) : (
-                        <div className="h-9 w-9 rounded-full bg-[#101A2C] flex items-center justify-center text-[#C8A45D] text-xs font-black shrink-0">
+                        <div className="h-9 w-9 rounded-full bg-[#D71920] flex items-center justify-center text-[#C8A45D] text-xs font-black shrink-0">
                           {getInitials(author.full_name)}
                         </div>
                       )}

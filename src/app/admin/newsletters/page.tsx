@@ -179,7 +179,7 @@ export default function NewslettersAdminPage() {
           {showPreview ? (
             <div className="rounded-xl border border-slate-200 dark:border-[#24344F] overflow-hidden bg-[#F7F8FA] p-4">
               <div className="max-w-lg mx-auto rounded-xl overflow-hidden border border-slate-200 bg-white">
-                <div className="bg-[#101A2C] px-5 py-4 border-b-4 border-[#D71920]">
+                <div className="bg-[#D71920] px-5 py-4 border-b-4 border-[#D71920]">
                   <p className="text-lg font-black text-white">
                     KHABAR <span className="text-[#D71920]">CUT</span>
                   </p>

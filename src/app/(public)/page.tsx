@@ -396,7 +396,7 @@ export default async function HomePage() {
             <Link
               href="/live"
               prefetch={false}
-              className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#101A2C] text-white border border-[#1F2D45] hover:border-[#D71920] transition-colors group"
+              className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#D71920] text-white border border-[#1F2D45] hover:border-[#D71920] transition-colors group"
             >
               <div className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-[#D71920] animate-pulse shrink-0" />
@@ -473,7 +473,7 @@ export default async function HomePage() {
                       alt={imgAlt(item)}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                     />
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#101A2C]/90 text-[#C8A45D] text-[10px] font-bold">
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D71920]/90 text-[#C8A45D] text-[10px] font-bold">
                       <Bookmark className="w-2.5 h-2.5" /> विशेष चयन
                     </span>
                   </div>
@@ -698,14 +698,14 @@ export default async function HomePage() {
                 key={story.id}
                 href={`/web-stories/${story.slug}`}
                 prefetch={false}
-                className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45]"
+                className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-[#D71920] border border-[#E2E6ED] dark:border-[#1F2D45]"
               >
                 <NewsImage
                   src={story.cover_image || DEFAULT_IMG}
                   alt={story.title}
                   className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101A2C]/90 via-[#101A2C]/20 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#D71920]/90 via-[#D71920]/20 to-transparent" />
                 <span className="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-[#C8A45D] text-[#101A2C] text-[9px] font-black uppercase tracking-wider">
                   Story
                 </span>

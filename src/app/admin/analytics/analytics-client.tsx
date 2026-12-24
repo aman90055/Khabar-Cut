@@ -257,7 +257,7 @@ export function AnalyticsClient({ initialScope, roleName }: AnalyticsClientProps
   return (
     <div className="space-y-6 pb-10">
       {/* ── Editorial Command Header ── */}
-      <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-[#1F2D45] bg-gradient-to-br from-[#101A2C] via-[#13213A] to-[#0D1526] text-white p-5 sm:p-7 shadow-lg">
+      <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-[#1F2D45] bg-gradient-to-br from-[#D71920] via-[#13213A] to-[#D71920] text-white p-5 sm:p-7 shadow-lg">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.28),transparent_70%)]"
@@ -698,7 +698,7 @@ export function AnalyticsClient({ initialScope, roleName }: AnalyticsClientProps
                       </div>
                       <div className="h-2 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#101A2C] to-[#D71920]"
+                          className="h-full rounded-full bg-gradient-to-r from-[#D71920] to-[#D71920]"
                           style={{ width: `${Math.max(r.pct, 3)}%` }}
                         />
                       </div>

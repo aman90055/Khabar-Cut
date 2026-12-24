@@ -190,7 +190,7 @@ export function AutoTagEditor({
           type="button"
           disabled={loading || remainingSlots === 0}
           onClick={() => void fetchSuggestions(false)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#101A2C] dark:bg-[#C8A45D]/15 text-[#DEC285] hover:bg-[#D71920] hover:text-white disabled:opacity-50 text-[10.5px] font-bold transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#D71920] dark:bg-[#C8A45D]/15 text-[#DEC285] hover:bg-[#D71920] hover:text-white disabled:opacity-50 text-[10.5px] font-bold transition-colors cursor-pointer shrink-0"
         >
           {loading ? (
             <Loader2 className="w-3 h-3 animate-spin" />
@@ -207,7 +207,7 @@ export function AutoTagEditor({
           {tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#101A2C] text-white dark:bg-white/10 text-[11px] font-bold"
+              className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-[#D71920] text-white dark:bg-white/10 text-[11px] font-bold"
             >
               #{tag}
               <button
@@ -244,13 +244,13 @@ export function AutoTagEditor({
             }}
             disabled={remainingSlots === 0}
             placeholder="जैसे: झारखंड, राजनीति, शिक्षा"
-            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#101A2C] focus:border-[#D71920] outline-none transition-all disabled:opacity-50"
+            className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#D71920] focus:border-[#D71920] outline-none transition-all disabled:opacity-50"
           />
           <button
             type="button"
             disabled={remainingSlots === 0 || !input.trim()}
             onClick={() => commitInput(input)}
-            className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-white/[0.08] hover:bg-[#101A2C] hover:text-white disabled:opacity-45 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center transition-colors cursor-pointer shrink-0"
+            className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-white/[0.08] hover:bg-[#D71920] hover:text-white disabled:opacity-45 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center transition-colors cursor-pointer shrink-0"
             aria-label="Add tag"
           >
             <Plus className="w-3.5 h-3.5" />

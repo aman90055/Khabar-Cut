@@ -92,7 +92,7 @@ export function TrendingBoardClient({
             onClick={() => setCategory('all')}
             className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
               category === 'all'
-                ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#C8A45D] dark:text-[#101A2C] dark:border-[#C8A45D]'
+                ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#C8A45D] dark:text-[#101A2C] dark:border-[#C8A45D]'
                 : 'bg-[#F7F8FA] dark:bg-[#0B1220] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45]'
             }`}
           >
@@ -132,7 +132,7 @@ export function TrendingBoardClient({
                 idx === 0
                   ? 'bg-[#D71920] text-white'
                   : idx === 1
-                    ? 'bg-[#101A2C] text-[#DEC285]'
+                    ? 'bg-[#D71920] text-[#DEC285]'
                     : 'bg-[#C8A45D] text-[#101A2C]';
               return (
                 <article
@@ -206,7 +206,7 @@ export function TrendingBoardClient({
                         alt={art.title}
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#101A2C]/90 text-white text-[11px] font-black tabular-nums">
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#D71920]/90 text-white text-[11px] font-black tabular-nums">
                         #{String(rank).padStart(2, '0')}
                       </span>
                     </Link>

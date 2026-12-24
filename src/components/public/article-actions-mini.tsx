@@ -191,7 +191,7 @@ export function QuickShareButton({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
-                  className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#101A2C] hover:bg-[#1B2A44] text-white text-xs font-bold transition-colors"
+                  className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#D71920] hover:bg-[#D71920] text-white text-xs font-bold transition-colors"
                 >
                   X (Twitter)
                 </a>

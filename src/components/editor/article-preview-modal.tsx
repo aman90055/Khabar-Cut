@@ -62,7 +62,7 @@ export function ArticlePreviewModal({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Preview Header */}
-          <div className="px-4 sm:px-5 py-3 bg-[#101A2C] text-white flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 sm:px-5 py-3 bg-[#D71920] text-white flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="text-[10.5px] font-black uppercase tracking-[0.14em] text-[#DEC285]">
                 Live Preview

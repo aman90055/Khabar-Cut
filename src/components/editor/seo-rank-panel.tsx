@@ -265,7 +265,7 @@ export function SeoRankPanel({
                 type="button"
                 onClick={() => void handleAiOptimize()}
                 disabled={isOptimizing || title.trim().length < 4}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#101A2C] text-[#DEC285] hover:bg-[#1a2942] dark:bg-white/10 dark:text-[#DEC285] dark:hover:bg-white/15 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#D71920] text-[#DEC285] hover:bg-[#1a2942] dark:bg-white/10 dark:text-[#DEC285] dark:hover:bg-white/15 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 {isOptimizing ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -281,14 +281,14 @@ export function SeoRankPanel({
               onChange={(e) => onFocusKeywordChange(e.target.value)}
               maxLength={100}
               placeholder="जैसे: झारखंड बजट 2026, G20 Summit, लाहौर रेलवे प्रदर्शन"
-              className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#101A2C] focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
+              className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#D71920] focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
             />
           </div>
 
           {/* Live Google Search Snippet Preview */}
           <div className="rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] p-3.5 space-y-1">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-5 h-5 rounded-full bg-[#101A2C] text-white text-[9px] font-black flex items-center justify-center shrink-0">
+              <div className="w-5 h-5 rounded-full bg-[#D71920] text-white text-[9px] font-black flex items-center justify-center shrink-0">
                 K
               </div>
               <div className="min-w-0 leading-tight">
@@ -335,7 +335,7 @@ export function SeoRankPanel({
                 onChange={(e) => onMetaTitleChange(e.target.value)}
                 placeholder={title || 'SEO headline for Google…'}
                 maxLength={70}
-                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#101A2C] focus:border-[#D71920] outline-none transition-all"
+                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#D71920] focus:border-[#D71920] outline-none transition-all"
               />
             </div>
 
@@ -362,7 +362,7 @@ export function SeoRankPanel({
                 placeholder={excerpt || 'Ideal 110–160 chars summarizing the key news fact with focus keyword…'}
                 rows={compact ? 3 : 2}
                 maxLength={200}
-                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#101A2C] focus:border-[#D71920] outline-none transition-all resize-none"
+                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/70 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#D71920] focus:border-[#D71920] outline-none transition-all resize-none"
               />
             </div>
           </div>

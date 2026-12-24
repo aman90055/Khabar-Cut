@@ -88,7 +88,7 @@ export function AIRecommendations({
   }, [applyRecommendations]);
 
   return (
-    <div className="w-full bg-[#101A2C] text-white rounded-xl p-5 shadow-sm border border-[#1F2D45]">
+    <div className="w-full bg-[#D71920] text-white rounded-xl p-5 shadow-sm border border-[#1F2D45]">
       <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
         <div className="flex items-center gap-2">
           <Brain className="w-4 h-4 text-[#C8A45D]" />

@@ -202,7 +202,7 @@ export function EpaperViewer({
   return (
     <div className="min-h-screen bg-[#262B33] dark:bg-[#0D1117]">
       {/* ── Sticky E-Paper Control Toolbar (Hidden in Print) ── */}
-      <div className="no-print sticky top-16 lg:top-[108px] z-30 bg-[#101A2C] text-white border-b border-white/15 shadow-md">
+      <div className="no-print sticky top-16 lg:top-[108px] z-30 bg-[#D71920] text-white border-b border-white/15 shadow-md">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2.5">
           {/* Left: Edition Selector */}
           <div className="flex items-center gap-2 min-w-0">
@@ -214,7 +214,7 @@ export function EpaperViewer({
               aria-label="संस्करण चुनें"
               value={pageIdx}
               onChange={(e) => goToPage(Number(e.target.value))}
-              className="bg-[#1B2A44] border border-white/20 text-white text-xs font-bold rounded px-2.5 py-1.5 outline-none focus:border-[#C8A45D] cursor-pointer max-w-[160px] sm:max-w-none"
+              className="bg-[#D71920] border border-white/20 text-white text-xs font-bold rounded px-2.5 py-1.5 outline-none focus:border-[#C8A45D] cursor-pointer max-w-[160px] sm:max-w-none"
             >
               {pages.map((pg, idx) => (
                 <option key={pg.pageNumber} value={idx}>

@@ -133,7 +133,7 @@ export function AudioBriefingButton({
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
             status === 'playing'
               ? 'bg-[#D71920] text-white'
-              : 'bg-[#101A2C] text-[#DEC285] hover:bg-[#1B2A44] dark:bg-white/10 dark:hover:bg-white/15'
+              : 'bg-[#D71920] text-[#DEC285] hover:bg-[#D71920] dark:bg-white/10 dark:hover:bg-white/15'
           }`}
         >
           {status === 'playing' ? (

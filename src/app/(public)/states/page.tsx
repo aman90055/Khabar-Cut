@@ -106,7 +106,7 @@ export default async function StatesPage() {
 
         <Link
           href="/contact?type=tip"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#101A2C] dark:bg-[#D71920] text-white text-xs font-extrabold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors w-fit shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D71920] dark:bg-[#D71920] text-white text-xs font-extrabold hover:bg-[#D71920] dark:hover:bg-red-700 transition-colors w-fit shrink-0"
         >
           <Send className="w-3.5 h-3.5 text-[#C8A45D] dark:text-white" />
           अपने क्षेत्र की खबर भेजें

@@ -77,7 +77,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
               aria-pressed={layout === 'list'}
               className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 layout === 'list'
-                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                   : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
               }`}
             >
@@ -90,7 +90,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
               aria-pressed={layout === 'grid'}
               className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 layout === 'grid'
-                  ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                   : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
               }`}
             >
@@ -120,7 +120,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           onClick={() => handleFilterChange('all')}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
             activeCategory === 'all'
-              ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
+              ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
               : 'bg-white dark:bg-[#101A2C] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#101A2C]/40'
           }`}
         >
@@ -297,7 +297,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + 8)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#101A2C] dark:border-[#C8A45D] text-[#101A2C] dark:text-[#C8A45D] hover:bg-[#101A2C] hover:text-white dark:hover:bg-[#C8A45D] dark:hover:text-[#101A2C] text-xs font-extrabold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#101A2C] dark:border-[#C8A45D] text-[#101A2C] dark:text-[#C8A45D] hover:bg-[#D71920] hover:text-white dark:hover:bg-[#C8A45D] dark:hover:text-[#101A2C] text-xs font-extrabold transition-colors cursor-pointer"
           >
             और खबरें लोड करें ({remaining} शेष)
             <ChevronDown className="w-4 h-4" />

@@ -32,7 +32,7 @@ export function NewsroomTrustStrip() {
   return (
     <section
       aria-label="Newsroom Editorial Standards"
-      className="rounded-2xl bg-[#101A2C] text-white border border-[#1F2D45] p-5 sm:p-7 space-y-5"
+      className="rounded-2xl bg-[#D71920] text-white border border-[#1F2D45] p-5 sm:p-7 space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/10 pb-4">
         <div>

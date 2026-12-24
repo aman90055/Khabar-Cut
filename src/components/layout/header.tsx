@@ -367,7 +367,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   return (
     <>
       {/* ── Top Utility Bar (Primary Navy #101A2C) ── */}
-      <div className="bg-[#101A2C] text-slate-200 border-b border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
+      <div className="bg-[#D71920] text-slate-200 border-b border-white/10 text-[11px] font-medium py-1.5 px-4 hidden md:block no-print select-none">
         <div className="mx-auto max-w-[1440px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide">
             <span className="text-[#C8A45D] font-semibold tracking-wide shrink-0 tabular-nums">{istTime}</span>
@@ -820,7 +820,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                       aria-pressed={lang === 'en'}
                       className={`px-3 py-1 cursor-pointer ${
                         lang === 'en'
-                          ? 'bg-[#101A2C] dark:bg-[#D71920] text-white'
+                          ? 'bg-[#D71920] dark:bg-[#D71920] text-white'
                           : 'bg-white dark:bg-[#0D1526] text-gray-600 dark:text-gray-300'
                       }`}
                     >
@@ -890,7 +890,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           className="bg-[#D71920] text-white h-9 flex items-center overflow-hidden relative z-40 no-print"
         >
           <div className="flex items-center gap-0 h-full shrink-0">
-            <div className="flex items-center gap-1.5 bg-[#101A2C] h-full px-3.5 sm:px-4 text-[10.5px] font-black uppercase tracking-[0.12em] select-none">
+            <div className="flex items-center gap-1.5 bg-[#D71920] h-full px-3.5 sm:px-4 text-[10.5px] font-black uppercase tracking-[0.12em] select-none">
               <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse" />
               {lang === 'en' ? 'Breaking News' : 'ब्रेकिंग न्यूज़'}
             </div>
@@ -919,7 +919,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
             aria-pressed={tickerPaused}
             aria-label={tickerPaused ? 'ब्रेकिंग न्यूज़ टिकर चलाएं' : 'ब्रेकिंग न्यूज़ टिकर रोकें'}
             title={tickerPaused ? 'Play ticker' : 'Pause ticker'}
-            className="h-full px-3 bg-[#AE1218] hover:bg-[#101A2C] text-white transition-colors flex items-center justify-center shrink-0 border-l border-white/15 cursor-pointer"
+            className="h-full px-3 bg-[#AE1218] hover:bg-[#D71920] text-white transition-colors flex items-center justify-center shrink-0 border-l border-white/15 cursor-pointer"
           >
             {tickerPaused ? <Play className="w-3.5 h-3.5 fill-white" /> : <Pause className="w-3.5 h-3.5" />}
           </button>

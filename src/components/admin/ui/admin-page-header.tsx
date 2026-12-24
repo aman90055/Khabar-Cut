@@ -21,7 +21,7 @@ export function AdminPageHeader({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#101A2C]/10 dark:border-[#1F2D45] bg-[#101A2C] text-white px-5 sm:px-6 py-5 shadow-md relative overflow-hidden',
+        'rounded-2xl border border-[#101A2C]/10 dark:border-[#1F2D45] bg-[#D71920] text-white px-5 sm:px-6 py-5 shadow-md relative overflow-hidden',
         className
       )}
     >

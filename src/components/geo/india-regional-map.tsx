@@ -83,17 +83,17 @@ const ZONE_TABS: Array<{ key: ZoneKey; label: string }> = [
 ];
 
 const ZONE_COLORS: Record<string, string> = {
-  north: 'bg-[#101A2C] text-white hover:bg-[#D71920] border-[#101A2C]',
-  east: 'bg-[#D71920] text-white hover:bg-[#101A2C] border-[#D71920]',
-  central: 'bg-[#B45309] text-white hover:bg-[#101A2C] border-[#B45309]',
-  west: 'bg-[#1D4ED8] text-white hover:bg-[#101A2C] border-[#1D4ED8]',
-  south: 'bg-[#047857] text-white hover:bg-[#101A2C] border-[#047857]',
-  northeast: 'bg-[#6D28D9] text-white hover:bg-[#101A2C] border-[#6D28D9]',
-  ut: 'bg-[#C8A45D] text-[#101A2C] hover:bg-[#101A2C] hover:text-white border-[#C8A45D]',
+  north: 'bg-[#D71920] text-white hover:bg-[#D71920] border-[#101A2C]',
+  east: 'bg-[#D71920] text-white hover:bg-[#D71920] border-[#D71920]',
+  central: 'bg-[#B45309] text-white hover:bg-[#D71920] border-[#B45309]',
+  west: 'bg-[#1D4ED8] text-white hover:bg-[#D71920] border-[#1D4ED8]',
+  south: 'bg-[#047857] text-white hover:bg-[#D71920] border-[#047857]',
+  northeast: 'bg-[#6D28D9] text-white hover:bg-[#D71920] border-[#6D28D9]',
+  ut: 'bg-[#C8A45D] text-[#101A2C] hover:bg-[#D71920] hover:text-white border-[#C8A45D]',
 };
 
 const ZONE_LEGEND: Array<{ key: string; label: string; swatch: string }> = [
-  { key: 'north', label: 'उत्तर भारत', swatch: 'bg-[#101A2C]' },
+  { key: 'north', label: 'उत्तर भारत', swatch: 'bg-[#D71920]' },
   { key: 'east', label: 'पूर्व भारत', swatch: 'bg-[#D71920]' },
   { key: 'central', label: 'मध्य भारत', swatch: 'bg-[#B45309]' },
   { key: 'west', label: 'पश्चिम भारत', swatch: 'bg-[#1D4ED8]' },
@@ -270,7 +270,7 @@ export function IndiaRegionalMap({
                 onClick={() => setZone(tab.key)}
                 className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors border cursor-pointer ${
                   active
-                    ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
+                    ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
                     : 'bg-white dark:bg-[#0D1526] text-[#171A21] dark:text-slate-200 border-slate-200 dark:border-white/10 hover:border-[#D71920]'
                 }`}
               >
@@ -339,7 +339,7 @@ export function IndiaRegionalMap({
                   className="group flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1526] hover:border-[#D71920] hover:shadow-sm transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-lg bg-[#101A2C] dark:bg-[#D71920]/20 text-white dark:text-rose-300 font-black text-xs flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-lg bg-[#D71920] dark:bg-[#D71920]/20 text-white dark:text-rose-300 font-black text-xs flex items-center justify-center shrink-0">
                       {state.code}
                     </span>
                     <div className="min-w-0">

@@ -106,7 +106,7 @@ export function LiveTrendingWidget({
           onClick={() => setMode('trending')}
           className={`py-1.5 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
             mode === 'trending'
-              ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+              ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
               : 'text-[#727B89] dark:text-slate-300 hover:text-[#101A2C] dark:hover:text-white'
           }`}
         >
@@ -117,7 +117,7 @@ export function LiveTrendingWidget({
           onClick={() => setMode('most-read')}
           className={`py-1.5 text-[11px] font-bold rounded-md transition-colors cursor-pointer ${
             mode === 'most-read'
-              ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+              ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
               : 'text-[#727B89] dark:text-slate-300 hover:text-[#101A2C] dark:hover:text-white'
           }`}
         >

@@ -84,7 +84,7 @@ export function StateSelector() {
             onClick={() => setActiveStateIndex(idx)}
             className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
               activeStateIndex === idx
-                ? 'bg-[#101A2C] text-white dark:bg-[#D71920]'
+                ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
                 : 'bg-[#F7F8FA] dark:bg-white/5 text-[#171A21] dark:text-slate-300 hover:bg-[#ECEFF4] dark:hover:bg-white/10'
             }`}
           >

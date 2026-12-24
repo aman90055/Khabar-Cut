@@ -162,7 +162,7 @@ export function PushBellButton({
         className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors disabled:opacity-60 ${
           subscribed
             ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-            : 'bg-[#101A2C] hover:bg-[#1B2A44] text-white'
+            : 'bg-[#D71920] hover:bg-[#D71920] text-white'
         } ${className}`}
       >
         {busy ? (

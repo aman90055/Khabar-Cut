@@ -110,7 +110,7 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                 onClick={() => setTab(t.key)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
+                    ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
                     : 'border-[#E2E6ED] dark:border-[#1F2D45] text-[#555E6C] dark:text-slate-300 hover:border-[#D71920]'
                 }`}
               >
@@ -276,7 +276,7 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                     onClick={() => handlePrefChange({ fontSizeStep: idx })}
                     className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#101A2C] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
+                        ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
                         : 'bg-white dark:bg-[#101A2C] border-[#E2E6ED] dark:border-[#1F2D45] text-[#555E6C] dark:text-slate-300 hover:border-[#D71920]'
                     }`}
                   >
