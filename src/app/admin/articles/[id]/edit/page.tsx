@@ -841,46 +841,46 @@ export default function EditArticlePage({ params }: EditArticleProps) {
         {/* RIGHT: Compact 4-Tab Sticky Inspector Rail */}
         {!focusMode && (
           <aside className="space-y-4 lg:sticky lg:top-[76px]">
-            {/* Readiness + SEO Score Header Card */}
-            <div className="rounded-2xl bg-[#D71920] text-white p-4 shadow-md border border-[#1F2D45] space-y-3">
+            {/* Readiness + SEO Score Header Card (Clean White + Red Liquid UI) */}
+            <div className="rounded-2xl bg-white/95 dark:bg-[#0D1526] backdrop-blur-xl text-[#171A21] dark:text-white p-4 shadow-sm border border-slate-200/90 dark:border-[#1F2D45] border-t-2 border-t-[#D71920] space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-[0.12em] text-[#DEC285] block">
+                  <span className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 block">
                     Readiness
                   </span>
-                  <p className="text-2xl font-black tabular-nums mt-0.5">{readyPct}%</p>
+                  <p className="text-2xl font-black tabular-nums mt-0.5 text-[#171A21] dark:text-white">{readyPct}%</p>
                 </div>
-                <div className="border-l border-white/15 pl-3">
-                  <span className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 block">
+                <div className="border-l border-slate-200 dark:border-white/15 pl-3">
+                  <span className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 block">
                     SEO Rank Math
                   </span>
                   <p
                     className={`text-2xl font-black tabular-nums mt-0.5 ${
                       seoReport.score >= 80
-                        ? 'text-emerald-400'
+                        ? 'text-emerald-600 dark:text-emerald-400'
                         : seoReport.score >= 50
-                          ? 'text-[#DEC285]'
-                          : 'text-rose-400'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-[#D71920]'
                     }`}
                   >
                     {seoReport.score}/100
                   </p>
                 </div>
               </div>
-              <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+              <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/15 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    readyPct === 100 ? 'bg-emerald-400' : 'bg-[#C8A45D]'
+                    readyPct === 100 ? 'bg-emerald-500' : 'bg-[#D71920]'
                   }`}
                   style={{ width: `${readyPct}%` }}
                 />
               </div>
-              <ul className="grid grid-cols-2 gap-x-2 gap-y-1 pt-0.5">
+              <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5 pt-0.5">
                 {checklist.map((item) => (
                   <li
                     key={item.label}
                     className={`flex items-center gap-1.5 text-[10.5px] font-semibold truncate ${
-                      item.done ? 'text-emerald-300' : 'text-slate-400'
+                      item.done ? 'text-emerald-600 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {item.done ? (
