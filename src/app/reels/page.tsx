@@ -2,7 +2,11 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Film, ArrowLeft } from 'lucide-react';
-import { getActiveReelCategories, getPublishedReels } from '@/lib/db/reels';
+import {
+  getActiveReelCategories,
+  getPublishedReels,
+  getEditorialTeamForReels,
+} from '@/lib/db/reels';
 import { ReelsFeed } from '@/components/reels/reels-feed';
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 import { siteConfig } from '@/config/site';
@@ -28,15 +32,16 @@ export default async function ReelsPage() {
     getPublishedReels({ limit: 40 }),
     getActiveReelCategories(),
   ]);
+  const { team: staffAuthors, commentCounts } = await getEditorialTeamForReels(reels);
 
   if (reels.length === 0) {
     return (
-      <main className="min-h-screen bg-[#D71920] text-white flex flex-col justify-center px-4 py-12">
+      <main className="min-h-screen bg-white text-[#171A21] flex flex-col justify-center px-4 py-12">
         <h1 className="sr-only">खबर कट न्यूज़ रील्स (Short Video News)</h1>
         <div className="mx-auto max-w-xl w-full space-y-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D71920] hover:underline transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> होम पेज पर लौटें
           </Link>
@@ -63,7 +68,12 @@ export default async function ReelsPage() {
           </div>
         }
       >
-        <ReelsFeed reels={reels} categories={categories} />
+        <ReelsFeed
+          reels={reels}
+          categories={categories}
+          staffAuthors={staffAuthors}
+          initialCommentCounts={commentCounts}
+        />
       </Suspense>
     </>
   );

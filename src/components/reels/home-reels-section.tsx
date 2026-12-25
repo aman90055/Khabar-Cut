@@ -17,6 +17,7 @@ import {
   VolumeX,
   ArrowUpRight,
   Music2,
+  BadgeCheck,
 } from 'lucide-react';
 import type { ReelRecord } from '@/features/videos/types';
 import {
@@ -255,27 +256,27 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
   if (reels.length === 0) return null;
 
   return (
-    <section className="rounded-3xl bg-white dark:bg-[#0D1526] border border-slate-200/80 dark:border-white/10 p-4 sm:p-6 shadow-sm">
-      {/* Clean Instagram Reels Tray Header */}
+    <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 shadow-sm">
+      {/* Clean White + Red Reels Tray Header */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] flex items-center justify-center text-white shadow-md shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-[#D71920] flex items-center justify-center text-white shadow-sm shrink-0">
             <InstagramReelsIcon className="w-5 h-5" />
           </span>
           <div>
-            <h2 className="text-base sm:text-lg font-black tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-[#171A21] flex items-center gap-2">
               Reels
-              <span className="text-[11px] font-bold text-[#DD2A7B]">खबर कट</span>
+              <span className="text-[11px] font-bold text-[#D71920]">खबर कट</span>
             </h2>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">
-              स्वाइप करें और 60 सेकंड में बड़ी खबरें देखें
+            <p className="text-[11px] text-slate-500">
+              स्वाइप करें, लाइक/कमेंट करें और संपादकीय टीम को फॉलो करें
             </p>
           </div>
         </div>
 
         <Link
           href="/reels"
-          className="px-3.5 py-1.5 rounded-full bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-xs font-extrabold hover:opacity-90 transition flex items-center gap-1 shrink-0"
+          className="px-3.5 py-1.5 rounded-full bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold transition flex items-center gap-1 shrink-0 shadow-xs"
         >
           सभी रील्स <ChevronRight className="w-3.5 h-3.5" />
         </Link>
@@ -325,8 +326,16 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
                 <InstagramReelsIcon className="w-4.5 h-4.5" />
               </span>
 
-              {/* Bottom Title + Instagram View Count Overlay */}
+              {/* Bottom Creator + Title + View/Like Overlay */}
               <div className="absolute bottom-2.5 inset-x-2.5 space-y-1.5">
+                {reel.author?.display_name && (
+                  <p className="text-[10px] font-bold text-rose-100 flex items-center gap-1 truncate drop-shadow">
+                    <span className="truncate">{reel.author.display_name}</span>
+                    {reel.author.is_verified && (
+                      <BadgeCheck className="w-3 h-3 text-sky-400 shrink-0" />
+                    )}
+                  </p>
+                )}
                 <h3 className="text-[11.5px] sm:text-xs font-bold text-white line-clamp-2 leading-snug drop-shadow">
                   {reel.title}
                 </h3>
