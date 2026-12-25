@@ -4,24 +4,26 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   CheckCircle2,
-  FileText,
   Twitter,
   Facebook,
   Instagram,
-  Clock,
   ChevronRight,
   ShieldCheck,
-  Eye,
   Linkedin,
   Youtube,
 } from 'lucide-react';
 import { getPublicClient } from '@/lib/supabase/server';
-import { formatIstDate } from '@/lib/date';
 import { getCategoryLabel } from '@/lib/category-labels';
 import { siteConfig } from '@/config/site';
 import { safeJsonLd } from '@/utils/sanitize';
-import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
-import { EmptyStatePanel } from '@/components/public/empty-state-panel';
+import { QuickShareButton } from '@/components/public/article-actions-mini';
+import { AuthorFollowButton } from '@/components/authors/author-follow-button';
+import {
+  AuthorContentTabs,
+  type AuthorPostItem,
+  type AuthorReelItem,
+  type AuthorStoryItem,
+} from '@/components/authors/author-content-tabs';
 
 export const revalidate = 60;
 
@@ -115,7 +117,7 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
   const author = rawAuthor as AuthorProfileRow;
   const authorUserId = author.user_id || author.id;
 
-  const [recentRes, statsRes] = await Promise.all([
+  const [recentRes, statsRes, reelsRes, storiesRes, followRes] = await Promise.all([
     supabase
       .from('articles')
       .select(
@@ -131,7 +133,7 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
       .eq('visibility', 'PUBLIC')
       .is('deleted_at', null)
       .order('published_at', { ascending: false })
-      .limit(18),
+      .limit(24),
     supabase
       .from('articles')
       .select('view_count')
@@ -139,14 +141,95 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
       .eq('status', 'PUBLISHED')
       .eq('visibility', 'PUBLIC')
       .is('deleted_at', null),
+    supabase
+      .from('videos')
+      .select('id, title, slug, thumbnail_url, view_count, likes_count, created_at')
+      .in('author_id', Array.from(new Set([author.id, authorUserId])))
+      .eq('status', 'PUBLISHED')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(24),
+    supabase
+      .from('web_stories')
+      .select('id, title, slug, cover_image, published_at')
+      .in('author_id', Array.from(new Set([author.id, authorUserId])))
+      .eq('status', 'PUBLISHED')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(24),
+    supabase
+      .from('settings')
+      .select('value')
+      .eq('group', 'author_followers')
+      .eq('key', author.id)
+      .maybeSingle(),
   ]);
 
   const articles = (recentRes.data || []) as AuthorArticleRow[];
   const totalArticles = recentRes.count ?? articles.length;
-  const totalViews = ((statsRes.data || []) as Array<{ view_count?: number | null }>).reduce(
+  const articleViews = ((statsRes.data || []) as Array<{ view_count?: number | null }>).reduce(
     (sum, r) => sum + Number(r.view_count ?? 0),
     0
   );
+
+  const reels: AuthorReelItem[] = (
+    (reelsRes.data || []) as Array<{
+      id: string;
+      title: string;
+      slug: string;
+      thumbnail_url?: string | null;
+      view_count?: number | null;
+      likes_count?: number | null;
+      created_at: string;
+    }>
+  ).map((r) => ({
+    id: r.id,
+    title: r.title,
+    slug: r.slug,
+    thumbnailUrl: r.thumbnail_url ?? null,
+    viewCount: Number(r.view_count ?? 0),
+    likesCount: Number(r.likes_count ?? 0),
+    createdAt: r.created_at,
+  }));
+  const reelViews = reels.reduce((sum, r) => sum + r.viewCount, 0);
+  const totalViews = articleViews + reelViews;
+
+  const stories: AuthorStoryItem[] = (
+    (storiesRes.data || []) as Array<{
+      id: string;
+      title: string;
+      slug: string;
+      cover_image?: string | null;
+      published_at?: string | null;
+    }>
+  ).map((s) => ({
+    id: s.id,
+    title: s.title,
+    slug: s.slug,
+    coverImage: s.cover_image ?? null,
+    publishedAt: s.published_at ?? null,
+  }));
+
+  const followerArr = (followRes.data?.value as { followers?: unknown } | null)?.followers;
+  const followerCount = Array.isArray(followerArr) ? followerArr.length : 0;
+
+  const postItems: AuthorPostItem[] = articles.map((art) => {
+    const cat = Array.isArray(art.category) ? art.category[0] : art.category;
+    const img = Array.isArray(art.featured_image) ? art.featured_image[0] : art.featured_image;
+    const catSlug = cat?.slug || 'national';
+    return {
+      id: art.id,
+      title: art.title,
+      slug: art.slug,
+      catSlug,
+      catLabel: getCategoryLabel(catSlug, cat?.name),
+      imageUrl: img?.public_url || null,
+      imageAlt: img?.alt_text || art.title,
+      publishedAt: art.published_at ?? null,
+      readingTime: art.reading_time ?? null,
+      views: Number(art.view_count ?? 0),
+    };
+  });
 
   const visObj =
     author.social_links?.visibility && typeof author.social_links.visibility === 'object'
@@ -229,9 +312,9 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
           <span className="text-[#101A2C] dark:text-white font-bold">{author.display_name}</span>
         </nav>
 
-        {/* Journalist Profile Card */}
-        <section className="rounded-3xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
-          <div className="h-28 w-28 rounded-full overflow-hidden shrink-0 border-2 border-[#C8A45D] bg-white text-[#DEC285] shadow">
+        {/* Journalist Profile Card (Clean White + Red Liquid UI) */}
+        <section className="rounded-3xl border border-slate-200 border-t-[3px] border-t-[#D71920] bg-white p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
+          <div className="h-28 w-28 rounded-full overflow-hidden shrink-0 border-2 border-[#D71920]/30 bg-red-50 text-[#D71920] shadow-xs">
             {author.avatar_url ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -249,33 +332,38 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
 
           <div className="space-y-3 flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black text-[#101A2C] dark:text-white tracking-tight inline-flex items-center gap-1.5">
+              <h1 className="text-2xl sm:text-3xl font-black text-[#171A21] tracking-tight inline-flex items-center gap-1.5">
                 {author.display_name}
                 {author.is_verified && (
-                  <CheckCircle2 className="h-5 w-5 text-[#D71920] shrink-0" aria-label="Verified" />
+                  <CheckCircle2 className="h-5 w-5 text-blue-600 shrink-0" aria-label="Verified" />
                 )}
               </h1>
               {showDesignation && (
-                <span className="px-2.5 py-0.5 rounded-full border border-[#C8A45D]/50 bg-[#C8A45D]/10 text-[#8F6F2C] dark:text-[#DEC285] text-[10.5px] font-extrabold uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full border border-red-200 bg-red-50 text-[#D71920] text-[10.5px] font-extrabold uppercase tracking-wider">
                   {designation}
                 </span>
               )}
             </div>
 
             {showBio && (
-              <p className="text-sm text-[#555E6C] dark:text-slate-300 leading-relaxed max-w-2xl">
+              <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
                 {author.bio || 'खबर कट न्यूज़ रूम के लिए तथ्यपरक रिपोर्टिंग एवं संपादकीय लेखन।'}
               </p>
             )}
 
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1">
+              <AuthorFollowButton
+                authorId={author.id}
+                authorName={author.display_name}
+                initialCount={followerCount}
+              />
               {author.is_verified && (
                 <Link
                   href="/editorial-policy"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  सत्यापित संपादकीय प्रोफ़ाइल
+                  सत्यापित
                 </Link>
               )}
               <QuickShareButton
@@ -293,7 +381,7 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="p-2 bg-[#F7F8FA] dark:bg-[#0B1220] hover:border-[#D71920] hover:text-[#D71920] text-[#727B89] rounded-lg transition-colors border border-[#E2E6ED] dark:border-[#1F2D45]"
+                    className="p-2 bg-white hover:border-[#D71920] hover:text-[#D71920] text-slate-600 rounded-full transition-colors border border-slate-200"
                   >
                     <Icon className="h-3.5 w-3.5" />
                   </a>
@@ -302,22 +390,38 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
             </div>
           </div>
 
-          {/* Honest Aggregate Stats (respects showStats privacy toggle) */}
+          {/* Real Aggregate Stats */}
           {showStats && (
-            <div className="grid grid-cols-2 gap-4 border border-[#E2E6ED] dark:border-[#1F2D45] p-4 rounded-2xl bg-[#F7F8FA] dark:bg-[#0B1220] shrink-0 min-w-[210px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 gap-3 border border-slate-200 p-4 rounded-2xl bg-slate-50/70 shrink-0 min-w-[220px]">
               <div className="text-center">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#727B89] block">
-                  कुल रिपोर्ट्स
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  Posts
                 </span>
-                <p className="text-2xl font-black text-[#101A2C] dark:text-white mt-1 tabular-nums">
+                <p className="text-xl font-black text-[#171A21] mt-0.5 tabular-nums">
                   {totalArticles}
                 </p>
               </div>
-              <div className="text-center border-l border-[#E2E6ED] dark:border-[#1F2D45]">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#727B89] block">
-                  असली व्यूज़
+              <div className="text-center border-l border-slate-200">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  Reels
                 </span>
-                <p className="text-2xl font-black text-[#D71920] mt-1 tabular-nums">
+                <p className="text-xl font-black text-[#171A21] mt-0.5 tabular-nums">
+                  {reels.length}
+                </p>
+              </div>
+              <div className="text-center pt-2 border-t border-slate-200">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  Followers
+                </span>
+                <p className="text-xl font-black text-[#D71920] mt-0.5 tabular-nums">
+                  {followerCount.toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="text-center pt-2 border-t border-l border-slate-200">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  Real Views
+                </span>
+                <p className="text-xl font-black text-[#D71920] mt-0.5 tabular-nums">
                   {totalViews.toLocaleString('en-IN')}
                 </p>
               </div>
@@ -325,95 +429,13 @@ export default async function PublicAuthorProfilePage({ params }: PageParams) {
           )}
         </section>
 
-        {/* Published Articles Feed */}
-        <section className="space-y-5">
-          <h2 className="text-lg font-extrabold text-[#101A2C] dark:text-white flex items-center gap-2 border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-2.5">
-            <FileText className="h-5 w-5 text-[#D71920]" />
-            {author.display_name} की प्रकाशित खबरें ({totalArticles})
-          </h2>
-
-          {articles.length === 0 ? (
-            <EmptyStatePanel
-              icon={FileText}
-              title="अभी कोई प्रकाशित रिपोर्ट नहीं है"
-              description="इस पत्रकार द्वारा नई खबरें प्रकाशित होते ही वे यहाँ स्वतः दिखाई देंगी।"
-              primaryAction={{ label: 'ताज़ा खबरें पढ़ें', href: '/trending' }}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {articles.map((art) => {
-                const cat = Array.isArray(art.category) ? art.category[0] : art.category;
-                const img = Array.isArray(art.featured_image) ? art.featured_image[0] : art.featured_image;
-                const catSlug = cat?.slug || 'national';
-                const catLabel = getCategoryLabel(catSlug, cat?.name);
-                const href = `/${catSlug}/${art.slug}`;
-                const views = Number(art.view_count ?? 0);
-                return (
-                  <article
-                    key={art.id}
-                    className="border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] overflow-hidden flex flex-col hover:border-[#D71920] hover:shadow-md transition-all group rounded-2xl"
-                  >
-                    {img?.public_url && (
-                      <Link href={href} prefetch={false} className="block">
-                        <div className="aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-900 border-b border-[#E2E6ED] dark:border-[#1F2D45]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={img.public_url}
-                            alt={img.alt_text || art.title}
-                            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </div>
-                      </Link>
-                    )}
-
-                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                      <div className="space-y-1.5">
-                        <span className="text-[10.5px] text-[#D71920] font-extrabold uppercase tracking-wider block">
-                          {catLabel}
-                        </span>
-                        <Link href={href} prefetch={false}>
-                          <h3 className="text-[15px] font-extrabold text-[#101A2C] dark:text-white leading-snug line-clamp-2 group-hover:text-[#D71920] transition-colors">
-                            {art.title}
-                          </h3>
-                        </Link>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E2E6ED] dark:border-[#1F2D45] text-[11px] text-[#727B89]">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                            <Clock className="h-3 w-3" />
-                            {formatIstDate(art.published_at, true)}
-                          </span>
-                          {views > 0 && (
-                            <span className="inline-flex items-center gap-1 tabular-nums whitespace-nowrap">
-                              <Eye className="h-3 w-3" />
-                              {views}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <BookmarkButton
-                            article={{
-                              id: art.id,
-                              title: art.title,
-                              slug: art.slug,
-                              categorySlug: catSlug,
-                              categoryName: catLabel,
-                              imageUrl: img?.public_url || null,
-                              publishedAt: art.published_at ?? null,
-                              readingTime: art.reading_time ?? null,
-                            }}
-                          />
-                          <QuickShareButton title={art.title} href={href} />
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        {/* All / Posts / Reels / Story Tabs */}
+        <AuthorContentTabs
+          authorName={author.display_name}
+          posts={postItems}
+          reels={reels}
+          stories={stories}
+        />
       </div>
     </main>
   );
