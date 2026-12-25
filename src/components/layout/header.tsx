@@ -955,7 +955,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           ariaLabel="All sections menu"
           enableEdgeOpen
           showEdgeHandle
-          edgeHandleClassName="lg:hidden"
+          edgeHandleClassName=""
           zIndexClassName="z-[9100]"
         >
           {/* Drawer Header */}

@@ -14,7 +14,7 @@ export interface EdgeSwipeOptions {
   onClose: () => void;
   /** Drawer width in px used to normalize drag progress (default: 320) */
   width?: number;
-  /** Left-edge zone width in px where swipe-to-open can begin (default: 28) */
+  /** Left-edge zone width in px where swipe-to-open can begin (default: 68) */
   edgeWidth?: number;
   /** Disable edge-open gesture (e.g. when desktop sidebar is pinned open) */
   enableEdgeOpen?: boolean;
@@ -33,11 +33,12 @@ export interface EdgeSwipeState {
 function isScrollableHorizontally(el: EventTarget | null): boolean {
   let node = el instanceof HTMLElement ? el : null;
   while (node && node !== document.body) {
+    if (node.dataset.edgeHandle === 'true') return false;
     const style = window.getComputedStyle(node);
     const overflowX = style.overflowX;
     if (
       (overflowX === 'auto' || overflowX === 'scroll') &&
-      node.scrollWidth > node.clientWidth + 4
+      node.scrollWidth > node.clientWidth + 6
     ) {
       return true;
     }
@@ -47,15 +48,15 @@ function isScrollableHorizontally(el: EventTarget | null): boolean {
 }
 
 /**
- * Axis-locked horizontal edge-swipe gesture hook.
- * Tracks real-time finger drag without interfering with native vertical scroll.
+ * Unified Pointer + Touch axis-locked horizontal edge-swipe hook.
+ * Works reliably on Android, iOS, touch laptops, stylus, and desktop mouse drag.
  */
 export function useEdgeSwipe({
   open,
   onOpen,
   onClose,
   width = 320,
-  edgeWidth = 28,
+  edgeWidth = 68,
   enableEdgeOpen = true,
   enableSwipeClose = true,
   enabled = true,
@@ -79,6 +80,8 @@ export function useEdgeSwipe({
     if (!enabled) return;
 
     let active = false;
+    let pointerId: number | null = null;
+    let fromHandle = false;
     let mode: 'open' | 'close' | null = null;
     let axisLocked: 'x' | 'y' | null = null;
     let startX = 0;
@@ -90,24 +93,24 @@ export function useEdgeSwipe({
 
     const reset = () => {
       active = false;
+      pointerId = null;
+      fromHandle = false;
       mode = null;
       axisLocked = null;
       velocity = 0;
       setState({ isDragging: false, progress: openRef.current ? 1 : 0 });
     };
 
-    const handleTouchStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      const target = e.target as HTMLElement | null;
+    const startGesture = (clientX: number, clientY: number, target: HTMLElement | null, pid: number | null) => {
       if (target?.closest(IGNORE_SELECTOR)) return;
 
-      const touch = e.touches[0];
+      const isEdgeHandle = Boolean(target?.closest('[data-edge-handle="true"]'));
       const isOpenNow = openRef.current;
 
       if (!isOpenNow) {
         if (!enableEdgeOpen) return;
-        if (touch.clientX > edgeWidth) return;
-        if (isScrollableHorizontally(target)) return;
+        if (!isEdgeHandle && clientX > edgeWidth) return;
+        if (!isEdgeHandle && isScrollableHorizontally(target)) return;
         mode = 'open';
       } else {
         if (!enableSwipeClose) return;
@@ -115,25 +118,28 @@ export function useEdgeSwipe({
       }
 
       active = true;
-      axisLocked = null;
-      startX = touch.clientX;
-      startY = touch.clientY;
-      lastX = touch.clientX;
+      pointerId = pid;
+      fromHandle = isEdgeHandle;
+      axisLocked = isEdgeHandle ? 'x' : null;
+      startX = clientX;
+      startY = clientY;
+      lastX = clientX;
       lastTime = performance.now();
       velocity = 0;
       currentProgress = isOpenNow ? 1 : 0;
     };
 
-    const handleTouchMove = (e: TouchEvent) => {
-      if (!active || !mode || e.touches.length !== 1) return;
-      const touch = e.touches[0];
-      const dx = touch.clientX - startX;
-      const dy = touch.clientY - startY;
+    const moveGesture = (clientX: number, clientY: number, cancelable: boolean, preventDefault: () => void) => {
+      if (!active || !mode) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
 
       if (!axisLocked) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        // Require stronger horizontal intent so vertical scrolling always wins
-        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+
+        // Forgiving thumb-arc lock when starting from the left edge
+        const horizontalThreshold = mode === 'open' ? 0.72 : 1.05;
+        if (Math.abs(dx) >= Math.abs(dy) * horizontalThreshold) {
           if (mode === 'open' && dx <= 0) {
             reset();
             return;
@@ -146,6 +152,7 @@ export function useEdgeSwipe({
         } else {
           axisLocked = 'y';
           active = false;
+          pointerId = null;
           return;
         }
       }
@@ -154,26 +161,32 @@ export function useEdgeSwipe({
 
       const now = performance.now();
       const dt = Math.max(1, now - lastTime);
-      velocity = (touch.clientX - lastX) / dt; // px / ms
-      lastX = touch.clientX;
+      velocity = (clientX - lastX) / dt; // px / ms
+      lastX = clientX;
       lastTime = now;
 
-      const raw =
-        mode === 'open' ? dx / width : 1 + dx / width;
+      const raw = mode === 'open' ? dx / width : 1 + dx / width;
       currentProgress = Math.max(0, Math.min(1, raw));
 
-      // Prevent browser rubber-band scroll during confirmed horizontal drawer drag
-      if (e.cancelable) e.preventDefault();
+      if (cancelable) preventDefault();
       setState({ isDragging: true, progress: currentProgress });
     };
 
-    const handleTouchEnd = () => {
+    const endGesture = () => {
       if (!active || !mode) return;
+      const dxTotal = Math.abs(lastX - startX);
+
+      // If user tapped the edge handle cleanly without dragging, let its onClick handle opening
+      if (fromHandle && dxTotal < 6) {
+        reset();
+        return;
+      }
+
       if (axisLocked === 'x') {
         const shouldOpen =
           mode === 'open'
-            ? currentProgress >= 0.3 || velocity >= 0.42
-            : !(currentProgress <= 0.68 || velocity <= -0.42);
+            ? currentProgress >= 0.24 || velocity >= 0.32
+            : !(currentProgress <= 0.74 || velocity <= -0.32);
 
         if (shouldOpen && !openRef.current) {
           onOpenRef.current();
@@ -184,16 +197,45 @@ export function useEdgeSwipe({
       reset();
     };
 
-    window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('touchend', handleTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', reset, { passive: true });
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      startGesture(e.clientX, e.clientY, e.target as HTMLElement | null, e.pointerId);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (pointerId !== null && e.pointerId !== pointerId) return;
+      // Avoid accidental hover-drag with mouse if button released
+      if (e.pointerType === 'mouse' && e.buttons === 0 && active) {
+        endGesture();
+        return;
+      }
+      moveGesture(e.clientX, e.clientY, e.cancelable, () => e.preventDefault());
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (pointerId !== null && e.pointerId !== pointerId) return;
+      endGesture();
+    };
+
+    const onTouchMoveLock = (e: TouchEvent) => {
+      // Stop native browser horizontal scroll/bounce while actively dragging drawer
+      if (active && axisLocked === 'x' && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', reset, { passive: true });
+    window.addEventListener('touchmove', onTouchMoveLock, { passive: false });
 
     return () => {
-      window.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('touchcancel', reset);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', reset);
+      window.removeEventListener('touchmove', onTouchMoveLock);
     };
   }, [enabled, enableEdgeOpen, enableSwipeClose, width, edgeWidth]);
 

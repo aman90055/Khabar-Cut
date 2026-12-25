@@ -8,13 +8,13 @@ interface SwipeDrawerProps {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
-  /** Width of the drawer in px (clamped cleanly to max-w-[85vw] on small screens) */
+  /** Width of the drawer in px (clamped cleanly to max-w-[86vw] on small screens) */
   width?: number;
   /** ARIA label for the dialog */
   ariaLabel: string;
   /** Enable left-edge swipe to open when closed */
   enableEdgeOpen?: boolean;
-  /** Show a subtle tactile pull-tab pill along the left screen edge on mobile/touch */
+  /** Show a subtle tactile pull-tab pill along the left screen edge */
   showEdgeHandle?: boolean;
   /** Optional class override for edge handle visibility (e.g. 'md:hidden') */
   edgeHandleClassName?: string;
@@ -26,10 +26,10 @@ interface SwipeDrawerProps {
 
 /**
  * Tough, 60fps GPU-accelerated left sliding navigation drawer with:
- * - Real-time left-edge swipe-to-open
+ * - Wide, forgiving left-edge swipe-to-open (touch, mouse, stylus, trackpad)
+ * - Generous invisible thumb grip hot-zone around the visible red pull-handle pill
  * - Real-time swipe-left-to-close with velocity flick detection
- * - Backdrop opacity scrubbed smoothly with drag progress
- * - Subtle tactile edge handle pill on touch screens
+ * - Scrubbed backdrop opacity tied directly to drag progress
  * - Scroll lock + Escape key + accessible dialog semantics
  */
 export function SwipeDrawer({
@@ -49,7 +49,7 @@ export function SwipeDrawer({
     onOpen,
     onClose,
     width,
-    edgeWidth: 32,
+    edgeWidth: 68,
     enableEdgeOpen,
     enableSwipeClose: true,
     enabled: true,
@@ -92,15 +92,18 @@ export function SwipeDrawer({
 
   return (
     <>
-      {/* Subtle tactile edge pull-handle pill for quick swipe discovery */}
+      {/* Generous left-edge thumb drag hot-zone + visible red pull-handle pill */}
       {showEdgeHandle && enableEdgeOpen && !open && !isDragging && (
         <button
           type="button"
+          data-edge-handle="true"
           onClick={onOpen}
           aria-label={`Open ${ariaLabel}`}
-          title="स्वाइप या टैप करके मेनू खोलें"
-          className={`fixed left-0 top-1/2 -translate-y-1/2 z-[180] w-1.5 h-16 rounded-r-full bg-[#D71920]/45 hover:bg-[#D71920] hover:w-2.5 active:w-2.5 transition-all cursor-pointer touch-manipulation ${edgeHandleClassName}`}
-        />
+          title="दाएँ स्वाइप या टैप करके मेनू खोलें"
+          className={`fixed left-0 top-1/2 -translate-y-1/2 z-[220] w-7 h-28 flex items-center justify-start cursor-grab active:cursor-grabbing touch-none group ${edgeHandleClassName}`}
+        >
+          <span className="w-1.5 h-16 rounded-r-full bg-[#D71920]/60 group-hover:bg-[#D71920] group-hover:w-2 group-active:bg-[#AE1218] group-active:w-2.5 transition-all shadow-sm" />
+        </button>
       )}
 
       {shouldShowOverlay && (
@@ -134,14 +137,14 @@ export function SwipeDrawer({
                   ? 'none'
                   : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
-              className="relative h-[100dvh] bg-white shadow-2xl border-r border-slate-200 flex flex-col overflow-hidden overscroll-contain touch-pan-y pb-[env(safe-area-inset-bottom)] will-change-transform"
+              className="relative h-[100dvh] bg-white shadow-2xl border-r border-slate-200 flex flex-col overflow-hidden overscroll-contain touch-pan-y pb-[env(safe-area-inset-bottom)] will-change-transform select-none"
             >
               {children}
 
               {/* Subtle right-side drag grip indicator inside the drawer */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-slate-300/75"
+                className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-1 h-12 rounded-full bg-slate-300/80"
               />
             </aside>
           </div>
