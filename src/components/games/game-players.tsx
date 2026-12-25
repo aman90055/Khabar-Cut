@@ -1013,6 +1013,19 @@ function CoinCatcherGame({ variant }: { variant: 'island-quest' | 'sky-jumper' }
 
 /* ───────────────────────── ROUTER ───────────────────────── */
 export function GamePlayer({ slug }: { slug: GameSlug }) {
+  React.useEffect(() => {
+    const key = `kc_game_played_${slug}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {}
+    fetch('/api/games/play', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug }),
+    }).catch(() => {});
+  }, [slug]);
+
   switch (slug) {
     case 'tic-tac-toe':
       return <TicTacToeGame />;

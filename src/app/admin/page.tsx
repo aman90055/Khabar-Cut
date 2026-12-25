@@ -67,6 +67,17 @@ interface Stats {
   seoRowsCount?: number;
   totalViews?: number;
   todayArticles?: number;
+  todayVisits?: number;
+  todayUniqueVisitors?: number;
+  activeNow?: number;
+  reelViews?: number;
+  reelLikes?: number;
+  reelShares?: number;
+  reelCommentsCount?: number;
+  followersCount?: number;
+  subscribersCount?: number;
+  pushSubscribersCount?: number;
+  gamePlaysCount?: number;
 }
 
 interface Article {
@@ -393,67 +404,76 @@ export default function AdminDashboardPage() {
 
     const base: StatCardDef[] = [
       {
+        title: 'Today Visits',
+        value: stats.todayVisits ?? 0,
+        sub: `${stats.todayUniqueVisitors ?? 0} यूनिक · ${stats.activeNow ?? 0} लाइव (30m)`,
+        icon: TrendingUp,
+        iconCls: 'bg-red-50 text-[#D71920]',
+        accent: 'from-[#D71920] to-rose-500',
+        href: '/admin/analytics',
+      },
+      {
+        title: 'Article Views',
+        value: stats.totalViews ?? 0,
+        sub: `${stats.publishedArticles ?? 0} पब्लिश्ड · बॉट-फ्री रियल`,
+        icon: Eye,
+        iconCls: 'bg-emerald-50 text-emerald-600',
+        accent: 'from-emerald-500 to-teal-400',
+        href: '/admin/analytics',
+      },
+      {
+        title: 'Reels Engagement',
+        value: stats.reelViews ?? 0,
+        sub: `${stats.reelLikes ?? 0} लाइक · ${stats.reelCommentsCount ?? 0} कमेंट`,
+        icon: Film,
+        iconCls: 'bg-rose-50 text-[#D71920]',
+        accent: 'from-[#D71920] to-pink-500',
+        href: '/admin/reels',
+      },
+      {
+        title: 'Live Readers Now',
+        value: stats.activeNow ?? 0,
+        sub: `${stats.followersCount ?? 0} फॉलोअर्स · ${stats.pushSubscribersCount ?? 0} पुश`,
+        icon: Radio,
+        iconCls: 'bg-emerald-50 text-emerald-700',
+        accent: 'from-emerald-500 to-green-400',
+        href: '/admin/analytics',
+      },
+      {
+        title: 'Subscribers & Games',
+        value: stats.subscribersCount ?? 0,
+        sub: `${stats.gamePlaysCount ?? 0} गेम प्ले · ${stats.webStoriesCount ?? 0} स्टोरी`,
+        icon: Users,
+        iconCls: 'bg-slate-100 text-[#171A21]',
+        accent: 'from-slate-500 to-slate-400',
+        href: '/admin/newsletters',
+      },
+      {
         title: 'Published News',
         value: stats.publishedArticles ?? 0,
         sub: `${stats.todayArticles ?? 0} आज · ${stats.totalArticles ?? 0} कुल`,
         icon: CheckCircle2,
-        iconCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+        iconCls: 'bg-emerald-50 text-emerald-600',
         accent: 'from-emerald-500 to-teal-400',
         href: '/admin/articles?status=PUBLISHED',
-      },
-      {
-        title: 'Total Views',
-        value: stats.totalViews ?? 0,
-        sub: 'सभी पब्लिश्ड रीड्स',
-        icon: Eye,
-        iconCls: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
-        accent: 'from-indigo-500 to-blue-400',
-        href: '/admin/analytics',
-      },
-      {
-        title: 'Reels Studio',
-        value: stats.reelsCount ?? 0,
-        sub: '9:16 वर्टिकल वीडियो',
-        icon: Film,
-        iconCls: 'bg-rose-50 text-[#D71920] dark:bg-[#D71920]/15 dark:text-rose-400',
-        accent: 'from-[#D71920] to-pink-500',
-        href: '/admin/reels',
       },
       {
         title: 'Breaking Ticker',
         value: stats.breakingActive ?? 0,
         sub: 'लाइव अलर्ट्स सक्रिय',
         icon: AlertCircle,
-        iconCls: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400',
+        iconCls: 'bg-red-50 text-red-600',
         accent: 'from-red-600 to-rose-400',
         href: '/admin/breaking-news',
       },
       {
         title: 'Pending Review',
         value: stats.reviewArticles ?? 0,
-        sub: `${stats.draftArticles ?? 0} ड्राफ्ट्स`,
+        sub: `${stats.draftArticles ?? 0} ड्राफ्ट · ${stats.pendingComments ?? 0} कमेंट`,
         icon: Clock,
-        iconCls: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+        iconCls: 'bg-sky-50 text-sky-600',
         accent: 'from-sky-500 to-cyan-400',
         href: '/admin/articles?status=IN_REVIEW',
-      },
-      {
-        title: 'Pending Comments',
-        value: stats.pendingComments ?? 0,
-        sub: 'मॉडरेशन कतार',
-        icon: MessageSquare,
-        iconCls: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
-        accent: 'from-purple-500 to-fuchsia-400',
-        href: '/admin/comments',
-      },
-      {
-        title: 'All Articles',
-        value: stats.totalArticles ?? 0,
-        sub: `${stats.scheduledArticles ?? 0} शेड्यूल्ड`,
-        icon: FileText,
-        iconCls: 'bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200',
-        accent: 'from-slate-500 to-slate-400',
-        href: '/admin/articles',
       },
     ];
 

@@ -12,13 +12,12 @@ import {
   parseOS,
   toPct,
 } from '@/lib/analytics/insights';
+import { isBotUserAgent, isUtilityPath, getIstStartOfTodayIso } from '@/lib/analytics/bot-filter';
 
 export const dynamic = 'force-dynamic';
 
 const VALID_RANGES = new Set<AnalyticsRangeKey>(['today', '7d', '30d', '90d', 'all']);
 const PERSONAL_ROLES = new Set(['ceo', 'reporter', 'district-reporter', 'contributor']);
-const BOT_UA_PATTERN =
-  /bot|crawler|spider|slurp|headless|lighthouse|pagespeed|vercel-screenshot|vercel-favicon|uptime|pingdom|curl\/|wget\/|python-requests|go-http-client|facebookexternalhit|twitterbot|whatsapp|linkedinbot|embedly|quora|pinterest|mediapartners/i;
 
 function safeDecodePath(rawPath: string): string {
   try {
@@ -48,8 +47,7 @@ function getRangeBounds(range: AnalyticsRangeKey): {
     return { currentFrom: null, prevFrom: null, prevTo: null, now };
   }
   if (range === 'today') {
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = new Date(getIstStartOfTodayIso(now));
     const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
     return { currentFrom: startOfToday, prevFrom: startOfYesterday, prevTo: startOfToday, now };
   }
@@ -166,7 +164,7 @@ export async function GET(request: Request) {
           ? (() => {
               let pQ = supabase
                 .from('analytics')
-                .select('ip_hash, session_id, user_agent')
+                .select('ip_hash, session_id, user_agent, page_path')
                 .is('deleted_at', null)
                 .gte('created_at', prevFrom.toISOString())
                 .lt('created_at', prevTo.toISOString())
@@ -180,18 +178,22 @@ export async function GET(request: Request) {
 
       const [curRes, prevRes] = await Promise.all([curQ, prevPromise]);
       currentEvents = ((curRes.data || []) as RawAnalyticsRow[]).filter(
-        (ev) => !BOT_UA_PATTERN.test(ev.user_agent || '')
+        (ev) => !isBotUserAgent(ev.user_agent) && !isUtilityPath(ev.page_path)
       );
       prevEvents = (
-        (prevRes.data || []) as Array<{ ip_hash: string | null; session_id: string | null; user_agent?: string | null }>
-      ).filter((ev) => !BOT_UA_PATTERN.test(ev.user_agent || ''));
+        (prevRes.data || []) as Array<{ ip_hash: string | null; session_id: string | null; user_agent?: string | null; page_path?: string | null }>
+      ).filter((ev) => !isBotUserAgent(ev.user_agent) && !isUtilityPath(ev.page_path));
     }
 
     // 3. Newsroom-wide engagement extras (ONLY for full scope)
     let newsroom: AnalyticsApiResponse['summary']['newsroom'] = undefined;
     if (!isPersonal) {
       const [videosRes, commentsRes, subsRes] = await Promise.all([
-        supabase.from('videos').select('view_count, likes_count').is('deleted_at', null),
+        supabase
+          .from('videos')
+          .select('view_count, likes_count')
+          .eq('status', 'PUBLISHED')
+          .is('deleted_at', null),
         supabase.from('comments').select('id', { count: 'exact', head: true }).is('deleted_at', null),
         supabase.from('subscribers').select('id', { count: 'exact', head: true }).is('deleted_at', null),
       ]);
@@ -319,7 +321,9 @@ export async function GET(request: Request) {
 
       if (!isPersonal && ev.page_path) {
         const cleanPath = safeDecodePath(ev.page_path.split('?')[0] || '/');
-        pagePathMap.set(cleanPath, (pagePathMap.get(cleanPath) || 0) + 1);
+        if (!isUtilityPath(cleanPath)) {
+          pagePathMap.set(cleanPath, (pagePathMap.get(cleanPath) || 0) + 1);
+        }
       }
 
       const dayKey = toIstDateKey(ev.created_at);

@@ -105,7 +105,7 @@ export default function AIAnchorPage() {
                 <label className="text-[10px] font-bold text-zinc-500 uppercase">Anchor Gender</label>
                 <select
                   value={gender}
-                  onChange={(e: any) => setGender(e.target.value)}
+                  onChange={(e) => setGender(e.target.value as 'male' | 'female')}
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-red-500 focus:outline-none font-bold"
                 >
                   <option value="female">Female Voice</option>
@@ -117,7 +117,7 @@ export default function AIAnchorPage() {
                 <label className="text-[10px] font-bold text-zinc-500 uppercase">Language Profile</label>
                 <select
                   value={language}
-                  onChange={(e: any) => setLanguage(e.target.value)}
+                  onChange={(e) => setLanguage(e.target.value as 'en' | 'hi')}
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-red-500 focus:outline-none font-bold"
                 >
                   <option value="en">English (Default)</option>
@@ -187,12 +187,12 @@ export default function AIAnchorPage() {
           <div className="h-16 bg-zinc-900 border-t border-zinc-850 p-4 flex items-center justify-center gap-1.5">
             {isPlaying ? (
               <div className="flex items-end gap-1 h-8">
-                {Array.from({ length: 15 }).map((_, idx) => (
+                {[12, 22, 16, 28, 20, 30, 14, 24, 18, 29, 15, 26, 19, 24, 13].map((h, idx) => (
                   <div
                     key={idx}
                     className="w-1 bg-emerald-500 rounded-full animate-wave-bar"
                     style={{
-                      height: `${10 + Math.random() * 22}px`,
+                      height: `${h}px`,
                       animationDelay: `${idx * 0.08}s`,
                     }}
                   />

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AnalyticsService } from '@/server/services/analytics-service';
 import { RateLimiter } from '@/lib/rate-limiter';
+import { requireAuth } from '@/middleware/rbac';
+import { isBotUserAgent, isUtilityPath } from '@/lib/analytics/bot-filter';
 
 const pageviewSchema = z.object({
   pagePath: z
@@ -15,9 +17,6 @@ const pageviewSchema = z.object({
   sessionId: z.string().trim().max(120).optional(),
   deviceType: z.enum(['Mobile', 'Desktop', 'Tablet', 'mobile', 'desktop', 'tablet']).optional(),
 });
-
-const BOT_UA_PATTERN =
-  /bot|crawler|spider|slurp|headless|lighthouse|pagespeed|vercel-screenshot|vercel-favicon|uptime|pingdom|curl\/|wget\/|python-requests|go-http-client|facebookexternalhit|twitterbot|whatsapp|linkedinbot|embedly|quora|pinterest|mediapartners/i;
 
 function safeDecodePath(rawPath: string): string {
   try {
@@ -36,7 +35,7 @@ const pageviewLimiter = new RateLimiter({
 export async function POST(request: Request) {
   try {
     const userAgent = request.headers.get('user-agent')?.slice(0, 500) ?? '';
-    if (BOT_UA_PATTERN.test(userAgent)) {
+    if (isBotUserAgent(userAgent)) {
       return NextResponse.json({ success: true, ignored: 'bot' });
     }
 
@@ -61,6 +60,23 @@ export async function POST(request: Request) {
 
     const body = parsed.data;
     const decodedPath = safeDecodePath(body.pagePath);
+
+    // Ignore internal/auth/utility paths so Top Pages & Visits stay 100% real reader traffic
+    if (isUtilityPath(decodedPath)) {
+      return NextResponse.json({ success: true, ignored: 'utility_path' });
+    }
+
+    // Ignore logged-in Staff/Admin self-visits so team testing doesn't inflate reader metrics
+    try {
+      const authUser = await requireAuth();
+      const roleSlug = authUser?.role?.slug?.toLowerCase() || '';
+      const roleLevel = authUser?.role?.level ?? 100;
+      if (roleSlug && roleSlug !== 'reader' && roleSlug !== 'guest' && roleLevel <= 49) {
+        return NextResponse.json({ success: true, ignored: 'staff_self_visit' });
+      }
+    } catch {
+      // Anonymous reader — continue tracking normally
+    }
 
     // Geographic detection from Edge CDN headers (Vercel / Cloudflare)
     const country =

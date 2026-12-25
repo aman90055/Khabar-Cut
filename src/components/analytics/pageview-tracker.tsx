@@ -21,8 +21,16 @@ export function PageViewTracker() {
   const lastPath = useRef<string | null>(null);
 
   useEffect(() => {
-    // Avoid tracking admin or internal API routes
-    if (!pathname || pathname.startsWith('/admin') || pathname.startsWith('/api')) {
+    // Avoid tracking admin, auth, profile or internal API routes
+    if (
+      !pathname ||
+      pathname.startsWith('/admin') ||
+      pathname.startsWith('/api') ||
+      pathname.startsWith('/login') ||
+      pathname.startsWith('/signup') ||
+      pathname.startsWith('/profile') ||
+      pathname.startsWith('/verify-press')
+    ) {
       return;
     }
 

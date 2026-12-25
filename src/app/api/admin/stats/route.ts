@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
+import { isBotUserAgent, isUtilityPath, getIstStartOfTodayIso } from '@/lib/analytics/bot-filter';
 
 export type DashboardScope =
   | 'executive'
@@ -226,6 +227,12 @@ export async function GET() {
       { count: leadsCount },
       { count: usersCount },
       { data: staffUsers },
+      { data: todayEventsRaw },
+      { data: liveVideosRaw },
+      { count: webStoriesCount },
+      { count: subscribersCount },
+      { count: pushSubscribersCount },
+      { data: settingsStatsRaw },
     ] = await Promise.all([
       artTotalQ,
       artPubQ,
@@ -236,7 +243,7 @@ export async function GET() {
       viewsQ,
       topQ,
       recentQ,
-      supabase.from('videos').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+      supabase.from('videos').select('id', { count: 'exact', head: true }).eq('status', 'PUBLISHED').is('deleted_at', null),
       scope === 'executive' || scope === 'editorial'
         ? supabase.from('breaking_news').select('id', { count: 'exact', head: true }).eq('is_active', true)
         : Promise.resolve({ count: 0 }),
@@ -258,7 +265,73 @@ export async function GET() {
             .order('last_login_at', { ascending: false, nullsFirst: false })
             .limit(10)
         : Promise.resolve({ data: [] }),
+      supabase
+        .from('analytics')
+        .select('session_id, ip_hash, user_agent, page_path, created_at')
+        .is('deleted_at', null)
+        .gte('created_at', getIstStartOfTodayIso())
+        .limit(5000),
+      supabase
+        .from('videos')
+        .select('view_count, likes_count, shares_count')
+        .eq('status', 'PUBLISHED')
+        .is('deleted_at', null),
+      supabase
+        .from('web_stories')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'PUBLISHED')
+        .is('deleted_at', null),
+      supabase.from('subscribers').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+      supabase.from('push_subscriptions').select('id', { count: 'exact', head: true }),
+      supabase
+        .from('settings')
+        .select('group, value')
+        .in('group', ['author_followers', 'reel_comments', 'game_plays']),
     ]);
+
+    const realTodayEvents = ((todayEventsRaw || []) as Array<{
+      session_id?: string | null;
+      ip_hash?: string | null;
+      user_agent?: string | null;
+      page_path?: string | null;
+      created_at?: string | null;
+    }>).filter((ev) => !isBotUserAgent(ev.user_agent) && !isUtilityPath(ev.page_path));
+
+    const todayVisits = realTodayEvents.length;
+    const todayUniqueVisitors = new Set(
+      realTodayEvents.map((e) => e.ip_hash || e.session_id).filter(Boolean)
+    ).size;
+    const thirtyMinAgoMs = Date.now() - 30 * 60 * 1000;
+    const activeNow = new Set(
+      realTodayEvents
+        .filter((e) => e.created_at && new Date(e.created_at).getTime() >= thirtyMinAgoMs)
+        .map((e) => e.ip_hash || e.session_id)
+        .filter(Boolean)
+    ).size;
+
+    const liveVids = (liveVideosRaw || []) as Array<{
+      view_count?: number | null;
+      likes_count?: number | null;
+      shares_count?: number | null;
+    }>;
+    const reelViews = liveVids.reduce((sum, v) => sum + Number(v.view_count || 0), 0);
+    const reelLikes = liveVids.reduce((sum, v) => sum + Number(v.likes_count || 0), 0);
+    const reelShares = liveVids.reduce((sum, v) => sum + Number(v.shares_count || 0), 0);
+
+    let followersCount = 0;
+    let reelCommentsCount = 0;
+    let gamePlaysCount = 0;
+    for (const row of (settingsStatsRaw || []) as Array<{ group: string; value: Record<string, unknown> | null }>) {
+      if (row.group === 'author_followers') {
+        const arr = row.value?.followers;
+        if (Array.isArray(arr)) followersCount += arr.length;
+      } else if (row.group === 'reel_comments') {
+        const arr = row.value?.items;
+        if (Array.isArray(arr)) reelCommentsCount += arr.length;
+      } else if (row.group === 'game_plays') {
+        gamePlaysCount += Number(row.value?.plays || 0);
+      }
+    }
 
     const totalViews = (viewsData || []).reduce(
       (sum: number, a: { view_count: number | null }) => sum + (a.view_count || 0),
@@ -301,6 +374,18 @@ export async function GET() {
             : {}),
           totalViews,
           todayArticles: todayArticles ?? 0,
+          todayVisits,
+          todayUniqueVisitors,
+          activeNow,
+          reelViews,
+          reelLikes,
+          reelShares,
+          reelCommentsCount,
+          followersCount,
+          webStoriesCount: webStoriesCount ?? 0,
+          subscribersCount: subscribersCount ?? 0,
+          pushSubscribersCount: pushSubscribersCount ?? 0,
+          gamePlaysCount,
         },
         topArticles: topArticles ?? [],
         recentArticles: recentArticles ?? [],
