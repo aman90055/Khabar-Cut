@@ -60,7 +60,6 @@ export function AdminShell({ user, children }: AdminShellProps) {
         <AdminSidebar
           userRoleSlug={user.role.slug}
           userRoleLevel={user.role.level}
-          onCollapse={toggleSidebar}
         />
       </aside>
 

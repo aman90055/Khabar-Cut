@@ -45,7 +45,6 @@ import {
   Mic,
   Workflow,
   ClipboardCheck,
-  PanelLeftClose,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { adminNavigation, type NavItem } from '@/config/navigation';
@@ -163,14 +162,12 @@ const GROUPS: NavGroup[] = [
 interface AdminSidebarProps {
   userRoleSlug?: string;
   userRoleLevel?: number;
-  onCollapse?: () => void;
   onCloseMobile?: () => void;
 }
 
 export function AdminSidebar({
   userRoleSlug = 'super-admin',
   userRoleLevel = 0,
-  onCollapse,
   onCloseMobile,
 }: AdminSidebarProps) {
   const pathname = usePathname();
@@ -299,17 +296,6 @@ export function AdminSidebar({
               className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer shrink-0 touch-manipulation"
             >
               <X className="w-4 h-4" />
-            </button>
-          )}
-          {onCollapse && (
-            <button
-              type="button"
-              onClick={onCollapse}
-              title="सेक्शन पैनल छुपाएं (Ctrl+\)"
-              aria-label="Hide sidebar sections"
-              className="hidden md:inline-flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <PanelLeftClose className="w-4 h-4" />
             </button>
           )}
         </div>

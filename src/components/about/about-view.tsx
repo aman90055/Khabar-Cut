@@ -235,7 +235,7 @@ export function AboutView({
   leaders: PublicLeaderCard[];
   stats: AboutLiveStats;
 }) {
-  const { lang, setLang } = useLanguage();
+  const { lang } = useLanguage();
   const t = COPY[lang];
 
   const pillarIcons = [Target, ShieldCheck, Globe];
@@ -243,47 +243,14 @@ export function AboutView({
 
   return (
     <main className="mx-auto max-w-[1320px] px-4 sm:px-6 xl:px-10 py-8 sm:py-10 space-y-14 sm:space-y-16">
-      {/* Breadcrumb & Quick Language Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#727B89]">
-          <Link href="/" className="hover:text-[#D71920] transition-colors">
-            {t.home}
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="font-bold text-[#101A2C] dark:text-white">{t.aboutBreadcrumb}</span>
-        </nav>
-
-        <div
-          className="inline-flex items-center rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D1526] p-0.5 text-[11px] font-bold shadow-xs"
-          role="group"
-          aria-label="Page language"
-        >
-          <button
-            type="button"
-            onClick={() => setLang('hi')}
-            aria-pressed={lang === 'hi'}
-            className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-              lang === 'hi'
-                ? 'bg-[#D71920] text-white'
-                : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
-            }`}
-          >
-            हिंदी
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            aria-pressed={lang === 'en'}
-            className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-              lang === 'en'
-                ? 'bg-[#D71920] dark:bg-[#D71920] text-white'
-                : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
-            }`}
-          >
-            English
-          </button>
-        </div>
-      </div>
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500">
+        <Link href="/" className="hover:text-[#D71920] transition-colors">
+          {t.home}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <span className="font-bold text-[#171A21]">{t.aboutBreadcrumb}</span>
+      </nav>
 
       {/* Editorial Asymmetric Hero Masthead (Clean White + Red Liquid UI) */}
       <section className="relative overflow-hidden rounded-3xl bg-white text-[#171A21] border border-slate-200 border-t-[3px] border-t-[#D71920] shadow-sm">
