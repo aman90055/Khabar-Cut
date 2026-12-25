@@ -1110,14 +1110,15 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           className="bg-[#D71920] text-white h-9 flex items-center overflow-hidden relative z-40 no-print"
         >
           <div className="flex items-center gap-0 h-full shrink-0">
-            <div className="flex items-center gap-1.5 bg-white h-full px-3.5 sm:px-4 text-[10.5px] font-black uppercase tracking-[0.12em] select-none">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse" />
-              {lang === 'en' ? 'Breaking News' : 'ब्रेकिंग न्यूज़'}
+            <div className="flex items-center gap-1.5 bg-white text-[#D71920] h-full px-2.5 sm:px-4 text-[10px] sm:text-[10.5px] font-black uppercase tracking-[0.08em] sm:tracking-[0.12em] select-none whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] animate-pulse shrink-0" />
+              <span className="sm:hidden">{lang === 'en' ? 'Breaking' : 'ब्रेकिंग'}</span>
+              <span className="hidden sm:inline">{lang === 'en' ? 'Breaking News' : 'ब्रेकिंग न्यूज़'}</span>
             </div>
-            <div className="w-0 h-0 border-t-[18px] border-b-[18px] border-l-[9px] border-t-transparent border-b-transparent border-l-[#101A2C]" />
+            <div className="w-0 h-0 border-t-[18px] border-b-[18px] border-l-[9px] border-t-transparent border-b-transparent border-l-white shrink-0" />
           </div>
 
-          <div className="relative flex-1 overflow-hidden h-full flex items-center">
+          <div className="relative flex-1 overflow-hidden h-full flex items-center pl-2">
             <div className={`animate-marquee select-none ${tickerPaused ? 'ticker-paused' : ''}`}>
               {[...liveBreaking, ...liveBreaking].map((item, idx) => (
                 <Link
