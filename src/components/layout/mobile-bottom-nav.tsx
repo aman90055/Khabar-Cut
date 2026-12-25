@@ -17,7 +17,10 @@ export function MobileBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#101A2C]/95 backdrop-blur-md border-t border-[#E2E6ED] dark:border-[#1F2D45] px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(16,26,44,0.08)] no-print">
+    <nav
+      aria-label="Mobile quick navigation"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] no-print"
+    >
       <div className="flex items-center justify-around h-16">
         {BOTTOM_NAV.map((item) => {
           const Icon = item.icon;
@@ -29,14 +32,15 @@ export function MobileBottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-1 w-full h-full transition-colors relative ${
+              prefetch={false}
+              className={`flex flex-col items-center justify-center gap-1 w-full h-full transition-all relative touch-manipulation active:scale-95 ${
                 isActive
-                  ? 'text-[#D71920] font-bold'
-                  : 'text-[#727B89] dark:text-slate-400 hover:text-[#101A2C] dark:hover:text-white'
+                  ? 'text-[#D71920] font-extrabold'
+                  : 'text-slate-500 hover:text-[#171A21]'
               }`}
             >
               {isActive && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-[#D71920]" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-9 h-[3px] rounded-b-full bg-[#D71920]" />
               )}
               <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.75]'}`} />
               <span className="text-[10px] leading-tight tracking-tight">{item.label}</span>

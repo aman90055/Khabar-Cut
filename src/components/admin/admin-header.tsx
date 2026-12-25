@@ -20,7 +20,8 @@ import {
 import { signOut } from '@/features/auth/actions';
 import { AdminSidebar } from '@/components/layout/admin-sidebar';
 import { adminNavigation } from '@/config/navigation';
-import { Portal } from '@/components/ui/portal';
+import { SwipeDrawer } from '@/components/ui/swipe-drawer';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import type { AuthenticatedStaffUser } from '@/middleware/rbac';
 
 interface AdminHeaderProps {
@@ -38,6 +39,7 @@ export function AdminHeader({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
   const menuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -263,26 +265,24 @@ export function AdminHeader({
         </div>
       </header>
 
-      {/* Mobile Admin Navigation Drawer */}
-      {drawerOpen && (
-        <Portal lockScroll onEscape={() => setDrawerOpen(false)}>
-          <div
-            className="fixed inset-0 z-[9000] bg-black/60 backdrop-blur-sm md:hidden flex"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <div
-              className="relative h-[100dvh] bg-white shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <AdminSidebar
-                userRoleSlug={user.role?.slug}
-                userRoleLevel={user.role?.level}
-                onCloseMobile={() => setDrawerOpen(false)}
-              />
-            </div>
-          </div>
-        </Portal>
-      )}
+      {/* Tough Responsive Swipeable Admin Sidebar Drawer (Mobile + Collapsed Desktop Touch) */}
+      <SwipeDrawer
+        open={drawerOpen}
+        onOpen={() => setDrawerOpen(true)}
+        onClose={() => setDrawerOpen(false)}
+        width={276}
+        ariaLabel="Admin navigation sidebar"
+        enableEdgeOpen={!isDesktop || sidebarHidden}
+        showEdgeHandle
+        edgeHandleClassName={sidebarHidden ? '' : 'md:hidden'}
+        zIndexClassName="z-[9100]"
+      >
+        <AdminSidebar
+          userRoleSlug={user.role?.slug}
+          userRoleLevel={user.role?.level}
+          onCloseMobile={() => setDrawerOpen(false)}
+        />
+      </SwipeDrawer>
     </>
   );
 }

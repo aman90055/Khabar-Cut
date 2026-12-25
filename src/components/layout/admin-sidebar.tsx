@@ -236,7 +236,7 @@ export function AdminSidebar({
         prefetch={false}
         title={item.superAdminOnly ? `${item.title} (Super Admin only)` : item.title}
         className={cn(
-          'group relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-150 border',
+          'group relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-150 border touch-manipulation active:scale-[0.98]',
           isActive
             ? 'bg-red-50 border-red-200 text-[#D71920] shadow-xs'
             : 'border-transparent text-slate-600 hover:text-[#171A21] hover:bg-slate-100/90'
@@ -258,7 +258,12 @@ export function AdminSidebar({
   };
 
   return (
-    <nav className="w-[264px] max-w-[85vw] bg-white border-r border-slate-200/80 h-[100dvh] sticky top-0 flex flex-col">
+    <nav
+      className={cn(
+        'bg-white border-r border-slate-200/80 h-[100dvh] sticky top-0 flex flex-col overscroll-contain touch-pan-y',
+        onCloseMobile ? 'w-full' : 'w-[264px]'
+      )}
+    >
       {/* Brand Header */}
       <div className="flex items-center justify-between gap-2 px-4 h-16 border-b border-slate-200/80 shrink-0">
         <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
@@ -291,7 +296,7 @@ export function AdminSidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close menu"
-              className="md:hidden w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer shrink-0 touch-manipulation"
             >
               <X className="w-4 h-4" />
             </button>

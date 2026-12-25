@@ -10,6 +10,7 @@ import { siteConfig } from '@/config/site';
 import { useLanguage } from '@/components/providers/language-provider';
 import { PushBellButton } from '@/components/notifications/push-bell';
 import { Portal } from '@/components/ui/portal';
+import { SwipeDrawer } from '@/components/ui/swipe-drawer';
 import {
   Search, Menu, X, Bell, Tv, ChevronDown,
   TrendingUp, Globe, Zap, Mic, User, LogOut,
@@ -945,160 +946,160 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           </div>
         </nav>
 
-        {/* ── Slide-Over Accordion Drawer (Desktop & Mobile — Clean White + Red UI) ── */}
-        {menuOpen && (
-          <Portal lockScroll onEscape={() => setMenuOpen(false)}>
-            <div
-              className="fixed inset-0 z-[9100] bg-slate-950/40 backdrop-blur-[2px] flex justify-start"
+        {/* ── Swipeable Slide-Over Accordion Drawer (Desktop & Mobile — Clean White + Red UI) ── */}
+        <SwipeDrawer
+          open={menuOpen}
+          onOpen={() => setMenuOpen(true)}
+          onClose={() => setMenuOpen(false)}
+          width={340}
+          ariaLabel="All sections menu"
+          enableEdgeOpen
+          showEdgeHandle
+          edgeHandleClassName="lg:hidden"
+          zIndexClassName="z-[9100]"
+        >
+          {/* Drawer Header */}
+          <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-white shrink-0">
+            <Link
+              href="/"
               onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2"
             >
-              <aside
-                aria-label="All sections menu"
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-[360px] h-full bg-white shadow-2xl border-r border-slate-200 flex flex-col overflow-hidden"
-              >
-                {/* Drawer Header */}
-                <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-white shrink-0">
-                  <Link
-                    href="/"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2"
-                  >
-                    <img
-                      src="/logo.png"
-                      alt="Khabar Cut News Logo"
-                      className="h-9 w-auto object-contain"
-                    />
-                    <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#D71920]">
-                      {lang === 'en' ? 'Menu' : 'मेनू'}
-                    </span>
-                  </Link>
+              <img
+                src="/logo.png"
+                alt="Khabar Cut News Logo"
+                className="h-9 w-auto object-contain"
+              />
+              <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#D71920]">
+                {lang === 'en' ? 'Menu' : 'मेनू'}
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              aria-label="Close menu"
+              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer touch-manipulation"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Drawer Body */}
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
+            <div className="divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 overflow-hidden bg-white">
+              {DRAWER_MENU_GROUPS.map((group) => {
+                const hasChildren = Boolean(group.children && group.children.length > 0);
+                const isExpanded = openDrawerKey === group.key;
+                const label = lang === 'en' ? group.en : group.label;
+
+                if (!hasChildren && group.href) {
+                  const active = pathname === group.href;
+                  return (
+                    <Link
+                      key={group.key}
+                      href={group.href}
+                      prefetch={false}
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex items-center justify-between px-4 py-3.5 text-sm font-extrabold transition-colors touch-manipulation active:scale-[0.99] ${
+                        active
+                          ? 'text-[#D71920] bg-red-50/70'
+                          : 'text-[#171A21] hover:text-[#D71920] hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>{label}</span>
+                    </Link>
+                  );
+                }
+
+                return (
+                  <div key={group.key} className="bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setOpenDrawerKey(isExpanded ? null : group.key)}
+                      aria-expanded={isExpanded}
+                      className={`w-full flex items-center justify-between px-4 py-3.5 text-sm font-extrabold transition-colors cursor-pointer touch-manipulation ${
+                        isExpanded || group.highlight
+                          ? 'text-[#D71920]'
+                          : 'text-[#171A21] hover:text-[#D71920]'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180 text-[#D71920]' : 'text-slate-500'
+                        }`}
+                      />
+                    </button>
+                    {isExpanded && group.children && (
+                      <div className="bg-slate-50/70 border-t border-slate-100 py-1">
+                        {group.children.map((sub) => {
+                          const subActive = pathname === sub.href;
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              prefetch={false}
+                              onClick={() => setMenuOpen(false)}
+                              className={`flex items-center justify-between pl-7 pr-4 py-2.5 text-[13px] font-bold transition-colors touch-manipulation ${
+                                subActive
+                                  ? 'text-[#D71920]'
+                                  : 'text-slate-700 hover:text-[#D71920]'
+                              }`}
+                            >
+                              <span>{lang === 'en' ? sub.en : sub.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              {/* Language Toggle */}
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                  {lang === 'en' ? 'Language' : 'भाषा (Language)'}
+                </span>
+                <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-bold">
                   <button
                     type="button"
-                    onClick={() => setMenuOpen(false)}
-                    aria-label="Close menu"
-                    className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer"
+                    onClick={() => handleLanguageSelect('hi')}
+                    aria-pressed={lang === 'hi'}
+                    className={`px-3 py-1 cursor-pointer touch-manipulation ${
+                      lang === 'hi' ? 'bg-[#D71920] text-white' : 'bg-white text-slate-700'
+                    }`}
                   >
-                    <X className="w-4 h-4" />
+                    हिंदी
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageSelect('en')}
+                    aria-pressed={lang === 'en'}
+                    className={`px-3 py-1 cursor-pointer touch-manipulation ${
+                      lang === 'en' ? 'bg-[#D71920] text-white' : 'bg-white text-slate-700'
+                    }`}
+                  >
+                    EN
                   </button>
                 </div>
-
-                {/* Drawer Body */}
-                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-                  <div className="divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 overflow-hidden bg-white">
-                    {DRAWER_MENU_GROUPS.map((group) => {
-                      const hasChildren = Boolean(group.children && group.children.length > 0);
-                      const isExpanded = openDrawerKey === group.key;
-                      const label = lang === 'en' ? group.en : group.label;
-
-                      if (!hasChildren && group.href) {
-                        const active = pathname === group.href;
-                        return (
-                          <Link
-                            key={group.key}
-                            href={group.href}
-                            prefetch={false}
-                            onClick={() => setMenuOpen(false)}
-                            className={`flex items-center justify-between px-4 py-3.5 text-sm font-extrabold transition-colors ${
-                              active
-                                ? 'text-[#D71920] bg-red-50/70'
-                                : 'text-[#171A21] hover:text-[#D71920] hover:bg-slate-50'
-                            }`}
-                          >
-                            <span>{label}</span>
-                          </Link>
-                        );
-                      }
-
-                      return (
-                        <div key={group.key} className="bg-white">
-                          <button
-                            type="button"
-                            onClick={() => setOpenDrawerKey(isExpanded ? null : group.key)}
-                            aria-expanded={isExpanded}
-                            className={`w-full flex items-center justify-between px-4 py-3.5 text-sm font-extrabold transition-colors cursor-pointer ${
-                              isExpanded || group.highlight
-                                ? 'text-[#D71920]'
-                                : 'text-[#171A21] hover:text-[#D71920]'
-                            }`}
-                          >
-                            <span>{label}</span>
-                            <ChevronDown
-                              className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                                isExpanded ? 'rotate-180 text-[#D71920]' : 'text-slate-500'
-                              }`}
-                            />
-                          </button>
-                          {isExpanded && group.children && (
-                            <div className="bg-slate-50/70 border-t border-slate-100 py-1">
-                              {group.children.map((sub) => {
-                                const subActive = pathname === sub.href;
-                                return (
-                                  <Link
-                                    key={sub.href}
-                                    href={sub.href}
-                                    prefetch={false}
-                                    onClick={() => setMenuOpen(false)}
-                                    className={`flex items-center justify-between pl-7 pr-4 py-2.5 text-[13px] font-bold transition-colors ${
-                                      subActive
-                                        ? 'text-[#D71920]'
-                                        : 'text-slate-700 hover:text-[#D71920]'
-                                    }`}
-                                  >
-                                    <span>{lang === 'en' ? sub.en : sub.label}</span>
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-2.5 pt-1">
-                    {/* Language Toggle */}
-                    <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">
-                        {lang === 'en' ? 'Language' : 'भाषा (Language)'}
-                      </span>
-                      <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-bold">
-                        <button
-                          type="button"
-                          onClick={() => handleLanguageSelect('hi')}
-                          aria-pressed={lang === 'hi'}
-                          className={`px-3 py-1 cursor-pointer ${
-                            lang === 'hi' ? 'bg-[#D71920] text-white' : 'bg-white text-slate-700'
-                          }`}
-                        >
-                          हिंदी
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleLanguageSelect('en')}
-                          aria-pressed={lang === 'en'}
-                          className={`px-3 py-1 cursor-pointer ${
-                            lang === 'en' ? 'bg-[#D71920] text-white' : 'bg-white text-slate-700'
-                          }`}
-                        >
-                          EN
-                        </button>
-                      </div>
-                    </div>
-                    <Link
-                      href="/live"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white font-bold text-sm shadow-sm transition-colors"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                      {lang === 'en' ? 'Watch LIVE TV' : 'LIVE TV देखें'}
-                    </Link>
-                  </div>
-                </div>
-              </aside>
+              </div>
+              <Link
+                href="/live"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white font-bold text-sm shadow-sm transition-colors touch-manipulation active:scale-[0.99]"
+              >
+                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                {lang === 'en' ? 'Watch LIVE TV' : 'LIVE TV देखें'}
+              </Link>
+              <p className="text-center text-[10px] font-medium text-slate-400">
+                {lang === 'en' ? 'Swipe left to close drawer' : 'बंद करने के लिए बाएँ स्वाइप करें'}
+              </p>
             </div>
-          </Portal>
-        )}
+          </div>
+        </SwipeDrawer>
       </header>
 
       {/* ── Accessible Admin-Managed Breaking News Ticker ── */}
