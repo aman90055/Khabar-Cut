@@ -531,13 +531,46 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
 
                     {/* Bottom Left Creator + Caption */}
                     <div className="absolute bottom-5 left-3.5 right-14 z-20 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full p-[2px] bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF]">
-                          <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-[9px] font-black">
-                            KC
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {reel.author?.slug ? (
+                          <Link
+                            href={`/authors/${encodeURIComponent(reel.author.slug)}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setModalIdx(null);
+                            }}
+                            className="flex items-center gap-2 group/modal-author"
+                          >
+                            <div className="w-7 h-7 rounded-full p-[1.5px] bg-[#D71920] shrink-0 overflow-hidden">
+                              {reel.author.avatar_url ? (
+                                <img
+                                  src={reel.author.avatar_url}
+                                  alt={reel.author.display_name}
+                                  className="w-full h-full rounded-full object-cover object-top bg-white"
+                                />
+                              ) : (
+                                <div className="w-full h-full rounded-full bg-white text-[#D71920] flex items-center justify-center text-[9px] font-black">
+                                  {reel.author.display_name.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <span className="text-xs font-extrabold text-white group-hover/modal-author:underline flex items-center gap-1">
+                              {reel.author.display_name}
+                              {reel.author.is_verified && (
+                                <BadgeCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                              )}
+                            </span>
+                          </Link>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-full bg-[#D71920] flex items-center justify-center text-[9px] font-black text-white">
+                              KC
+                            </div>
+                            <span className="text-xs font-extrabold text-white">
+                              {reel.author?.display_name || 'Khabar Cut'}
+                            </span>
                           </div>
-                        </div>
-                        <span className="text-xs font-extrabold text-white">khabarcutnews</span>
+                        )}
                         {articleHref && (
                           <Link
                             href={articleHref}

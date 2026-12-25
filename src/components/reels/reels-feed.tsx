@@ -1553,7 +1553,7 @@ export function ReelsFeed({
             <Zap className="w-6 h-6" />
           </Link>
           <Link
-            href={sessionUser ? '/admin' : '/login'}
+            href={sessionUser ? '/profile' : '/login'}
             className="p-2 text-zinc-400 hover:text-white"
             aria-label="Profile"
           >

@@ -285,54 +285,54 @@ export function AboutView({
         </div>
       </div>
 
-      {/* Editorial Asymmetric Hero Masthead */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#D71920] text-white border border-[#1F2D45] shadow-xl">
+      {/* Editorial Asymmetric Hero Masthead (Clean White + Red Liquid UI) */}
+      <section className="relative overflow-hidden rounded-3xl bg-white text-[#171A21] border border-slate-200 border-t-[3px] border-t-[#D71920] shadow-sm">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-28 -top-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.28),transparent_68%)]"
+          className="pointer-events-none absolute -right-28 -top-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.08),transparent_68%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-24 bottom-0 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(200,164,93,0.16),transparent_70%)]"
+          className="pointer-events-none absolute -left-24 bottom-0 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(215,25,32,0.05),transparent_70%)]"
         />
 
         <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 p-7 sm:p-11 lg:p-14 items-end">
           <div className="lg:col-span-8 space-y-5">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#D71920] px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white">
+              <span className="inline-flex items-center gap-2 rounded-full bg-red-50 border border-red-200 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#D71920]">
                 {t.heroKicker}
               </span>
-              <span className="text-[11px] font-bold tracking-[0.2em] text-[#C8A45D]">
+              <span className="text-[11px] font-bold tracking-[0.2em] text-slate-500">
                 {siteConfig.tagline}
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15]">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] text-[#171A21]">
               {t.heroTitle}
             </h1>
 
-            <p className="text-sm sm:text-base lg:text-[17px] text-slate-300 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 leading-relaxed max-w-2xl">
               {t.heroDesc}
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors shadow-xs"
               >
                 <Mail className="w-4 h-4" />
                 {t.ctaContact}
               </Link>
               <Link
                 href="/authors"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 hover:bg-white/15 text-white px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white hover:border-[#D71920]/40 hover:text-[#D71920] text-[#171A21] px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
               >
-                <Users className="w-4 h-4 text-[#C8A45D]" />
+                <Users className="w-4 h-4 text-[#D71920]" />
                 {t.ctaAuthors}
               </Link>
               <Link
                 href="/states"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#C8A45D]/40 text-[#C8A45D] hover:bg-[#C8A45D]/10 px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 text-[#D71920] hover:bg-red-100 px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors"
               >
                 <MapPin className="w-4 h-4" />
                 {t.ctaExploreStates}
@@ -341,37 +341,37 @@ export function AboutView({
           </div>
 
           {/* Right Office Meta Panel */}
-          <div className="lg:col-span-4 rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xs p-5 space-y-4">
-            <div className="flex items-start gap-3 pb-3.5 border-b border-white/10">
-              <Building2 className="w-4 h-4 text-[#C8A45D] mt-0.5 shrink-0" />
+          <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 space-y-4">
+            <div className="flex items-start gap-3 pb-3.5 border-b border-slate-200/80">
+              <Building2 className="w-4 h-4 text-[#D71920] mt-0.5 shrink-0" />
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   {t.hqLabel}
                 </p>
-                <p className="text-sm font-bold text-white mt-0.5">{siteConfig.publisherAddress}</p>
+                <p className="text-sm font-bold text-[#171A21] mt-0.5">{siteConfig.publisherAddress}</p>
               </div>
             </div>
-            <div className="flex items-start gap-3 pb-3.5 border-b border-white/10">
-              <Mail className="w-4 h-4 text-[#C8A45D] mt-0.5 shrink-0" />
+            <div className="flex items-start gap-3 pb-3.5 border-b border-slate-200/80">
+              <Mail className="w-4 h-4 text-[#D71920] mt-0.5 shrink-0" />
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   {t.emailLabel}
                 </p>
                 <a
                   href={`mailto:${siteConfig.publisherEmail}`}
-                  className="text-sm font-bold text-white hover:text-[#C8A45D] transition-colors break-all"
+                  className="text-sm font-bold text-[#171A21] hover:text-[#D71920] transition-colors break-all"
                 >
                   {siteConfig.publisherEmail}
                 </a>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <Newspaper className="w-4 h-4 text-[#C8A45D] mt-0.5 shrink-0" />
+              <Newspaper className="w-4 h-4 text-[#D71920] mt-0.5 shrink-0" />
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   {t.foundedLabel}
                 </p>
-                <p className="text-sm font-bold text-white mt-0.5">
+                <p className="text-sm font-bold text-[#171A21] mt-0.5">
                   {siteConfig.foundingDate} · khabarcut.in
                 </p>
               </div>
@@ -380,8 +380,8 @@ export function AboutView({
         </div>
 
         {/* Live Database Metrics Strip */}
-        <div className="relative border-t border-white/10 bg-black/20 px-7 sm:px-11 lg:px-14 py-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8A45D] mb-3">
+        <div className="relative border-t border-slate-200 bg-slate-50/70 px-7 sm:px-11 lg:px-14 py-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-3">
             {t.statsLabel}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
@@ -392,10 +392,10 @@ export function AboutView({
               { val: String(stats.activeCategories), label: t.statCategories },
             ].map((item) => (
               <div key={item.label}>
-                <p className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                <p className="text-2xl sm:text-3xl font-black text-[#171A21] tabular-nums">
                   {item.val}
                 </p>
-                <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">{item.label}</p>
+                <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5">{item.label}</p>
               </div>
             ))}
           </div>
