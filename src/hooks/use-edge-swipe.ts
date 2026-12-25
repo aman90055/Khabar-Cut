@@ -14,8 +14,10 @@ export interface EdgeSwipeOptions {
   onClose: () => void;
   /** Drawer width in px used to normalize drag progress (default: 320) */
   width?: number;
-  /** Left-edge zone width in px where swipe-to-open can begin (default: 68) */
+  /** Left-edge zone width in px for extra-forgiving thumb-arc detection (default: 68) */
   edgeWidth?: number;
+  /** Allow swipe-right from ANYWHERE on the screen to open (ignores horizontal scrollers & inputs) */
+  fullScreenOpen?: boolean;
   /** Disable edge-open gesture (e.g. when desktop sidebar is pinned open) */
   enableEdgeOpen?: boolean;
   /** Disable swipe-to-close gesture */
@@ -57,6 +59,7 @@ export function useEdgeSwipe({
   onClose,
   width = 320,
   edgeWidth = 68,
+  fullScreenOpen = true,
   enableEdgeOpen = true,
   enableSwipeClose = true,
   enabled = true,
@@ -82,6 +85,7 @@ export function useEdgeSwipe({
     let active = false;
     let pointerId: number | null = null;
     let fromHandle = false;
+    let fromEdge = false;
     let mode: 'open' | 'close' | null = null;
     let axisLocked: 'x' | 'y' | null = null;
     let startX = 0;
@@ -95,6 +99,7 @@ export function useEdgeSwipe({
       active = false;
       pointerId = null;
       fromHandle = false;
+      fromEdge = false;
       mode = null;
       axisLocked = null;
       velocity = 0;
@@ -105,11 +110,12 @@ export function useEdgeSwipe({
       if (target?.closest(IGNORE_SELECTOR)) return;
 
       const isEdgeHandle = Boolean(target?.closest('[data-edge-handle="true"]'));
+      const isLeftEdge = clientX <= edgeWidth;
       const isOpenNow = openRef.current;
 
       if (!isOpenNow) {
         if (!enableEdgeOpen) return;
-        if (!isEdgeHandle && clientX > edgeWidth) return;
+        if (!fullScreenOpen && !isEdgeHandle && !isLeftEdge) return;
         if (!isEdgeHandle && isScrollableHorizontally(target)) return;
         mode = 'open';
       } else {
@@ -120,6 +126,7 @@ export function useEdgeSwipe({
       active = true;
       pointerId = pid;
       fromHandle = isEdgeHandle;
+      fromEdge = isLeftEdge || isEdgeHandle;
       axisLocked = isEdgeHandle ? 'x' : null;
       startX = clientX;
       startY = clientY;
@@ -135,10 +142,13 @@ export function useEdgeSwipe({
       const dy = clientY - startY;
 
       if (!axisLocked) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        // Require slightly clearer movement when starting in the middle of the screen
+        const minMove = mode === 'open' && !fromEdge ? 12 : 6;
+        if (Math.abs(dx) < minMove && Math.abs(dy) < minMove) return;
 
-        // Forgiving thumb-arc lock when starting from the left edge
-        const horizontalThreshold = mode === 'open' ? 0.72 : 1.05;
+        // Forgiving lock near the edge, stricter mid-screen so vertical reading stays 100% smooth
+        const horizontalThreshold =
+          mode === 'open' ? (fromEdge ? 0.72 : 1.35) : 1.05;
         if (Math.abs(dx) >= Math.abs(dy) * horizontalThreshold) {
           if (mode === 'open' && dx <= 0) {
             reset();
@@ -237,7 +247,7 @@ export function useEdgeSwipe({
       window.removeEventListener('pointercancel', reset);
       window.removeEventListener('touchmove', onTouchMoveLock);
     };
-  }, [enabled, enableEdgeOpen, enableSwipeClose, width, edgeWidth]);
+  }, [enabled, enableEdgeOpen, enableSwipeClose, fullScreenOpen, width, edgeWidth]);
 
   return state;
 }

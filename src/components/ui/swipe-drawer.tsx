@@ -50,6 +50,7 @@ export function SwipeDrawer({
     onClose,
     width,
     edgeWidth: 68,
+    fullScreenOpen: true,
     enableEdgeOpen,
     enableSwipeClose: true,
     enabled: true,
