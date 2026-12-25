@@ -45,7 +45,7 @@ function InstagramReelsIcon({ className = 'w-5 h-5' }: { className?: string }) {
 export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps) {
   const [reels, setReels] = React.useState<ReelRecord[]>(initialReels);
   const [modalIdx, setModalIdx] = React.useState<number | null>(null);
-  const [isMuted, setIsMuted] = React.useState<boolean>(true);
+  const [isMuted, setIsMuted] = React.useState<boolean>(false);
   const [isPaused, setIsPaused] = React.useState<boolean>(false);
   const [likedIds, setLikedIds] = React.useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = React.useState<Record<string, boolean>>({});

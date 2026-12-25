@@ -28,7 +28,6 @@ import {
   X,
   Loader2,
   SlidersHorizontal,
-  Users,
   UserPlus,
   UserCheck,
   Flame,
@@ -100,16 +99,10 @@ export function ReelsFeed({
   const [feedMode, setFeedMode] = React.useState<'forYou' | 'trending' | 'following'>('forYou');
   const [reels, setReels] = React.useState<ReelRecord[]>(initialReels);
   const [catMenuOpen, setCatMenuOpen] = React.useState(false);
-  const [teamSheetOpen, setTeamSheetOpen] = React.useState(false);
   const [playbackRate, setPlaybackRate] = React.useState<1 | 1.5 | 2>(1);
 
   // Follow & Live Comments State
   const [followedAuthorIds, setFollowedAuthorIds] = React.useState<Record<string, boolean>>({});
-  const [followerCounts, setFollowerCounts] = React.useState<Record<string, number>>(() => {
-    const map: Record<string, number> = {};
-    for (const a of staffAuthors) map[a.id] = a.follower_count;
-    return map;
-  });
   const [commentCounts, setCommentCounts] = React.useState<Record<string, number>>(initialCommentCounts);
   const followerKeyRef = React.useRef<string>('');
 
@@ -146,7 +139,7 @@ export function ReelsFeed({
   }, [filteredReels, resolvedSlugOrId]);
 
   const [activeIndex, setActiveIndex] = React.useState<number>(initialIndex);
-  const [isMuted, setIsMuted] = React.useState<boolean>(true);
+  const [isMuted, setIsMuted] = React.useState<boolean>(false);
   const [isPaused, setIsPaused] = React.useState<boolean>(false);
   const [likedIds, setLikedIds] = React.useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = React.useState<Record<string, boolean>>({});
@@ -330,7 +323,7 @@ export function ReelsFeed({
       if (id === activeReel.id) {
         vid.muted = isMuted;
         vid.playbackRate = playbackRate;
-        if (isPaused || sheetsOpen || teamSheetOpen) {
+        if (isPaused || sheetsOpen) {
           vid.pause();
         } else {
           vid.play().catch(() => {
@@ -354,7 +347,7 @@ export function ReelsFeed({
       }, 850);
       return () => clearTimeout(timer);
     }
-  }, [activeReel, isMuted, isPaused, playbackRate, commentSheetReel, shareSheetReel, teamSheetOpen, sendInteraction]);
+  }, [activeReel, isMuted, isPaused, playbackRate, commentSheetReel, shareSheetReel, sendInteraction]);
 
   const handleToggleLike = React.useCallback(
     (reel: ReelRecord, forceLikeOnly = false, coords?: { x: number; y: number }) => {
@@ -409,10 +402,6 @@ export function ReelsFeed({
       const updated = { ...followedAuthorIds, [authorId]: nextFollowing };
       setFollowedAuthorIds(updated);
       persistMap('kc_followed_authors', updated);
-      setFollowerCounts((prev) => ({
-        ...prev,
-        [authorId]: Math.max(0, (prev[authorId] ?? 0) + (nextFollowing ? 1 : -1)),
-      }));
       showToast(
         nextFollowing
           ? `${authorName || 'क्रिएटर'} को फॉलो किया`
@@ -427,10 +416,6 @@ export function ReelsFeed({
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-          setFollowerCounts((prev) => ({
-            ...prev,
-            [authorId]: Number(json.followerCount ?? prev[authorId] ?? 0),
-          }));
           const synced = { ...updated, [authorId]: Boolean(json.isFollowing) };
           setFollowedAuthorIds(synced);
           persistMap('kc_followed_authors', synced);
@@ -537,7 +522,6 @@ export function ReelsFeed({
       if (e.key === 'Escape') {
         setCommentSheetReel(null);
         setShareSheetReel(null);
-        setTeamSheetOpen(false);
         setCatMenuOpen(false);
       } else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
         e.preventDefault();
@@ -677,17 +661,6 @@ export function ReelsFeed({
               </div>
 
               <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
-                {staffAuthors.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setTeamSheetOpen(true)}
-                    className="xl:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D71920] hover:bg-[#AE1218] text-white text-[10px] font-black shadow-md cursor-pointer"
-                    aria-label="संपादकीय टीम"
-                  >
-                    <Users className="w-3 h-3" />
-                    टीम
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -1372,75 +1345,6 @@ export function ReelsFeed({
             </div>
           )}
 
-          {/* Mobile Editorial Team / Staff Accounts Sheet */}
-          {teamSheetOpen && (
-            <div
-              className="absolute inset-0 z-40 bg-black/55 flex flex-col justify-end xl:hidden"
-              onClick={() => setTeamSheetOpen(false)}
-            >
-              <div
-                className="max-h-[75%] rounded-t-3xl bg-white text-[#171A21] border-t border-slate-200 flex flex-col overflow-hidden shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="pt-2.5 pb-3 px-4 border-b border-slate-200 flex flex-col items-center relative">
-                  <span className="w-10 h-1 rounded-full bg-slate-300 mb-2.5" />
-                  <h3 className="text-sm font-black text-[#171A21]">
-                    संपादकीय टीम / Staff Accounts
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setTeamSheetOpen(false)}
-                    className="absolute right-3.5 top-4 text-slate-400 hover:text-[#D71920] cursor-pointer"
-                  >
-                    <X className="w-4.5 h-4.5" />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-y-auto divide-y divide-slate-100 px-4 py-2">
-                  {staffAuthors.map((member) => {
-                    const isFollowing = Boolean(followedAuthorIds[member.id]);
-                    const fCount = followerCounts[member.id] ?? member.follower_count;
-                    return (
-                      <div key={member.id} className="py-3 flex items-center justify-between gap-3">
-                        <Link
-                          href={`/authors/${encodeURIComponent(member.slug)}`}
-                          onClick={() => setTeamSheetOpen(false)}
-                          className="flex items-center gap-2.5 min-w-0"
-                        >
-                          <div className="w-10 h-10 rounded-full overflow-hidden border border-red-200 bg-red-50 flex items-center justify-center text-xs font-black text-[#D71920] shrink-0">
-                            {member.avatar_url ? (
-                              <img src={member.avatar_url} alt={member.display_name} className="w-full h-full object-cover object-top" />
-                            ) : (
-                              member.display_name.charAt(0).toUpperCase()
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-[#171A21] flex items-center gap-1 truncate">
-                              {member.display_name}
-                              {member.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
-                            </p>
-                            <p className="text-[10.5px] font-semibold text-slate-500 truncate">
-                              {member.role_name} · {formatCompactCount(fCount)} फॉलोअर्स
-                            </p>
-                          </div>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleFollow(member.id, member.display_name)}
-                          className={`px-3 py-1.5 rounded-full text-[11px] font-black shrink-0 cursor-pointer ${
-                            isFollowing
-                              ? 'bg-slate-100 border border-slate-200 text-slate-700'
-                              : 'bg-[#D71920] text-white'
-                          }`}
-                        >
-                          {isFollowing ? 'फॉलो किया' : 'फॉलो'}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Desktop Floating Up/Down Arrows (Right of Phone Frame) */}
@@ -1465,73 +1369,6 @@ export function ReelsFeed({
               <ChevronDown className="w-5 h-5" />
             </button>
           </div>
-        )}
-
-        {/* Desktop Clean White + Red Editorial Team / Staff Accounts Panel */}
-        {staffAuthors.length > 0 && (
-          <aside className="hidden xl:flex flex-col w-[300px] max-h-[84dvh] ml-6 rounded-2xl bg-white text-[#171A21] border border-slate-200 shadow-2xl overflow-hidden shrink-0">
-            <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-white">
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#D71920]" />
-                <h2 className="text-xs font-black uppercase tracking-wider text-[#171A21]">
-                  संपादकीय टीम / Staff
-                </h2>
-              </div>
-              <span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[10px] font-black">
-                {staffAuthors.length}
-              </span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 px-3.5 py-1.5">
-              {staffAuthors.map((member) => {
-                const isFollowing = Boolean(followedAuthorIds[member.id]);
-                const fCount = followerCounts[member.id] ?? member.follower_count;
-                return (
-                  <div key={member.id} className="py-2.5 flex items-center justify-between gap-2.5">
-                    <Link
-                      href={`/authors/${encodeURIComponent(member.slug)}`}
-                      className="flex items-center gap-2.5 min-w-0 group"
-                    >
-                      <div className="w-9 h-9 rounded-full overflow-hidden border border-red-200 bg-red-50 flex items-center justify-center text-xs font-black text-[#D71920] shrink-0">
-                        {member.avatar_url ? (
-                          <img src={member.avatar_url} alt={member.display_name} className="w-full h-full object-cover object-top" />
-                        ) : (
-                          member.display_name.charAt(0).toUpperCase()
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-[#171A21] group-hover:text-[#D71920] flex items-center gap-1 truncate">
-                          {member.display_name}
-                          {member.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
-                        </p>
-                        <p className="text-[10px] font-semibold text-slate-500 truncate">
-                          {member.role_name} · {formatCompactCount(fCount)} फॉलोअर्स
-                        </p>
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleFollow(member.id, member.display_name)}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 cursor-pointer transition-colors ${
-                        isFollowing
-                          ? 'bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200'
-                          : 'bg-[#D71920] hover:bg-[#AE1218] text-white'
-                      }`}
-                    >
-                      {isFollowing ? 'फॉलो किया' : 'फॉलो'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <Link
-              href="/authors"
-              className="px-4 py-2.5 border-t border-slate-200 text-center text-[11px] font-black text-[#D71920] hover:bg-red-50 transition-colors"
-            >
-              पूरी पत्रकार टीम देखें →
-            </Link>
-          </aside>
         )}
 
         {/* Mobile Bottom Bar (56px, Zero Overlap!) */}
