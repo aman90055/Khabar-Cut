@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { SwipeableTabBar } from '@/components/ui/swipeable-tabs';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 import type { ReelAdsConfig, ReelAdsMode } from '@/lib/db/reel-ads';
 
 export interface SerializedWebsiteAd {
@@ -210,6 +210,12 @@ export function AdvertisementsManager({
         ariaLabel="Advertisement sections"
       />
 
+      {/* ═══════════════ SWIPEABLE TAB PANELS ═══════════════ */}
+      <SwipeableTabPanels<AdminAdsTab>
+        keys={['reels', 'networks', 'campaigns']}
+        activeKey={tab}
+        onChange={setTab}
+      >
       {/* ═══════════════ TAB 1: REEL ADS CONTROL CENTER ═══════════════ */}
       {tab === 'reels' && (
         <div className="space-y-6">
@@ -854,6 +860,7 @@ export function AdvertisementsManager({
         </div>
       )}
 
+      </SwipeableTabPanels>
     </div>
   );
 }

@@ -145,7 +145,7 @@ export function SwipeableTabBar<K extends string = string>({
         aria-label={ariaLabel}
         onScroll={updateEdgeFades}
         onKeyDown={handleKeyDown}
-        className={`flex items-center ${containerGap} overflow-x-auto scrollbar-hide snap-x snap-proximity scroll-smooth touch-pan-x overscroll-x-contain ${
+        className={`flex items-center ${containerGap} overflow-x-auto scrollbar-hide snap-x snap-proximity touch-pan-x overscroll-x-contain ${
           variant === 'underline' ? 'border-b border-slate-200' : ''
         } ${listClassName}`}
       >
@@ -283,7 +283,9 @@ export function SwipeableTabPanels<K extends string = string>({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [data-swipe-ignore="true"]')) return;
+    if (target?.closest('input, textarea, select, [role="slider"]')) return;
+    const ignored = target?.closest('[data-swipe-ignore="true"]');
+    if (ignored && ignored !== e.currentTarget) return;
     startRef.current = { x: e.clientX, y: e.clientY, t: performance.now() };
     axisRef.current = null;
   };
@@ -309,7 +311,7 @@ export function SwipeableTabPanels<K extends string = string>({
       const idx = keys.indexOf(activeKey);
       const isEdgePull =
         (idx === 0 && dx > 0) || (idx === keys.length - 1 && dx < 0);
-      setDragOffset(isEdgePull ? dx * 0.22 : Math.max(-96, Math.min(96, dx * 0.5)));
+      setDragOffset(isEdgePull ? dx * 0.22 : Math.max(-108, Math.min(108, dx * 0.55)));
     }
   };
 
@@ -325,14 +327,62 @@ export function SwipeableTabPanels<K extends string = string>({
     const dt = Math.max(1, performance.now() - s.t);
     const velocity = Math.abs(dx) / dt;
 
-    if (Math.abs(dx) >= 64 || (Math.abs(dx) >= 34 && velocity >= 0.35)) {
+    if (Math.abs(dx) >= 56 || (Math.abs(dx) >= 28 && velocity >= 0.28)) {
       const idx = keys.indexOf(activeKey);
       if (dx < 0 && idx < keys.length - 1) {
+        try {
+          navigator.vibrate?.(8);
+        } catch {}
         onChange(keys[idx + 1]);
       } else if (dx > 0 && idx > 0) {
+        try {
+          navigator.vibrate?.(8);
+        } catch {}
         onChange(keys[idx - 1]);
       }
     }
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [role="slider"]')) return;
+    const ignored = target?.closest('[data-swipe-ignore="true"]');
+    if (ignored && ignored !== e.currentTarget) return;
+    startRef.current = { x: touch.clientX, y: touch.clientY, t: performance.now() };
+    axisRef.current = null;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    const s = startRef.current;
+    if (!touch || !s) return;
+    const dx = touch.clientX - s.x;
+    const dy = touch.clientY - s.y;
+
+    if (!axisRef.current) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+        axisRef.current = 'x';
+      } else {
+        axisRef.current = 'y';
+        startRef.current = null;
+        return;
+      }
+    }
+
+    if (axisRef.current === 'x') {
+      const idx = keys.indexOf(activeKey);
+      const isEdgePull =
+        (idx === 0 && dx > 0) || (idx === keys.length - 1 && dx < 0);
+      setDragOffset(isEdgePull ? dx * 0.22 : Math.max(-108, Math.min(108, dx * 0.55)));
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.changedTouches[0];
+    finishGesture(touch?.clientX);
   };
 
   return (
@@ -343,8 +393,12 @@ export function SwipeableTabPanels<K extends string = string>({
       onPointerUp={(e) => finishGesture(e.clientX)}
       onPointerCancel={() => finishGesture()}
       onPointerLeave={(e) => {
-        if (axisRef.current === 'x') finishGesture(e.clientX);
+        if (axisRef.current === 'x' && e.pointerType === 'mouse') finishGesture(e.clientX);
       }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => finishGesture()}
       style={
         dragOffset !== 0
           ? {
