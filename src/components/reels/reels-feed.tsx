@@ -307,6 +307,15 @@ export function ReelsFeed({
     []
   );
 
+  const markReelViewed = React.useCallback(
+    (reelId: string) => {
+      if (!reelId || viewedIdsRef.current.has(reelId)) return;
+      viewedIdsRef.current.add(reelId);
+      void sendInteraction(reelId, 'view');
+    },
+    [sendInteraction]
+  );
+
   React.useEffect(() => {
     if (!activeReel) return;
 
@@ -338,16 +347,10 @@ export function ReelsFeed({
       }
     });
 
-    if (!viewedIdsRef.current.has(activeReel.id)) {
-      const timer = setTimeout(() => {
-        if (!viewedIdsRef.current.has(activeReel.id)) {
-          viewedIdsRef.current.add(activeReel.id);
-          void sendInteraction(activeReel.id, 'view');
-        }
-      }, 850);
-      return () => clearTimeout(timer);
+    if (!isPaused && !sheetsOpen) {
+      markReelViewed(activeReel.id);
     }
-  }, [activeReel, isMuted, isPaused, playbackRate, commentSheetReel, shareSheetReel, sendInteraction]);
+  }, [activeReel, isMuted, isPaused, playbackRate, commentSheetReel, shareSheetReel, markReelViewed]);
 
   const handleToggleLike = React.useCallback(
     (reel: ReelRecord, forceLikeOnly = false, coords?: { x: number; y: number }) => {
@@ -837,6 +840,7 @@ export function ReelsFeed({
                         muted={isMuted}
                         preload={Math.abs(idx - activeIndex) <= 1 ? 'auto' : 'metadata'}
                         onClick={(e) => handleSurfaceClick(e, reel)}
+                        onPlay={() => markReelViewed(reel.id)}
                         onTimeUpdate={(e) => {
                           if (!isActive) return;
                           const v = e.currentTarget;
