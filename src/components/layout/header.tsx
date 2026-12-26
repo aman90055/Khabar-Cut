@@ -609,9 +609,6 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                 </kbd>
               </button>
 
-              {/* Browser Push Alerts Toggle */}
-              <PushBellButton />
-
               {/* Live TV */}
               <Link
                 href="/live"
@@ -623,7 +620,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                 LIVE TV
               </Link>
 
-              {/* Notifications */}
+              {/* Single Unified Notifications Bell (Breaking Alerts + Push Toggle inside dropdown) */}
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
@@ -638,9 +635,9 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl shadow-xl p-3 z-[250] animate-slide-down">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E2E6ED] dark:border-[#1F2D45]">
-                      <span className="text-xs font-extrabold text-[#101A2C] dark:text-white flex items-center gap-1.5">
+                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-[250] animate-slide-down">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+                      <span className="text-xs font-extrabold text-[#171A21] flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-[#D71920] animate-pulse" />
                         {lang === 'en' ? 'Latest Breaking Alerts' : 'ताज़ा ब्रेकिंग अलर्ट्स'}
                       </span>
@@ -654,7 +651,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                     </div>
                     <div className="space-y-1.5 max-h-64 overflow-y-auto">
                       {liveBreaking.length === 0 ? (
-                        <p className="text-xs text-[#727B89] p-3 text-center">अभी कोई सक्रिय ब्रेकिंग अलर्ट नहीं है।</p>
+                        <p className="text-xs text-slate-500 p-3 text-center">अभी कोई सक्रिय ब्रेकिंग अलर्ट नहीं है।</p>
                       ) : (
                         liveBreaking.slice(0, 5).map((item) => (
                           <Link
@@ -662,12 +659,15 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                             href={item.href}
                             prefetch={false}
                             onClick={() => setNotifOpen(false)}
-                            className="block p-2.5 rounded-lg bg-[#F7F8FA] dark:bg-white/5 hover:bg-red-50 dark:hover:bg-white/10 text-xs font-semibold text-[#171A21] dark:text-slate-200 hover:text-[#D71920] transition-colors leading-snug"
+                            className="block p-2.5 rounded-lg bg-slate-50 hover:bg-red-50 text-xs font-semibold text-[#171A21] hover:text-[#D71920] transition-colors leading-snug"
                           >
                             {item.title}
                           </Link>
                         ))
                       )}
+                    </div>
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-center">
+                      <PushBellButton variant="button" className="w-full justify-center" />
                     </div>
                   </div>
                 )}

@@ -159,10 +159,10 @@ export function PushBellButton({
         type="button"
         onClick={handleToggle}
         disabled={busy}
-        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors disabled:opacity-60 ${
+        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 ${
           subscribed
             ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-            : 'bg-[#D71920] hover:bg-[#D71920] text-white'
+            : 'bg-[#D71920] hover:bg-[#AE1218] text-white'
         } ${className}`}
       >
         {busy ? (
