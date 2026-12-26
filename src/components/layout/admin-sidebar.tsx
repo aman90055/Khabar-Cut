@@ -31,6 +31,7 @@ import {
   Crown,
   Search,
   X,
+  ExternalLink,
   IndianRupee,
   CreditCard,
   Building2,
@@ -365,17 +366,27 @@ export function AdminSidebar({
         )}
       </div>
 
-      {/* Footer status */}
-      <div className="px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.08] shrink-0 flex items-center justify-between bg-slate-50/70 dark:bg-white/[0.02]">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300 leading-tight">
-            Admin Suite v3.0
-          </p>
-          <p className="text-[10px] text-slate-400 truncate uppercase mt-0.5">
-            {userRoleSlug.replace(/-/g, ' ')}
-          </p>
+      {/* Sticky Footer: Back to Website + Status */}
+      <div className="px-3 py-3 border-t border-slate-200/80 shrink-0 space-y-2.5 bg-slate-50/70">
+        <Link
+          href="/"
+          onClick={() => onCloseMobile?.()}
+          className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-white border border-red-200 text-[#D71920] hover:bg-[#D71920] hover:text-white hover:border-[#D71920] text-xs font-extrabold shadow-xs transition-all touch-manipulation active:scale-[0.98]"
+        >
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          <span>वेबसाइट देखें (Go to Site)</span>
+        </Link>
+        <div className="px-1 flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-slate-700 leading-tight">
+              Admin Suite v3.0
+            </p>
+            <p className="text-[10px] text-slate-400 truncate uppercase mt-0.5">
+              {userRoleSlug.replace(/-/g, ' ')}
+            </p>
+          </div>
+          <span className="h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15" title="System Online" />
         </div>
-        <span className="h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15" title="System Online" />
       </div>
     </nav>
   );
