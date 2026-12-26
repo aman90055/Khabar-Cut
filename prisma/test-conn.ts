@@ -12,8 +12,8 @@ async function testConnection(url: string, label: string) {
     const result = await prisma.$queryRaw`SELECT 1`;
     console.log(`✅ Success for ${label}:`, result);
     return true;
-  } catch (error: any) {
-    console.log(`❌ Failed for ${label}:`, error.message || error);
+  } catch (error: unknown) {
+    console.log(`❌ Failed for ${label}:`, error instanceof Error ? error.message : error);
     return false;
   } finally {
     await prisma.$disconnect();

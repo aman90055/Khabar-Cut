@@ -486,8 +486,8 @@ async function runWithRetry(retries = 5, delay = 5000) {
     try {
       await main();
       return;
-    } catch (error: any) {
-      console.error(`❌ Attempt ${i} failed:`, error.message || error);
+    } catch (error: unknown) {
+      console.error(`❌ Attempt ${i} failed:`, error instanceof Error ? error.message : error);
       if (i === retries) {
         throw error;
       }

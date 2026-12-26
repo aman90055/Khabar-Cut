@@ -77,7 +77,7 @@ async function createAdmin() {
       throw new Error('Super Admin role not found in database. Please run npm run db:seed first.');
     }
 
-    const dbUser = await prisma.user.upsert({
+    await prisma.user.upsert({
       where: { email },
       update: {
         authId: authUser.id,
@@ -103,8 +103,8 @@ async function createAdmin() {
     console.log(`🔗 Dashboard: https://khabar-cut.vercel.app/admin`);
     console.log('==================================================');
 
-  } catch (error: any) {
-    console.error('❌ Operation failed:', error.message || error);
+  } catch (error: unknown) {
+    console.error('❌ Operation failed:', error instanceof Error ? error.message : error);
   } finally {
     await prisma.$disconnect();
   }

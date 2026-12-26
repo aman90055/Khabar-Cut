@@ -40,8 +40,8 @@ async function promote(email: string) {
 
     console.log(`\n🎉 Success! User ${email} has been promoted to Super Admin.`);
     console.log('💡 Action: Please refresh the website or re-login to access the Admin Dashboard (/admin).');
-  } catch (error: any) {
-    console.error('❌ Promotion failed:', error.message || error);
+  } catch (error: unknown) {
+    console.error('❌ Promotion failed:', error instanceof Error ? error.message : error);
   } finally {
     await prisma.$disconnect();
   }
