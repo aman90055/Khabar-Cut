@@ -7,6 +7,7 @@ import {
   getPublishedReels,
   getEditorialTeamForReels,
 } from '@/lib/db/reels';
+import { getReelAdsConfig } from '@/lib/db/reel-ads';
 import { ReelsFeed } from '@/components/reels/reels-feed';
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 import { siteConfig } from '@/config/site';
@@ -28,9 +29,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ReelsPage() {
-  const [reels, categories] = await Promise.all([
+  const [reels, categories, reelAdsConfig] = await Promise.all([
     getPublishedReels({ limit: 40 }),
     getActiveReelCategories(),
+    getReelAdsConfig(),
   ]);
   const { team: staffAuthors, commentCounts } = await getEditorialTeamForReels(reels);
 
@@ -76,6 +78,7 @@ export default async function ReelsPage() {
           categories={categories}
           staffAuthors={staffAuthors}
           initialCommentCounts={commentCounts}
+          reelAdsConfig={reelAdsConfig}
         />
       </Suspense>
     </>

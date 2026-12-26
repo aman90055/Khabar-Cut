@@ -61,6 +61,11 @@ import {
   type ReelCommentItem,
   type ReelSessionUser,
 } from '@/components/reels/reel-sheets';
+import {
+  ReelDirectAdSlide,
+  ReelNetworkAdSlide,
+} from '@/components/reels/reel-ad-slide';
+import type { ReelAdItem, ReelAdsConfig } from '@/lib/db/reel-ads';
 
 interface ReelsFeedProps {
   reels: ReelRecord[];
@@ -69,6 +74,7 @@ interface ReelsFeedProps {
   initialCommentCounts?: Record<string, number>;
   initialSlugOrId?: string;
   initialCategory?: string;
+  reelAdsConfig?: ReelAdsConfig;
 }
 
 type FeedMode = 'forYou' | 'trending' | 'following' | 'saved';
@@ -80,6 +86,7 @@ export function ReelsFeed({
   initialCommentCounts = {},
   initialSlugOrId,
   initialCategory,
+  reelAdsConfig,
 }: ReelsFeedProps) {
   const searchParams = useSearchParams();
   const resolvedSlugOrId =
@@ -172,7 +179,40 @@ export function ReelsFeed({
 
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const slideRefs = React.useRef<Record<number, HTMLDivElement | null>>({});
+  const adSlideRefs = React.useRef<Record<number, HTMLDivElement | null>>({});
   const videoRefs = React.useRef<Record<string, HTMLVideoElement | null>>({});
+  const [activeAdSlot, setActiveAdSlot] = React.useState<number | null>(null);
+
+  const activeDirectAds = React.useMemo<ReelAdItem[]>(
+    () => (reelAdsConfig?.ads || []).filter((a) => a.isActive),
+    [reelAdsConfig]
+  );
+
+  const getAdAfterReelIndex = React.useCallback(
+    (idx: number, total: number): { kind: 'direct'; ad: ReelAdItem } | { kind: 'network' } | null => {
+      if (!reelAdsConfig?.enabled || total === 0) return null;
+      const freq = Math.max(2, Math.min(10, reelAdsConfig.frequency || 3));
+      const isIntervalHit = (idx + 1) % freq === 0;
+      const isShortListFallback = total < freq && idx === total - 1;
+      if (!isIntervalHit && !isShortListFallback) return null;
+
+      const slotOrder = Math.floor(idx / freq);
+      const mode = reelAdsConfig.mode || 'both';
+      if (mode === 'direct') {
+        if (activeDirectAds.length === 0) return null;
+        return { kind: 'direct', ad: activeDirectAds[slotOrder % activeDirectAds.length] };
+      }
+      if (mode === 'network') {
+        return { kind: 'network' };
+      }
+      // both: prefer direct ads, alternate with network slot if both exist
+      if (activeDirectAds.length > 0 && slotOrder % 2 === 0) {
+        return { kind: 'direct', ad: activeDirectAds[(slotOrder / 2) % activeDirectAds.length] };
+      }
+      return { kind: 'network' };
+    },
+    [reelAdsConfig, activeDirectAds]
+  );
   const viewedIdsRef = React.useRef<Set<string>>(new Set());
   const lastTapRef = React.useRef<number>(0);
   const tapTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -276,7 +316,7 @@ export function ReelsFeed({
     [filteredReels.length]
   );
 
-  // Track visible slide via IntersectionObserver
+  // Track visible slide (reels + ad slides) via IntersectionObserver
   React.useEffect(() => {
     const root = containerRef.current;
     if (!root || filteredReels.length === 0) return;
@@ -285,8 +325,18 @@ export function ReelsFeed({
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-            const idx = Number((entry.target as HTMLElement).dataset.index);
+            const el = entry.target as HTMLElement;
+            if (el.dataset.adSlot !== undefined) {
+              const adIdx = Number(el.dataset.adSlot);
+              if (!Number.isNaN(adIdx)) {
+                setActiveAdSlot(adIdx);
+                Object.values(videoRefs.current).forEach((v) => v?.pause());
+              }
+              continue;
+            }
+            const idx = Number(el.dataset.index);
             if (!Number.isNaN(idx)) {
+              setActiveAdSlot(null);
               setActiveIndex(idx);
               setIsPaused(false);
               setProgress(0);
@@ -301,10 +351,12 @@ export function ReelsFeed({
     filteredReels.forEach((_, idx) => {
       const node = slideRefs.current[idx];
       if (node) observer.observe(node);
+      const adNode = adSlideRefs.current[idx];
+      if (adNode) observer.observe(adNode);
     });
 
     return () => observer.disconnect();
-  }, [filteredReels]);
+  }, [filteredReels, reelAdsConfig]);
 
   const sendInteraction = React.useCallback(
     async (reelId: string, action: 'view' | 'like' | 'unlike' | 'share') => {
@@ -354,7 +406,9 @@ export function ReelsFeed({
       window.history.replaceState({}, '', url.toString());
     }
 
-    const sheetsOpen = Boolean(commentSheetReel || shareSheetReel || optionsSheetReel);
+    const sheetsOpen = Boolean(
+      commentSheetReel || shareSheetReel || optionsSheetReel || activeAdSlot !== null
+    );
 
     Object.entries(videoRefs.current).forEach(([id, vid]) => {
       if (!vid) return;
@@ -387,6 +441,7 @@ export function ReelsFeed({
     commentSheetReel,
     shareSheetReel,
     optionsSheetReel,
+    activeAdSlot,
     markReelViewed,
   ]);
 
@@ -977,9 +1032,11 @@ export function ReelsFeed({
                 );
                 const isFollowingCreator = Boolean(followedAuthorIds[reel.author_id]);
 
+                const adAfter = getAdAfterReelIndex(idx, filteredReels.length);
+
                 return (
+                  <React.Fragment key={reel.id}>
                   <div
-                    key={reel.id}
                     ref={(el) => {
                       slideRefs.current[idx] = el;
                     }}
@@ -1332,6 +1389,44 @@ export function ReelsFeed({
                       </div>
                     )}
                   </div>
+                  {adAfter && (
+                    <div
+                      ref={(el) => {
+                        adSlideRefs.current[idx] = el;
+                      }}
+                      data-ad-slot={idx}
+                      className="w-full h-full snap-start snap-always relative"
+                    >
+                      {adAfter.kind === 'direct' ? (
+                        <ReelDirectAdSlide
+                          ad={adAfter.ad}
+                          isActive={activeAdSlot === idx}
+                          isMuted={isMuted}
+                          onSkip={() => {
+                            setActiveAdSlot(null);
+                            if (idx < filteredReels.length - 1) {
+                              scrollToIndex(idx + 1);
+                            } else {
+                              scrollToIndex(0);
+                            }
+                          }}
+                        />
+                      ) : (
+                        <ReelNetworkAdSlide
+                          adsenseSlot={reelAdsConfig?.adsenseSlot}
+                          onSkip={() => {
+                            setActiveAdSlot(null);
+                            if (idx < filteredReels.length - 1) {
+                              scrollToIndex(idx + 1);
+                            } else {
+                              scrollToIndex(0);
+                            }
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </div>
