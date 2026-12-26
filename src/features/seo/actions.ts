@@ -19,7 +19,7 @@ export async function upsertSeoMetadata(input: SeoMetadataInput) {
     .eq('entity_id', validated.entityId)
     .maybeSingle();
 
-  const payload: Record<string, any> = {
+  const payload: Record<string, unknown> = {
     entity_type: validated.entityType,
     entity_id: validated.entityId,
     meta_title: validated.metaTitle || null,

@@ -9,13 +9,9 @@ import {
   subscriberFilterSchema
 } from './schemas';
 
-export interface NewsletterWithStats extends Newsletter {
-  // Can extend if we had separate stats, but standard model already containsrecipientCount, openCount, clickCount
-}
+export type NewsletterWithStats = Newsletter;
 
-export interface SubscriberWithPreferences extends Subscriber {
-  // Can extend
-}
+export type SubscriberWithPreferences = Subscriber;
 
 export type CreateNewsletterInput = z.infer<typeof createNewsletterSchema>;
 export type UpdateNewsletterInput = z.infer<typeof updateNewsletterSchema>;

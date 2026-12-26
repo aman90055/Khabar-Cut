@@ -80,14 +80,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       lastContactedAt: lead.last_contacted_at,
       expectedCloseAt: lead.expected_close_at,
       createdAt: lead.created_at,
-      notes_list: (notesRes.data || []).map((n: any) => ({
+      notes_list: (notesRes.data || []).map((n: Record<string, unknown>) => ({
         id: n.id,
         authorId: n.author_id,
         type: n.type,
         content: n.content,
         createdAt: n.created_at,
       })),
-      followups: (followupsRes.data || []).map((f: any) => ({
+      followups: (followupsRes.data || []).map((f: Record<string, unknown>) => ({
         id: f.id,
         title: f.title,
         description: f.description,
@@ -115,7 +115,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const data = updateSchema.parse(body);
 
     const now = new Date().toISOString();
-    const updateData: Record<string, any> = {
+    const updateData: Record<string, unknown> = {
       updated_at: now,
     };
 

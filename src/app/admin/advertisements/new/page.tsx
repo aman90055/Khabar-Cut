@@ -70,8 +70,8 @@ export default function NewAdPage() {
         toast.success('Ad campaign created successfully');
         router.push('/admin/advertisements');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to create ad campaign');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create ad campaign');
     } finally {
       setIsSubmitting(false);
     }

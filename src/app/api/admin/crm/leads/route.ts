@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
     }));
 
     // Map rows to both camelCase and snake_case for full frontend compatibility
-    const formattedData = (leads || []).map((lead: any) => ({
+    const formattedData = (leads || []).map((lead: Record<string, unknown>) => ({
       id: lead.id,
       name: lead.name,
       email: lead.email,
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
     const now = new Date().toISOString();
     const newId = crypto.randomUUID();
 
-    const insertPayload: Record<string, any> = {
+    const insertPayload: Record<string, unknown> = {
       id: newId,
       name: data.name,
       email: data.email || null,

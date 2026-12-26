@@ -39,8 +39,8 @@ export function CategoriesTable({ categories }: CategoriesTableProps) {
         } else {
           toast.error('Failed to delete category');
         }
-      } catch (err: any) {
-        toast.error(err?.message || 'Failed to delete category');
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Failed to delete category');
       }
     });
   };

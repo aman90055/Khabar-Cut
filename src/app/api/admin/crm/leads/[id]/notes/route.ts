@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const formatted = (notes || []).map((n: any) => ({
+    const formatted = (notes || []).map((n: Record<string, unknown>) => ({
       id: n.id,
       leadId: n.lead_id,
       authorId: n.author_id,

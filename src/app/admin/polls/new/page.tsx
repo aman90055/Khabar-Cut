@@ -70,8 +70,8 @@ export default function NewPollPage() {
       } else {
         throw new Error('Failed to create poll');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to create poll');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create poll');
     } finally {
       setIsSubmitting(false);
     }

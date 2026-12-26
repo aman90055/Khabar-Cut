@@ -57,7 +57,7 @@ export function useUpdateSetting() {
 export function useUpdateSettingsBatch() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (items: Array<{ key: string; value: any }>) => {
+    mutationFn: async (items: Array<{ key: string; value: unknown }>) => {
       const res = await updateSettingsBatchAction(items);
       if (!res.success) throw new Error('Failed to update settings batch');
       return res.data;

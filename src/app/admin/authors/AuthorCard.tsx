@@ -36,7 +36,7 @@ interface AuthorCardProps {
     bio: string | null;
     avatarUrl: string | null;
     isVerified: boolean;
-    socialLinks: any;
+    socialLinks: unknown;
     user: {
       fullName: string;
       email: string;
@@ -105,8 +105,8 @@ export function AuthorCard({ author }: AuthorCardProps) {
         } else {
           toast.error('Failed to update author profile');
         }
-      } catch (err: any) {
-        toast.error(err?.message || 'Failed to update author profile');
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Failed to update author profile');
       }
     });
   };

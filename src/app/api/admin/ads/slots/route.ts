@@ -37,7 +37,7 @@ export async function GET() {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const data = (slots || []).map((slot: any) => ({
+    const data = (slots || []).map((slot: Record<string, unknown>) => ({
       id: slot.id,
       name: slot.name,
       position: slot.position,

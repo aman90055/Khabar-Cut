@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const data = (affiliates || []).map((a: any) => ({
+    const data = (affiliates || []).map((a: Record<string, unknown>) => ({
       id: a.id,
       userId: a.user_id,
       referralCode: a.referral_code,

@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const formatted = (items || []).map((item: any) => ({
+    const formatted = (items || []).map((item: Record<string, unknown>) => ({
       id: item.id,
       title: item.title,
       content: item.content,

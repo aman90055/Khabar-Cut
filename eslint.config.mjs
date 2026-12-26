@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // One-off local CLI seed/utility scripts (not part of app bundle):
+    "find-supabase-env.js",
+    "insert-*.js",
+    "seed-*.js",
+    "scripts/**",
   ]),
 ]);
 

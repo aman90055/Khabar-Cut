@@ -31,7 +31,12 @@ export default function AIWorkflowPage() {
   ]);
 
   const [isRunning, setIsRunning] = React.useState(false);
-  const [pipelineResult, setPipelineResult] = React.useState<any>(null);
+  const [pipelineResult, setPipelineResult] = React.useState<{
+    articleText?: string;
+    seoData?: { metaTitle?: string; metaDescription?: string };
+    factCheckData?: { confidenceScore?: number };
+    socialData?: { twitterPost?: string };
+  } | null>(null);
 
   const triggerPipeline = async () => {
     if (!headline || !topic) {

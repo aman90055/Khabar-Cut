@@ -27,7 +27,7 @@ export async function setBreakingNews(
   expiresAt?: string
 ): Promise<boolean> {
   const supabase = getPublicClient();
-  const { error } = await (supabase as any).from('breaking_news').insert({
+  const { error } = await supabase.from('breaking_news').insert({
     article_id: articleId,
     title,
     priority,

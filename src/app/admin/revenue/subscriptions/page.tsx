@@ -82,12 +82,21 @@ export default function SubscriptionsPage() {
   }, [page, statusFilter]);
 
   useEffect(() => {
-    fetchPlans();
+    const t = setTimeout(() => {
+      void fetchPlans();
+    }, 0);
+    return () => clearTimeout(t);
   }, [fetchPlans]);
 
   useEffect(() => {
-    if (activeTab === 'subscribers') fetchSubscribers();
-    else setLoading(false);
+    const t = setTimeout(() => {
+      if (activeTab === 'subscribers') {
+        void fetchSubscribers();
+      } else {
+        setLoading(false);
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [activeTab, fetchSubscribers]);
 
   const totalMrr = plans.reduce((sum, p) => sum + p.mrr, 0);

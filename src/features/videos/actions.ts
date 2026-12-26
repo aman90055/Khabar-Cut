@@ -114,7 +114,7 @@ export async function updateVideo(id: string, input: UpdateVideoInput) {
   }
 
   const slug = validated.slug || oldVideo.slug;
-  const updateData: Record<string, any> = {
+  const updateData: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
 

@@ -19,7 +19,7 @@ export default function AIWriterPage() {
 
   const [generatedText, setGeneratedText] = React.useState('');
   const [isGenerating, setIsGenerating] = React.useState(false);
-  const [stats, setStats] = React.useState<any>(null);
+  const [stats, setStats] = React.useState<{ wordCount?: number; readingTime?: number; seoTitle?: string; metaDescription?: string; keywords?: string[] } | null>(null);
 
   const handleGenerate = async () => {
     if (!topic) {

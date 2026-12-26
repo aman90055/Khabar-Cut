@@ -101,8 +101,8 @@ export function StatesManager({ initialStates }: StatesManagerProps) {
             setIsOpen(false);
           }
         }
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to save State');
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Failed to save State');
       }
     });
   };
@@ -118,8 +118,8 @@ export function StatesManager({ initialStates }: StatesManagerProps) {
         toast.success(`State "${stateName}" deleted successfully`);
         setStates((prev) => prev.filter((s) => s.id !== id));
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete state');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete state');
     }
   };
 

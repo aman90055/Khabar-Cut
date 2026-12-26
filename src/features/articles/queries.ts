@@ -73,9 +73,16 @@ export function useInfiniteArticles(filters?: ArticleFilters) {
       return json;
     },
     initialPageParam: 1,
-    getNextPageParam: (lastPage: any) => {
+    getNextPageParam: (lastPage: { meta?: { page?: number; totalPages?: number } }) => {
       const meta = lastPage.meta;
-      if (!meta || meta.page >= meta.totalPages) return undefined;
+      if (
+        !meta ||
+        meta.page === undefined ||
+        meta.totalPages === undefined ||
+        meta.page >= meta.totalPages
+      ) {
+        return undefined;
+      }
       return meta.page + 1;
     },
   });

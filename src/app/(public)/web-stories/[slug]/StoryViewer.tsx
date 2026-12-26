@@ -17,7 +17,7 @@ interface StoryViewerProps {
     id: string;
     title: string;
     coverImage: string | null;
-    slides: any; // JSON
+    slides: unknown; // JSON
     author: {
       displayName: string;
     };

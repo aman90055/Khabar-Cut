@@ -61,8 +61,8 @@ export function CommentSection({ articleId, initialComments = [] }: CommentSecti
       if (!res.ok) throw new Error('Failed to post comment');
       toast.success('Comment submitted for moderation');
       reset();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to post comment');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to post comment');
     } finally {
       setIsSubmitting(false);
     }

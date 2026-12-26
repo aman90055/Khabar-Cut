@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const data = (advertisers || []).map((adv: any) => ({
+    const data = (advertisers || []).map((adv: Record<string, unknown>) => ({
       id: adv.id,
       companyName: adv.company_name,
       contactName: adv.contact_name,

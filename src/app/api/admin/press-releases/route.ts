@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: (releases || []).map((r: any) => ({
+      data: (releases || []).map((r: Record<string, unknown>) => ({
         ...r,
         companyName: r.company_name,
         contactName: r.contact_name,

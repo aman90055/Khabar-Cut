@@ -37,7 +37,10 @@ export default async function LiveBlogDetailPage({ params }: PageParams) {
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
 
-  const authorData: any = Array.isArray(blog.author) ? blog.author[0] : blog.author;
+  const authorData = (Array.isArray(blog.author) ? blog.author[0] : blog.author) as {
+    display_name?: string | null;
+    avatar_url?: string | null;
+  } | null | undefined;
 
   const serializedBlog = {
     id: blog.id,
@@ -52,7 +55,13 @@ export default async function LiveBlogDetailPage({ params }: PageParams) {
     },
   };
 
-  const serializedEntries = (rawEntries || []).map((entry: any) => ({
+  const serializedEntries = (rawEntries || []).map((entry: {
+    id: string;
+    content: unknown;
+    is_pinned?: boolean;
+    entry_type?: string;
+    created_at: string;
+  }) => ({
     id: entry.id,
     content: typeof entry.content === 'string' ? entry.content : JSON.stringify(entry.content),
     isPinned: Boolean(entry.is_pinned),

@@ -14,7 +14,9 @@ export async function GET() {
       .select('key, value')
       .in('key', ['ai_credits_used', 'ai_usage_history', 'ai_prompt_templates']);
 
-    const settingsMap = new Map((settings || []).map((s: any) => [s.key, s.value]));
+    const settingsMap = new Map(
+      (settings || []).map((s: { key: string; value: unknown }) => [s.key, s.value])
+    );
 
     const creditsUsed = Number(settingsMap.get('ai_credits_used')) || 0;
     const historyVal = settingsMap.get('ai_usage_history');
@@ -26,8 +28,9 @@ export async function GET() {
       translator: 'You are an expert translator. Translate the text exactly preserving journalistic context.',
     };
 
-    const modelStats = history.reduce((acc: any, log: any) => {
-      acc[log.model] = (acc[log.model] || 0) + 1;
+    const modelStats = history.reduce<Record<string, number>>((acc, log: { model?: string }) => {
+      const m = log?.model || 'unknown';
+      acc[m] = (acc[m] || 0) + 1;
       return acc;
     }, {});
 

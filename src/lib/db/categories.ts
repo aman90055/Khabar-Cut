@@ -70,12 +70,14 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
   const supabase = getPublicClient();
   const normalizedSlug = CATEGORY_SLUG_ALIASES[slug.toLowerCase()] || slug.toLowerCase();
   
-  let { data, error } = await supabase
+  const { data: initialData } = await supabase
     .from('categories')
     .select('*')
     .eq('slug', normalizedSlug)
     .eq('is_active', true)
     .maybeSingle();
+
+  let data = initialData;
 
   if (!data) {
     // Try original slug

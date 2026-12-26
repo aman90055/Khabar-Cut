@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const data = (subscriptions || []).map((sub: any) => ({
+    const data = (subscriptions || []).map((sub: Record<string, unknown> & { plan?: { id?: string; name?: string; slug?: string; price?: number; billing_cycle?: string; billingCycle?: string } | null; user?: { id?: string; email?: string; full_name?: string } | null }) => ({
       id: sub.id,
       userId: sub.user_id,
       planId: sub.plan_id,

@@ -110,8 +110,8 @@ export function EditCategoryForm({ category }: EditCategoryFormProps) {
         } else {
           toast.error('Failed to update category');
         }
-      } catch (err: any) {
-        toast.error(err?.message || 'Failed to update category');
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Failed to update category');
       }
     });
   };

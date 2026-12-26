@@ -10,7 +10,13 @@ import Link from 'next/link';
 
 export default function AIFactCheckPage() {
   const [content, setContent] = React.useState('');
-  const [result, setResult] = React.useState<any>(null);
+  const [result, setResult] = React.useState<{
+    confidenceScore?: number;
+    manualReviewRequired?: boolean;
+    verifiedClaims?: string[];
+    flaggedMisinformation?: string[];
+    factCheckNotes?: string;
+  } | null>(null);
   const [isChecking, setIsChecking] = React.useState(false);
 
   const handleVerify = async () => {

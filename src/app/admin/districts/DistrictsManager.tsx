@@ -116,8 +116,8 @@ export function DistrictsManager({ initialDistricts, states }: DistrictsManagerP
             setIsOpen(false);
           }
         }
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to save District');
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Failed to save District');
       }
     });
   };
@@ -133,8 +133,8 @@ export function DistrictsManager({ initialDistricts, states }: DistrictsManagerP
         toast.success(`District "${distName}" deleted successfully`);
         setDistricts((prev) => prev.filter((d) => d.id !== id));
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete district');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete district');
     }
   };
 

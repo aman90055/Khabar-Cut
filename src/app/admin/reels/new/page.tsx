@@ -25,12 +25,12 @@ export default async function NewReelPage() {
   return (
     <ReelForm
       mode="create"
-      categories={(rawCategories || []).map((c: any) => ({
+      categories={(rawCategories || []).map((c: { id: string; name: string; slug: string }) => ({
         id: c.id,
         name: c.name,
         slug: c.slug,
       }))}
-      articles={(rawArticles || []).map((a: any) => ({
+      articles={(rawArticles || []).map((a: { id: string; title: string; slug: string }) => ({
         id: a.id,
         title: a.title,
         slug: a.slug,

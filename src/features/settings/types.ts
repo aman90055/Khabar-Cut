@@ -8,7 +8,7 @@ export interface SettingGroup {
 }
 
 export interface SiteSettings {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export type SettingInput = z.infer<typeof settingSchema>;

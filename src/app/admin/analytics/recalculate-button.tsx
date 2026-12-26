@@ -21,7 +21,7 @@ export function RecalculateTrendingButton() {
       } else {
         throw new Error(data.error || 'Failed to recalculate');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Error recalculating trending');
     } finally {
       setLoading(false);

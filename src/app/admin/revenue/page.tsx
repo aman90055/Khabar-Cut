@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import {
   TrendingUp, TrendingDown, DollarSign, Users, Eye, MousePointer,
   BarChart2, Activity, Zap, Target, Award, RefreshCw, Download,
@@ -152,11 +153,17 @@ export default function RevenueDashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetchOverview();
+    const t = setTimeout(() => {
+      void fetchOverview();
+    }, 0);
+    return () => clearTimeout(t);
   }, [fetchOverview]);
 
   useEffect(() => {
-    fetchChart(period);
+    const t = setTimeout(() => {
+      void fetchChart(period);
+    }, 0);
+    return () => clearTimeout(t);
   }, [period, fetchChart]);
 
   const monthChange = overview
@@ -312,7 +319,7 @@ export default function RevenueDashboardPage() {
               />
               <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `₹${formatNumber(v)}`} />
               <Tooltip
-                formatter={(value: any, name: any) => [
+                formatter={(value, name) => [
                   formatCurrency(Number(value || 0)),
                   name === 'adRevenue' ? 'Ad Revenue' : name === 'subscriptionRevenue' ? 'Subscription Revenue' : 'Total',
                 ]}
@@ -417,9 +424,9 @@ export default function RevenueDashboardPage() {
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Ad Slot Performance</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">Active ad positions with metrics</p>
           </div>
-          <a href="/admin/advertisements" className="text-sm text-rose-600 hover:text-rose-700 font-medium">
+          <Link href="/admin/advertisements" className="text-sm text-rose-600 hover:text-rose-700 font-medium">
             Manage Slots →
-          </a>
+          </Link>
         </div>
 
         <div className="overflow-x-auto">
@@ -468,9 +475,9 @@ export default function RevenueDashboardPage() {
                   <td colSpan={6} className="py-12 text-center">
                     <Monitor className="w-8 h-8 mx-auto mb-2 text-gray-300" />
                     <p className="text-sm text-gray-400">No ad slots configured</p>
-                    <a href="/admin/advertisements" className="text-xs text-rose-600 hover:underline mt-1 block">
+                    <Link href="/admin/advertisements" className="text-xs text-rose-600 hover:underline mt-1 block">
                       Set up ad slots →
-                    </a>
+                    </Link>
                   </td>
                 </tr>
               )}

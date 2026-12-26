@@ -10,8 +10,8 @@ interface AuditLogParams {
   action: string;
   entityType: string;
   entityId: string;
-  oldValues?: any;
-  newValues?: any;
+  oldValues?: unknown;
+  newValues?: unknown;
   request?: Request;
 }
 

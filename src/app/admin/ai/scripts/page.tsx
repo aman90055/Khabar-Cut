@@ -10,8 +10,14 @@ import Link from 'next/link';
 
 export default function AIScriptsPage() {
   const [content, setContent] = React.useState('');
-  const [videoScripts, setVideoScripts] = React.useState<any>(null);
-  const [socialPosts, setSocialPosts] = React.useState<any>(null);
+  const [videoScripts, setVideoScripts] = React.useState<{
+    anchorScript: string;
+    reelsScript: string;
+  } | null>(null);
+  const [socialPosts, setSocialPosts] = React.useState<{
+    twitterPost: string;
+    linkedinPost: string;
+  } | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'video' | 'social'>('video');
 

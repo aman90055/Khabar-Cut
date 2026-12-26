@@ -37,9 +37,12 @@ export async function GET() {
       supabase.from('ad_slots').select('*').eq('is_active', true).limit(8),
     ]);
 
-    const sumRevenue = (arr: any[] | null) => (arr || []).reduce((acc, r) => acc + Number(r.revenue || 0), 0);
-    const sumImpressions = (arr: any[] | null) => (arr || []).reduce((acc, r) => acc + Number(r.impressions || 0), 0);
-    const sumClicks = (arr: any[] | null) => (arr || []).reduce((acc, r) => acc + Number(r.clicks || 0), 0);
+    const sumRevenue = (arr: Array<{ revenue?: number | string | null }> | null) =>
+      (arr || []).reduce((acc, r) => acc + Number(r.revenue || 0), 0);
+    const sumImpressions = (arr: Array<{ impressions?: number | string | null }> | null) =>
+      (arr || []).reduce((acc, r) => acc + Number(r.impressions || 0), 0);
+    const sumClicks = (arr: Array<{ clicks?: number | string | null }> | null) =>
+      (arr || []).reduce((acc, r) => acc + Number(r.clicks || 0), 0);
 
     const todayRev = sumRevenue(todayRes.data);
     const todayImpressions = sumImpressions(todayRes.data);
@@ -96,7 +99,11 @@ export async function GET() {
       change: 0,
     }));
 
-    const topAdvertisers = (topCampaignsRes.data || []).map((c: any) => ({
+    const topAdvertisers = (topCampaignsRes.data || []).map((c: {
+      advertiser?: { id?: string; company_name?: string; logo_url?: string; total_spend?: number | string } | null;
+      impressions?: number | string | null;
+      clicks?: number | string | null;
+    }) => ({
       id: c.advertiser?.id,
       companyName: c.advertiser?.company_name || 'Advertiser',
       logoUrl: c.advertiser?.logo_url,
@@ -106,7 +113,13 @@ export async function GET() {
       clicks: Number(c.clicks || 0),
     }));
 
-    const topAdSlots = (adSlotsRes.data || []).map((slot: any) => ({
+    const topAdSlots = (adSlotsRes.data || []).map((slot: {
+      position?: string;
+      name?: string;
+      avg_ctr?: number | string | null;
+      avg_cpm?: number | string | null;
+      fill_rate?: number | string | null;
+    }) => ({
       position: slot.position,
       name: slot.name,
       impressions: 0,

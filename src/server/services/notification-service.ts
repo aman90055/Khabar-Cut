@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import type { NotificationType } from '@prisma/client';
+import type { NotificationType, Prisma } from '@prisma/client';
 
 export class NotificationService {
   public static async createNotification(params: {
@@ -7,7 +7,7 @@ export class NotificationService {
     type: NotificationType;
     title: string;
     message: string;
-    data?: any;
+    data?: Prisma.InputJsonValue;
   }) {
     return prisma.notification.create({
       data: {
@@ -15,7 +15,7 @@ export class NotificationService {
         type: params.type,
         title: params.title,
         message: params.message,
-        data: params.data || null,
+        data: params.data,
       },
     });
   }

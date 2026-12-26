@@ -109,7 +109,7 @@ export async function updateSettingAction(key: string, input: UpdateSettingInput
   return { success: true, data: setting };
 }
 
-export async function updateSettingsBatchAction(items: Array<{ key: string; value: any }>) {
+export async function updateSettingsBatchAction(items: Array<{ key: string; value: unknown }>) {
   await requireStaff();
   const validated = updateSettingsBatchSchema.parse(items);
   const supabase = createAdminClient();

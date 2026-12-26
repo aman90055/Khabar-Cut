@@ -26,8 +26,23 @@ export default function LiveBlogConsolePage() {
   const params = useParams();
   const blogId = params.id as string;
 
-  const [blog, setBlog] = React.useState<any>(null);
-  const [entries, setEntries] = React.useState<any[]>([]);
+  const [blog, setBlog] = React.useState<{
+    id: string;
+    title: string;
+    description?: string | null;
+    status: string;
+    slug?: string;
+  } | null>(null);
+  const [entries, setEntries] = React.useState<
+    Array<{
+      id: string;
+      content?: { blocks?: Array<{ data?: { text?: string } }> };
+      entryType?: string;
+      isPinned?: boolean;
+      author?: { displayName?: string };
+      createdAt: string;
+    }>
+  >([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isPosting, setIsPosting] = React.useState(false);
 
@@ -44,7 +59,7 @@ export default function LiveBlogConsolePage() {
     },
   });
 
-  const fetchData = async () => {
+  const fetchData = React.useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/live-blogs/${blogId}`);
       if (res.ok) {
@@ -57,13 +72,20 @@ export default function LiveBlogConsolePage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [blogId]);
 
   React.useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 15000); // Poll every 15s
-    return () => clearInterval(interval);
-  }, [blogId]);
+    const t = setTimeout(() => {
+      void fetchData();
+    }, 0);
+    const interval = setInterval(() => {
+      void fetchData();
+    }, 15000); // Poll every 15s
+    return () => {
+      clearTimeout(t);
+      clearInterval(interval);
+    };
+  }, [fetchData]);
 
   const onSubmit = async (data: EntryInput) => {
     setIsPosting(true);
@@ -85,8 +107,8 @@ export default function LiveBlogConsolePage() {
       } else {
         throw new Error('Failed to post entry');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to post update');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to post update');
     } finally {
       setIsPosting(false);
     }
@@ -310,7 +332,7 @@ export default function LiveBlogConsolePage() {
                       </div>
                       <div className="flex items-center gap-1">
                         <button
-                          onClick={() => handleTogglePin(entry.id, entry.isPinned)}
+                          onClick={() => handleTogglePin(entry.id, Boolean(entry.isPinned))}
                           className={`p-1.5 rounded-lg transition-colors ${
                             entry.isPinned
                               ? 'text-red-500 bg-red-50/50 dark:bg-red-950/20'

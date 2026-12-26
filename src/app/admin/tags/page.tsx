@@ -14,11 +14,11 @@ export default async function TagsPage() {
     .is('deleted_at', null)
     .order('name', { ascending: true });
 
-  const tags = (rawTags || []).map((t: any) => ({
-    id: t.id,
-    name: t.name,
-    slug: t.slug,
-    description: t.description || null,
+  const tags = (rawTags || []).map((t) => ({
+    id: String(t.id),
+    name: String(t.name),
+    slug: String(t.slug),
+    description: typeof t.description === 'string' ? t.description : null,
     _count: { articles: 0 },
   }));
 

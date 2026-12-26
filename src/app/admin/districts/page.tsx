@@ -23,24 +23,27 @@ export default async function DistrictsAdminPage() {
       .order('name', { ascending: true }),
   ]);
 
-  const serializedDistricts = (districtsRes.data || []).map((d: any) => ({
-    id: d.id,
-    name: d.name,
-    slug: d.slug,
-    stateId: d.state_id,
-    isActive: d.is_active ?? true,
-    sortOrder: d.sort_order || 0,
-    state: {
-      name: d.state?.name || 'N/A',
-    },
-    _count: {
-      articles: 0,
-    },
-  }));
+  const serializedDistricts = (districtsRes.data || []).map((d) => {
+    const stateObj = Array.isArray(d.state) ? d.state[0] : d.state;
+    return {
+      id: String(d.id),
+      name: String(d.name),
+      slug: String(d.slug),
+      stateId: String(d.state_id),
+      isActive: Boolean(d.is_active ?? true),
+      sortOrder: Number(d.sort_order || 0),
+      state: {
+        name: (stateObj as { name?: string } | null)?.name || 'N/A',
+      },
+      _count: {
+        articles: 0,
+      },
+    };
+  });
 
-  const serializedStates = (statesRes.data || []).map((s: any) => ({
-    id: s.id,
-    name: s.name,
+  const serializedStates = (statesRes.data || []).map((s) => ({
+    id: String(s.id),
+    name: String(s.name),
   }));
 
   return (

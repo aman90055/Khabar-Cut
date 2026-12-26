@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
         },
       }
     );
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed to load reels' }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Failed to load reels' }, { status: 500 });
   }
 }

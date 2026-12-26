@@ -63,8 +63,8 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
         } else {
           toast.error(result.error || 'Failed to create tag');
         }
-      } catch (err: any) {
-        toast.error(err?.message || 'Failed to create tag');
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Failed to create tag');
       }
     });
   };
@@ -87,8 +87,8 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
       } else {
         toast.error(result.error || 'Failed to delete tag');
       }
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to delete tag');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete tag');
     }
   };
 

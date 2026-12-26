@@ -32,8 +32,8 @@ export default function ResetPasswordPage() {
       if (error) throw error;
       toast.success('पासवर्ड सफलतापूर्वक बदल दिया गया! कृपया लॉगिन करें।');
       router.push('/login');
-    } catch (err: any) {
-      toast.error(err?.message || 'पासवर्ड अपडेट करने में समस्या आई');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'पासवर्ड अपडेट करने में समस्या आई');
     } finally {
       setLoading(false);
     }

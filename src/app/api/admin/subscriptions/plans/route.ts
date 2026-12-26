@@ -61,9 +61,29 @@ export async function GET() {
       countMap.set(sub.plan_id, (countMap.get(sub.plan_id) || 0) + 1);
     }
 
-    const plansWithStats = (plansRes.data || []).map((plan: any) => {
+    const plansWithStats = (plansRes.data || []).map((plan: {
+      id: string;
+      name: string;
+      slug: string;
+      description?: string | null;
+      price: number | string;
+      currency?: string;
+      billing_cycle?: string;
+      billingCycle?: string;
+      trial_days?: number;
+      is_active?: boolean;
+      is_featured?: boolean;
+      features?: unknown[];
+      ad_free?: boolean;
+      exclusive_content?: boolean;
+      premium_videos?: boolean;
+      premium_newsletter?: boolean;
+      sort_order?: number;
+      created_at?: string;
+      updated_at?: string;
+    }) => {
       const price = Number(plan.price);
-      const cycle = plan.billing_cycle || plan.billingCycle;
+      const cycle = String(plan.billing_cycle || plan.billingCycle || 'MONTHLY');
       const count = countMap.get(plan.id) || 0;
 
       return {

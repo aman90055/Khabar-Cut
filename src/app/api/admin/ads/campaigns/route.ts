@@ -49,7 +49,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    const data = (campaigns || []).map((c: any) => ({
+    const data = (campaigns || []).map((c: Record<string, unknown>) => {
+      const adv = c.advertiser as { id?: string; company_name?: string; contact_name?: string } | null | undefined;
+      const slot = c.slot as { id?: string; name?: string; position?: string } | null | undefined;
+      return {
       id: c.id,
       advertiserId: c.advertiser_id,
       slotId: c.slot_id,
@@ -66,23 +69,24 @@ export async function GET(request: NextRequest) {
       conversions: Number(c.conversions || 0),
       ctr: c.ctr ? Number(c.ctr) : null,
       cpm: c.cpm ? Number(c.cpm) : null,
-      advertiser: c.advertiser
+      advertiser: adv
         ? {
-            id: c.advertiser.id,
-            companyName: c.advertiser.company_name,
-            contactName: c.advertiser.contact_name,
+            id: adv.id,
+            companyName: adv.company_name,
+            contactName: adv.contact_name,
           }
         : null,
-      slot: c.slot
+      slot: slot
         ? {
-            id: c.slot.id,
-            name: c.slot.name,
-            position: c.slot.position,
+            id: slot.id,
+            name: slot.name,
+            position: slot.position,
           }
         : null,
       createdAt: c.created_at,
       updatedAt: c.updated_at,
-    }));
+      };
+    });
 
     return NextResponse.json({
       success: true,

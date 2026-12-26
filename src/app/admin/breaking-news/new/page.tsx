@@ -26,7 +26,7 @@ export default function NewBreakingNewsPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [articles, setArticles] = React.useState<any[]>([]);
+  const [articles, setArticles] = React.useState<Array<{ id: string; title: string }>>([]);
   const [isSearching, setIsSearching] = React.useState(false);
 
   const {
@@ -80,8 +80,8 @@ export default function NewBreakingNewsPage() {
         toast.success('Breaking news alert created');
         router.push('/admin/breaking-news');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to create breaking news');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create breaking news');
     } finally {
       setIsSubmitting(false);
     }

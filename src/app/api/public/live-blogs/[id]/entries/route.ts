@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const entries = (rawEntries || []).map((e: any) => ({
+    const entries = (rawEntries || []).map((e: { id: string; content: unknown; created_at: string }) => ({
       id: e.id,
       content: typeof e.content === 'string' ? e.content : JSON.stringify(e.content),
       isPinned: false,
@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     }));
 
     return NextResponse.json({ entries });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Failed to load entries' }, { status: 500 });
   }
 }
