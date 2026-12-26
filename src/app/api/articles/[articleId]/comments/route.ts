@@ -5,6 +5,8 @@ import crypto from 'crypto';
 import { getClientIp, RateLimiter } from '@/lib/rate-limiter';
 import { sanitizeText } from '@/utils/sanitize';
 import { getAuthUser } from '@/lib/supabase/server';
+import { getCommentReactionsMap } from '@/lib/db/comment-reactions';
+import { createEmptyReactionsSnapshot } from '@/lib/comment-reactions';
 
 const postCommentSchema = z.object({
   author_name: z.string().trim().min(1).max(100),
@@ -33,14 +35,22 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid article ID' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
-      .from('comments')
-      .select('id, content, created_at, user:users!user_id(full_name)')
-      .eq('article_id', articleId)
-      .eq('status', 'APPROVED')
-      .is('deleted_at', null)
-      .order('created_at', { ascending: true })
-      .limit(200);
+    const { searchParams } = new URL(request.url);
+    const visitorId = searchParams.get('visitorId');
+
+    const [commentsRes, reactionsMap] = await Promise.all([
+      supabase
+        .from('comments')
+        .select('id, content, created_at, user:users!user_id(full_name)')
+        .eq('article_id', articleId)
+        .eq('status', 'APPROVED')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true })
+        .limit(200),
+      getCommentReactionsMap('article', articleId, visitorId).catch(() => ({})),
+    ]);
+
+    const { data, error } = commentsRes;
 
     if (error) {
       console.error('Error fetching comments:', error);
@@ -51,11 +61,15 @@ export async function GET(
       const userRel = Array.isArray(c.user) ? c.user[0] : c.user;
       const authorName =
         (userRel as { full_name?: string } | null)?.full_name || 'पाठक';
+      const cid = String(c.id);
       return {
-        id: c.id,
+        id: cid,
         author_name: authorName,
         body: c.content,
         created_at: c.created_at,
+        reactions:
+          (reactionsMap as Record<string, ReturnType<typeof createEmptyReactionsSnapshot>>)[cid] ??
+          createEmptyReactionsSnapshot(),
       };
     });
 

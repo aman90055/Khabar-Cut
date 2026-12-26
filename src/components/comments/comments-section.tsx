@@ -1,21 +1,34 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { toast } from 'sonner';
-import { User, MessageSquare, Send, Clock } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { MessageSquare, Send, Clock, AlertCircle, CheckCircle2, Flame } from 'lucide-react';
 import { formatIstDateTime } from '@/lib/date';
+import {
+  createEmptyReactionsSnapshot,
+  getOrCreateCommentVisitorId,
+  toggleReactionSnapshot,
+  type CommentReactionKey,
+  type CommentReactionsSnapshot,
+} from '@/lib/comment-reactions';
+import { CommentReactionBar } from '@/components/comments/comment-reaction-bar';
+import { SwipeableTabBar } from '@/components/ui/swipeable-tabs';
 
 interface Comment {
   id: string;
   author_name: string;
   body: string;
   created_at: string;
+  reactions?: CommentReactionsSnapshot;
 }
+
+type SortKey = 'popular' | 'newest' | 'oldest';
 
 export function CommentsSection({ articleId }: { articleId: string }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [sortBy, setSortBy] = useState<SortKey>('popular');
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [formData, setFormData] = useState({
     author_name: '',
     author_email: '',
@@ -24,12 +37,14 @@ export function CommentsSection({ articleId }: { articleId: string }) {
 
   const fetchComments = useCallback(async () => {
     try {
-      const res = await fetch(`/api/articles/${articleId}/comments`);
+      const sid = getOrCreateCommentVisitorId();
+      const qs = sid ? `?visitorId=${encodeURIComponent(sid)}` : '';
+      const res = await fetch(`/api/articles/${encodeURIComponent(articleId)}/comments${qs}`, {
+        cache: 'no-store',
+      });
       const json = await res.json();
       if (res.ok) {
         setComments(json.data || []);
-      } else {
-        console.error('Failed to fetch comments', json);
       }
     } catch (err) {
       console.error('Error fetching comments:', err);
@@ -40,14 +55,16 @@ export function CommentsSection({ articleId }: { articleId: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/articles/${articleId}/comments`)
+    const sid = getOrCreateCommentVisitorId();
+    const qs = sid ? `?visitorId=${encodeURIComponent(sid)}` : '';
+    fetch(`/api/articles/${encodeURIComponent(articleId)}/comments${qs}`, {
+      cache: 'no-store',
+    })
       .then(async (res) => {
         const json = await res.json();
         if (!active) return;
         if (res.ok) {
           setComments(json.data || []);
-        } else {
-          console.error('Failed to fetch comments', json);
         }
       })
       .catch((err) => {
@@ -64,13 +81,12 @@ export function CommentsSection({ articleId }: { articleId: string }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setFeedback(null);
 
     try {
-      const res = await fetch(`/api/articles/${articleId}/comments`, {
+      const res = await fetch(`/api/articles/${encodeURIComponent(articleId)}/comments`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
 
@@ -80,86 +96,237 @@ export function CommentsSection({ articleId }: { articleId: string }) {
           pendingModeration?: boolean;
         } | null;
         if (json?.pendingModeration) {
-          toast.success('आपकी टिप्पणी सबमिट हो गई है और लिंक के कारण समीक्षा के लिए लंबित है।');
+          setFeedback({
+            type: 'ok',
+            text: 'आपकी टिप्पणी सबमिट हो गई है और समीक्षा के बाद लाइव होगी।',
+          });
         } else {
           if (json?.data) {
-            setComments((prev) => [...prev, json.data as Comment]);
+            setComments((prev) => [
+              ...prev,
+              {
+                ...json.data!,
+                reactions: json.data!.reactions ?? createEmptyReactionsSnapshot(),
+              },
+            ]);
           } else {
             void fetchComments();
           }
-          toast.success('आपकी टिप्पणी लाइव हो गई है!');
+          setFeedback({
+            type: 'ok',
+            text: 'आपकी टिप्पणी लाइव हो गई है!',
+          });
         }
         setFormData({ author_name: '', author_email: '', body: '' });
       } else {
-        const errData = await res.json();
-        toast.error('टिप्पणी सबमिट करने में विफल: ' + (errData.error || 'अज्ञात त्रुटि'));
+        const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+        setFeedback({
+          type: 'err',
+          text:
+            typeof errData?.error === 'string'
+              ? errData.error
+              : 'टिप्पणी सबमिट करने में समस्या आई।',
+        });
       }
-    } catch (err) {
-      toast.error('कुछ गलत हो गया।');
-      console.error(err);
+    } catch {
+      setFeedback({ type: 'err', text: 'नेटवर्क त्रुटि — कृपया दोबारा प्रयास करें।' });
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleReactComment = async (commentId: string, reaction: CommentReactionKey) => {
+    const sid = getOrCreateCommentVisitorId() || `kc_${Date.now().toString(36)}`;
+    let prevSnapshot: CommentReactionsSnapshot | undefined;
+
+    setComments((prev) =>
+      prev.map((c) => {
+        if (c.id !== commentId) return c;
+        prevSnapshot = c.reactions;
+        return {
+          ...c,
+          reactions: toggleReactionSnapshot(c.reactions, reaction),
+        };
+      })
+    );
+
+    try {
+      const res = await fetch(
+        `/api/articles/${encodeURIComponent(articleId)}/comments/${encodeURIComponent(commentId)}/react`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reaction, visitorId: sid }),
+        }
+      );
+      if (res.ok) {
+        const json = (await res.json().catch(() => null)) as {
+          reactions?: CommentReactionsSnapshot;
+        } | null;
+        if (json?.reactions) {
+          setComments((prev) =>
+            prev.map((c) =>
+              c.id === commentId ? { ...c, reactions: json.reactions } : c
+            )
+          );
+        }
+      } else {
+        // Rollback on failure
+        setComments((prev) =>
+          prev.map((c) => (c.id === commentId ? { ...c, reactions: prevSnapshot } : c))
+        );
+      }
+    } catch {
+      setComments((prev) =>
+        prev.map((c) => (c.id === commentId ? { ...c, reactions: prevSnapshot } : c))
+      );
+    }
+  };
+
+  const sortedComments = useMemo(() => {
+    const list = [...comments];
+    if (sortBy === 'popular') {
+      list.sort((a, b) => {
+        const scoreA = (a.reactions?.total ?? 0) + (a.reactions?.counts.like ?? 0);
+        const scoreB = (b.reactions?.total ?? 0) + (b.reactions?.counts.like ?? 0);
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+    } else if (sortBy === 'newest') {
+      list.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    } else {
+      list.sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+    }
+    return list;
+  }, [comments, sortBy]);
+
+  const totalReactions = useMemo(
+    () => comments.reduce((sum, c) => sum + Number(c.reactions?.total ?? 0), 0),
+    [comments]
+  );
+
   return (
-    <section className="mt-12 pt-8 border-t border-gray-200/60 dark:border-white/5 space-y-8 no-print">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 bg-blue-500/10 rounded-xl">
-          <MessageSquare className="w-5 h-5 text-[#0057FF]" />
+    <section className="mt-10 pt-8 border-t border-slate-200 space-y-6 no-print">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
+            <MessageSquare className="w-5 h-5 text-[#D71920]" />
+          </div>
+          <div>
+            <h3 className="text-lg sm:text-xl font-black text-[#171A21] leading-tight">
+              टिप्पणियाँ{' '}
+              <span className="text-[#D71920] tabular-nums">({comments.length})</span>
+            </h3>
+            <p className="text-[11px] font-semibold text-slate-500">
+              {totalReactions > 0
+                ? `${totalReactions} कुल लाइक व रिएक्शन`
+                : 'अपनी राय लिखें और दूसरों की टिप्पणी पर रिएक्ट करें'}
+            </p>
+          </div>
         </div>
-        <h3 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white font-display">
-          टिप्पणियाँ ({comments.length})
-        </h3>
+
+        {comments.length > 1 && (
+          <SwipeableTabBar<SortKey>
+            variant="compact"
+            ariaLabel="टिप्पणियाँ क्रमबद्ध करें"
+            activeKey={sortBy}
+            onChange={setSortBy}
+            className="sm:w-auto"
+            items={[
+              { key: 'popular', label: 'लोकप्रिय', icon: Flame },
+              { key: 'newest', label: 'नए' },
+              { key: 'oldest', label: 'पुराने' },
+            ]}
+          />
+        )}
       </div>
 
-      <div className="bg-white/50 dark:bg-[#0D1526]/50 backdrop-blur-xl border border-gray-150 dark:border-white/5 rounded-3xl p-6 sm:p-8 shadow-sm">
-        <h4 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-6">
+      {/* Compose Form (Clean White + Red Liquid UI) */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-xs">
+        <h4 className="text-sm sm:text-base font-black text-[#171A21] mb-4">
           अपनी राय साझा करें
         </h4>
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="author_name" className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">नाम</label>
+              <label
+                htmlFor="author_name"
+                className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider"
+              >
+                नाम
+              </label>
               <input
                 id="author_name"
                 type="text"
                 required
                 value={formData.author_name}
                 onChange={(e) => setFormData({ ...formData, author_name: e.target.value })}
-                className="w-full px-4 py-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:border-[#0057FF] focus:ring-1 focus:ring-[#0057FF]/30 transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600"
+                className="w-full px-4 py-2.5 bg-[#F7F8FA] border border-slate-200 rounded-xl text-sm text-[#171A21] outline-none focus:bg-white focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/10 transition-all placeholder:text-slate-400"
                 placeholder="अपना नाम दर्ज करें"
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="author_email" className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">ईमेल</label>
+              <label
+                htmlFor="author_email"
+                className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider"
+              >
+                ईमेल
+              </label>
               <input
                 id="author_email"
                 type="email"
                 required
                 value={formData.author_email}
                 onChange={(e) => setFormData({ ...formData, author_email: e.target.value })}
-                className="w-full px-4 py-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:border-[#0057FF] focus:ring-1 focus:ring-[#0057FF]/30 transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600"
+                className="w-full px-4 py-2.5 bg-[#F7F8FA] border border-slate-200 rounded-xl text-sm text-[#171A21] outline-none focus:bg-white focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/10 transition-all placeholder:text-slate-400"
                 placeholder="अपना ईमेल दर्ज करें"
               />
             </div>
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="body" className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">टिप्पणी</label>
+            <label
+              htmlFor="body"
+              className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider"
+            >
+              टिप्पणी
+            </label>
             <textarea
               id="body"
               required
-              rows={4}
+              rows={3}
               value={formData.body}
               onChange={(e) => setFormData({ ...formData, body: e.target.value })}
-              className="w-full px-4 py-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:border-[#0057FF] focus:ring-1 focus:ring-[#0057FF]/30 transition-all resize-none placeholder:text-gray-400 dark:placeholder:text-gray-600"
-              placeholder="आपकी राय क्या है?"
+              className="w-full px-4 py-3 bg-[#F7F8FA] border border-slate-200 rounded-xl text-sm text-[#171A21] outline-none focus:bg-white focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/10 transition-all resize-none placeholder:text-slate-400"
+              placeholder="इस खबर पर आपकी राय क्या है?"
             />
           </div>
+
+          {feedback && (
+            <div
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold border ${
+                feedback.type === 'ok'
+                  ? 'bg-red-50/70 border-red-200 text-[#D71920]'
+                  : 'bg-red-50 border-red-300 text-[#AE1218]'
+              }`}
+            >
+              {feedback.type === 'ok' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{feedback.text}</span>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:w-auto px-8 py-3 bg-[#0057FF] hover:bg-[#0047D4] text-white font-bold text-sm rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-[0_4px_14px_0_rgba(0,87,255,0.39)] hover:shadow-[0_6px_20px_rgba(0,87,255,0.23)] hover:-translate-y-0.5"
+            className="w-full sm:w-auto px-7 py-2.5 bg-[#D71920] hover:bg-[#AE1218] text-white font-black text-sm rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95"
           >
             {submitting ? 'भेज रहा है...' : 'टिप्पणी पोस्ट करें'}
             <Send className="w-4 h-4" />
@@ -167,40 +334,64 @@ export function CommentsSection({ articleId }: { articleId: string }) {
         </form>
       </div>
 
-      <div className="space-y-6">
+      {/* Comments List with Upgraded Likes & Reactions */}
+      <div className="space-y-4">
         {loading ? (
           <div className="text-center py-10">
-            <div className="inline-block w-8 h-8 border-2 border-gray-300 border-t-[#0057FF] rounded-full animate-spin"></div>
+            <div className="inline-block w-7 h-7 border-2 border-slate-200 border-t-[#D71920] rounded-full animate-spin" />
           </div>
-        ) : comments.length > 0 ? (
-          comments.map((comment) => (
-            <div key={comment.id} className="group relative pl-4 sm:pl-6">
-              <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-gray-200 dark:bg-white/10 group-hover:bg-[#0057FF] transition-colors rounded-full" />
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center border border-gray-200 dark:border-white/5 shrink-0 shadow-inner">
-                    <User className="w-4 h-4 text-gray-400" />
+        ) : sortedComments.length > 0 ? (
+          sortedComments.map((comment, idx) => {
+            const isTop = sortBy === 'popular' && idx === 0 && (comment.reactions?.total ?? 0) > 0;
+            return (
+              <article
+                key={comment.id}
+                className={`p-4 sm:p-5 rounded-2xl border transition-colors ${
+                  isTop
+                    ? 'bg-red-50/30 border-red-200'
+                    : 'bg-white border-slate-200 hover:border-red-200/80'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-red-50 border border-red-200 text-[#D71920] flex items-center justify-center font-black text-sm shrink-0">
+                    {comment.author_name.charAt(0).toUpperCase()}
                   </div>
-                  <div>
-                    <h5 className="text-sm font-bold text-gray-900 dark:text-white">
-                      {comment.author_name}
-                    </h5>
-                    <div className="flex items-center gap-1.5 text-[10px] text-gray-500 font-medium">
-                      <Clock className="w-3 h-3" />
-                      {formatIstDateTime(comment.created_at)}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h5 className="text-sm font-black text-[#171A21] truncate">
+                        {comment.author_name}
+                      </h5>
+                      {isTop && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D71920] text-white text-[9.5px] font-black uppercase tracking-wider">
+                          <Flame className="w-2.5 h-2.5" /> टॉप कमेंट
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 font-semibold">
+                        <Clock className="w-3 h-3" />
+                        {formatIstDateTime(comment.created_at)}
+                      </span>
                     </div>
+
+                    <p className="mt-1.5 text-[14px] text-slate-700 leading-relaxed whitespace-pre-line break-words">
+                      {comment.body}
+                    </p>
+
+                    <CommentReactionBar
+                      commentId={comment.id}
+                      reactions={comment.reactions}
+                      onReact={handleReactComment}
+                    />
                   </div>
                 </div>
-                <p className="text-[14.5px] text-gray-700 dark:text-gray-300 leading-relaxed ml-13 sm:ml-13 pl-13 sm:pl-13 bg-gray-50/50 dark:bg-white/[0.02] p-4 rounded-2xl rounded-tl-none border border-gray-100 dark:border-white/5">
-                  {comment.body}
-                </p>
-              </div>
-            </div>
-          ))
+              </article>
+            );
+          })
         ) : (
-          <div className="text-center py-10 bg-gray-50 dark:bg-[#0D1526]/30 border border-gray-100 dark:border-white/5 rounded-3xl">
-            <MessageSquare className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <p className="text-sm font-bold text-gray-500 dark:text-gray-400">कोई टिप्पणी नहीं। सबसे पहले टिप्पणी करें!</p>
+          <div className="text-center py-10 bg-white border border-slate-200 rounded-3xl">
+            <MessageSquare className="w-9 h-9 text-slate-300 mx-auto mb-2.5" />
+            <p className="text-sm font-bold text-slate-600">
+              अभी कोई टिप्पणी नहीं। सबसे पहले अपनी राय लिखें!
+            </p>
           </div>
         )}
       </div>

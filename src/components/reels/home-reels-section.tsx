@@ -48,6 +48,13 @@ import {
   type ReelCommentItem,
   type ReelSessionUser,
 } from '@/components/reels/reel-sheets';
+import {
+  createEmptyReactionsSnapshot,
+  getOrCreateCommentVisitorId,
+  toggleReactionSnapshot,
+  type CommentReactionKey,
+  type CommentReactionsSnapshot,
+} from '@/lib/comment-reactions';
 
 interface HomeReelsSectionProps {
   reels: ReelRecord[];
@@ -337,7 +344,11 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
     setComments([]);
     setCommentsLoading(true);
     try {
-      const res = await fetch(`/api/reels/${encodeURIComponent(reel.id)}/comments`);
+      const sid = getOrCreateCommentVisitorId();
+      const qs = sid ? `?visitorId=${encodeURIComponent(sid)}` : '';
+      const res = await fetch(`/api/reels/${encodeURIComponent(reel.id)}/comments${qs}`, {
+        cache: 'no-store',
+      });
       const json = await res.json();
       if (res.ok && Array.isArray(json?.data)) {
         setComments(json.data);
@@ -349,6 +360,52 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
     } catch {
     } finally {
       setCommentsLoading(false);
+    }
+  };
+
+  const handleReactComment = async (commentId: string, reaction: CommentReactionKey) => {
+    if (!commentSheetReel) return;
+    const reelId = commentSheetReel.id;
+    const sid = getOrCreateCommentVisitorId() || `kc_${Date.now().toString(36)}`;
+    let prevSnapshot: CommentReactionsSnapshot | undefined;
+
+    setComments((prev) =>
+      prev.map((c) => {
+        if (c.id !== commentId) return c;
+        prevSnapshot = c.reactions;
+        return {
+          ...c,
+          reactions: toggleReactionSnapshot(c.reactions, reaction),
+        };
+      })
+    );
+
+    try {
+      const res = await fetch(`/api/reels/${encodeURIComponent(reelId)}/comments/react`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commentId, reaction, visitorId: sid }),
+      });
+      if (res.ok) {
+        const json = (await res.json().catch(() => null)) as {
+          reactions?: CommentReactionsSnapshot;
+        } | null;
+        if (json?.reactions) {
+          setComments((prev) =>
+            prev.map((c) =>
+              c.id === commentId ? { ...c, reactions: json.reactions } : c
+            )
+          );
+        }
+      } else {
+        setComments((prev) =>
+          prev.map((c) => (c.id === commentId ? { ...c, reactions: prevSnapshot } : c))
+        );
+      }
+    } catch {
+      setComments((prev) =>
+        prev.map((c) => (c.id === commentId ? { ...c, reactions: prevSnapshot } : c))
+      );
     }
   };
 
@@ -372,7 +429,13 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
       );
       const json = await res.json();
       if (res.ok && json?.data) {
-        setComments((prev) => [...prev, json.data]);
+        setComments((prev) => [
+          ...prev,
+          {
+            ...json.data,
+            reactions: json.data.reactions ?? createEmptyReactionsSnapshot(),
+          },
+        ]);
         setCommentCounts((prev) => ({
           ...prev,
           [commentSheetReel.id]: Number(json.count ?? (prev[commentSheetReel.id] ?? 0) + 1),
@@ -908,6 +971,7 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
                   posting={postingComment}
                   errorMsg={commentError}
                   onSubmit={handlePostComment}
+                  onReactComment={handleReactComment}
                   onClose={() => setCommentSheetReel(null)}
                 />
               )}

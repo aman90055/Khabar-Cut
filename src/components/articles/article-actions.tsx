@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Share2, Bookmark, Check } from 'lucide-react';
-import { toast } from 'sonner';
+import { Share2, Bookmark, Check, Heart } from 'lucide-react';
+import { getOrCreateCommentVisitorId } from '@/lib/comment-reactions';
 
 type ReactionKey = 'love' | 'happy' | 'sad' | 'wow';
 
@@ -14,26 +14,15 @@ interface ArticleActionsProps {
   initialShares?: number;
 }
 
-const REACTION_META: Array<{ key: ReactionKey; emoji: string; label: string }> = [
-  { key: 'love', emoji: '❤️', label: 'पसंद' },
+const EXTRA_REACTION_META: Array<{
+  key: Exclude<ReactionKey, 'love'>;
+  emoji: string;
+  label: string;
+}> = [
   { key: 'happy', emoji: '🔥', label: 'ज़बरदस्त' },
-  { key: 'sad', emoji: '😢', label: 'दुखद' },
   { key: 'wow', emoji: '😮', label: 'हैरान' },
+  { key: 'sad', emoji: '😢', label: 'दुखद' },
 ];
-
-function getOrCreateVisitorSession(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    let sid = localStorage.getItem('kc_visitor_sid') || sessionStorage.getItem('kc_session_id') || '';
-    if (!sid) {
-      sid = `kc_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
-    }
-    localStorage.setItem('kc_visitor_sid', sid);
-    return sid;
-  } catch {
-    return '';
-  }
-}
 
 export function ArticleActions({
   articleId,
@@ -45,6 +34,7 @@ export function ArticleActions({
   const [saved, setSaved] = React.useState(false);
   const [savingBookmark, setSavingBookmark] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const [poppingKey, setPoppingKey] = React.useState<ReactionKey | null>(null);
   const [sharesCount, setSharesCount] = React.useState<number>(initialShares);
   const [bookmarksCount, setBookmarksCount] = React.useState<number>(0);
   const [counts, setCounts] = React.useState<Record<ReactionKey, number>>({
@@ -63,7 +53,7 @@ export function ArticleActions({
   React.useEffect(() => {
     if (!articleId) return;
     let active = true;
-    const sid = getOrCreateVisitorSession();
+    const sid = getOrCreateCommentVisitorId();
 
     const t = setTimeout(() => {
       try {
@@ -120,6 +110,14 @@ export function ArticleActions({
   }, [articleId]);
 
   const handleReaction = async (type: ReactionKey) => {
+    try {
+      navigator.vibrate?.(10);
+    } catch {}
+    setPoppingKey(type);
+    setTimeout(() => {
+      setPoppingKey((prev) => (prev === type ? null : prev));
+    }, 320);
+
     const nextActive = !activeMap[type];
     setActiveMap((prev) => ({ ...prev, [type]: nextActive }));
     setCounts((prev) => ({
@@ -128,7 +126,7 @@ export function ArticleActions({
     }));
 
     if (!articleId) return;
-    const sid = getOrCreateVisitorSession();
+    const sid = getOrCreateCommentVisitorId();
     try {
       const res = await fetch(`/api/articles/${encodeURIComponent(articleId)}/engage`, {
         method: 'POST',
@@ -152,7 +150,6 @@ export function ArticleActions({
           ...prev,
           [type]: Math.max(0, prev[type] + (nextActive ? -1 : 1)),
         }));
-        toast.error('प्रतिक्रिया सेव नहीं हो सकी। कृपया दोबारा प्रयास करें।');
       }
     } catch {
       setActiveMap((prev) => ({ ...prev, [type]: !nextActive }));
@@ -160,14 +157,13 @@ export function ArticleActions({
         ...prev,
         [type]: Math.max(0, prev[type] + (nextActive ? -1 : 1)),
       }));
-      toast.error('नेटवर्क त्रुटि: प्रतिक्रिया सेव नहीं हो सकी।');
     }
   };
 
   const recordShare = () => {
     setSharesCount((c) => c + 1);
     if (!articleId) return;
-    const sid = getOrCreateVisitorSession();
+    const sid = getOrCreateCommentVisitorId();
     fetch(`/api/articles/${encodeURIComponent(articleId)}/engage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -198,11 +194,8 @@ export function ArticleActions({
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
       recordShare();
-      toast.success('लिंक कॉपी हो गया');
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('लिंक कॉपी नहीं हो सका');
-    }
+    } catch {}
   };
 
   const handleToggleBookmark = async () => {
@@ -228,57 +221,91 @@ export function ArticleActions({
           const json = await res.json();
           setSaved(Boolean(json.saved));
           setBookmarksCount((prev) => Math.max(0, prev + (json.saved ? 1 : -1)));
-          toast.success(json.saved ? 'खबर आपकी प्रोफाइल में सेव हुई!' : 'बुकमार्क से हटाया गया');
-          return;
         }
       } catch {
-        // fallback to local toast below
+        // local state already updated
       } finally {
         setSavingBookmark(false);
       }
     }
-
-    toast.success(nextLocal ? 'ब्राउज़र बुकमार्क में सेव हुई' : 'बुकमार्क से हटाया गया');
   };
 
+  const totalReactions = counts.love + counts.happy + counts.wow + counts.sad;
+  const isLiked = activeMap.love;
+
   return (
-    <div className="space-y-6 pt-6 border-t border-slate-200/80 dark:border-white/10">
-      {/* Real Database Reactions */}
-      <div>
-        <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3.5">
+    <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">
           अपनी प्रतिक्रिया दें (Live Reactions)
         </h4>
-        <div className="flex gap-2.5 flex-wrap">
-          {REACTION_META.map(({ key, emoji, label }) => {
-            const isActive = activeMap[key];
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => void handleReaction(key)}
-                title={label}
-                className={`reaction-btn ${isActive ? 'active' : ''}`}
-              >
-                <span>{emoji}</span>
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1 tabular-nums">
-                  {counts[key]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {totalReactions > 0 && (
+          <span className="px-2.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[11px] font-black tabular-nums">
+            {totalReactions} कुल रिएक्शन
+          </span>
+        )}
       </div>
 
-      {/* Real Share / Bookmark Actions */}
-      <div className="flex flex-wrap gap-2.5 pt-1">
+      {/* Upgraded Primary Like + Live Emoji Reactions */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => void handleReaction('love')}
+          aria-pressed={isLiked}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full border font-black text-sm transition-all cursor-pointer active:scale-95 ${
+            isLiked
+              ? 'bg-[#D71920] text-white border-[#D71920] shadow-sm'
+              : 'bg-red-50/70 text-[#D71920] border-red-200 hover:bg-[#D71920] hover:text-white hover:border-[#D71920]'
+          }`}
+        >
+          <Heart
+            className={`w-4 h-4 transition-transform duration-200 ${
+              poppingKey === 'love' ? 'scale-135' : ''
+            } ${isLiked ? 'fill-white text-white' : ''}`}
+          />
+          <span>{isLiked ? 'पसंद किया' : 'लाइक'}</span>
+          <span className="tabular-nums font-black">{counts.love}</span>
+        </button>
+
+        {EXTRA_REACTION_META.map(({ key, emoji, label }) => {
+          const isActive = activeMap[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => void handleReaction(key)}
+              aria-pressed={isActive}
+              title={label}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-extrabold transition-all cursor-pointer active:scale-95 ${
+                isActive
+                  ? 'bg-red-50 text-[#D71920] border-[#D71920]/60 shadow-xs'
+                  : 'bg-[#F7F8FA] text-[#171A21] border-slate-200 hover:border-red-200 hover:bg-red-50/50'
+              }`}
+            >
+              <span
+                className={`text-base leading-none transition-transform duration-200 ${
+                  poppingKey === key ? 'scale-135' : ''
+                }`}
+              >
+                {emoji}
+              </span>
+              <span className="hidden sm:inline">{label}</span>
+              <span className="tabular-nums font-black text-[#D71920]">{counts[key]}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Clean White + Red Share & Bookmark Actions */}
+      <div className="flex flex-wrap gap-2.5 pt-3 border-t border-slate-100">
         <button
           type="button"
           onClick={() => void handleCopyLink()}
-          className="kc-btn kc-btn-outline flex-1 sm:flex-none justify-center"
+          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 bg-white hover:border-[#D71920] hover:text-[#D71920] text-[#171A21] text-xs font-extrabold transition-all cursor-pointer active:scale-95"
         >
           {copied ? (
             <>
-              <Check className="w-4 h-4 text-[#00C853]" />
+              <Check className="w-4 h-4 text-[#D71920]" />
               लिंक कॉपी हो गया
             </>
           ) : (
@@ -293,13 +320,13 @@ export function ArticleActions({
           type="button"
           disabled={savingBookmark}
           onClick={() => void handleToggleBookmark()}
-          className={`kc-btn flex-1 sm:flex-none justify-center ${
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border text-xs font-extrabold transition-all cursor-pointer active:scale-95 ${
             saved
-              ? 'bg-[#0057FF]/10 text-[#0057FF] border border-[#0057FF]/20 hover:bg-[#0057FF]/15'
-              : 'kc-btn-outline'
+              ? 'bg-red-50 text-[#D71920] border-red-200 hover:bg-red-100'
+              : 'bg-white text-[#171A21] border-slate-200 hover:border-[#D71920] hover:text-[#D71920]'
           }`}
         >
-          <Bookmark className={`w-4 h-4 ${saved ? 'fill-[#0057FF]' : ''}`} />
+          <Bookmark className={`w-4 h-4 ${saved ? 'fill-[#D71920] text-[#D71920]' : ''}`} />
           {saved ? 'सेव्ड (Saved)' : 'बुकमार्क'}
           {bookmarksCount > 0 ? ` (${bookmarksCount})` : ''}
         </button>

@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireAuth } from '@/middleware/rbac';
 import { getClientIp, RateLimiter } from '@/lib/rate-limiter';
+import { getCommentReactionsMap } from '@/lib/db/comment-reactions';
+import { createEmptyReactionsSnapshot } from '@/lib/comment-reactions';
 
 const COMMENT_GROUP = 'reel_comments';
 const MAX_COMMENTS = 200;
@@ -50,7 +52,7 @@ async function loadReelComments(reelId: string): Promise<{
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -58,11 +60,21 @@ export async function GET(
     if (!id || id.length > 100) {
       return NextResponse.json({ error: 'Invalid reel ID' }, { status: 400 });
     }
-    const { comments } = await loadReelComments(id);
+    const visitorId = request.nextUrl.searchParams.get('visitorId');
+    const [{ comments }, reactionsMap] = await Promise.all([
+      loadReelComments(id),
+      getCommentReactionsMap('reel', id, visitorId).catch(() => ({})),
+    ]);
+    const enriched = comments.map((c) => ({
+      ...c,
+      reactions:
+        (reactionsMap as Record<string, ReturnType<typeof createEmptyReactionsSnapshot>>)[c.id] ??
+        createEmptyReactionsSnapshot(),
+    }));
     return NextResponse.json({
       success: true,
-      data: comments,
-      count: comments.length,
+      data: enriched,
+      count: enriched.length,
     });
   } catch (err: unknown) {
     return NextResponse.json(

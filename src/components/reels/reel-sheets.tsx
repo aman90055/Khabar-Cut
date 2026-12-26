@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import type { ReelRecord } from '@/features/videos/types';
 import { getReelArticleHref } from '@/lib/reels-utils';
+import type { CommentReactionKey, CommentReactionsSnapshot } from '@/lib/comment-reactions';
+import { CommentReactionBar } from '@/components/comments/comment-reaction-bar';
 
 export interface ReelCommentItem {
   id: string;
@@ -25,6 +27,7 @@ export interface ReelCommentItem {
   created_at: string;
   is_staff?: boolean;
   role_name?: string | null;
+  reactions?: CommentReactionsSnapshot;
 }
 
 export interface ReelSessionUser {
@@ -49,6 +52,7 @@ interface ReelCommentsSheetProps {
   posting: boolean;
   errorMsg?: string | null;
   onSubmit: (e: React.FormEvent) => void;
+  onReactComment?: (commentId: string, reaction: CommentReactionKey) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -65,9 +69,28 @@ export function ReelCommentsSheet({
   posting,
   errorMsg,
   onSubmit,
+  onReactComment,
   onClose,
 }: ReelCommentsSheetProps) {
   const articleHref = getReelArticleHref(reel.article);
+  const [sortBy, setSortBy] = React.useState<'popular' | 'newest'>('popular');
+
+  const sortedComments = React.useMemo(() => {
+    const list = [...comments];
+    if (sortBy === 'popular') {
+      list.sort((a, b) => {
+        const sA = (a.reactions?.total ?? 0) + (a.reactions?.counts.like ?? 0);
+        const sB = (b.reactions?.total ?? 0) + (b.reactions?.counts.like ?? 0);
+        if (sB !== sA) return sB - sA;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+    } else {
+      list.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    }
+    return list;
+  }, [comments, sortBy]);
 
   return (
     <div
@@ -81,11 +104,36 @@ export function ReelCommentsSheet({
         className="h-[72%] rounded-t-[26px] bg-white text-[#171A21] border-t border-slate-200 flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pt-2.5 pb-3 px-4 border-b border-slate-200 flex flex-col items-center relative bg-white shrink-0">
-          <span className="w-10 h-1 rounded-full bg-slate-300 mb-2.5" />
-          <h3 className="text-sm font-black text-[#171A21]">
-            टिप्पणियाँ <span className="text-[#D71920] tabular-nums">({count})</span>
-          </h3>
+        <div className="pt-2.5 pb-2.5 px-4 border-b border-slate-200 flex flex-col items-center relative bg-white shrink-0 gap-2">
+          <span className="w-10 h-1 rounded-full bg-slate-300" />
+          <div className="w-full flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#171A21]">
+              टिप्पणियाँ <span className="text-[#D71920] tabular-nums">({count})</span>
+            </h3>
+            {comments.length > 1 && (
+              <div className="inline-flex items-center gap-1 bg-slate-100 rounded-full p-0.5 mr-8">
+                {(
+                  [
+                    { key: 'popular', label: 'लोकप्रिय' },
+                    { key: 'newest', label: 'नए' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setSortBy(opt.key)}
+                    className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
+                      sortBy === opt.key
+                        ? 'bg-[#D71920] text-white'
+                        : 'text-slate-600 hover:text-[#171A21]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -118,7 +166,7 @@ export function ReelCommentsSheet({
             <div className="flex justify-center py-10">
               <Loader2 className="w-5 h-5 animate-spin text-[#D71920]" />
             </div>
-          ) : comments.length === 0 ? (
+          ) : sortedComments.length === 0 ? (
             <div className="text-center py-10 space-y-1">
               <p className="text-sm font-extrabold text-[#171A21]">अभी कोई टिप्पणी नहीं</p>
               <p className="text-xs text-slate-500">
@@ -126,7 +174,7 @@ export function ReelCommentsSheet({
               </p>
             </div>
           ) : (
-            comments.map((c) => (
+            sortedComments.map((c) => (
               <div key={c.id} className="flex items-start gap-2.5">
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
@@ -157,6 +205,14 @@ export function ReelCommentsSheet({
                   <p className="text-xs text-slate-700 leading-relaxed break-words">
                     {c.body}
                   </p>
+                  {onReactComment && (
+                    <CommentReactionBar
+                      compact
+                      commentId={c.id}
+                      reactions={c.reactions}
+                      onReact={onReactComment}
+                    />
+                  )}
                 </div>
               </div>
             ))
