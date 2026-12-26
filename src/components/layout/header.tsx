@@ -958,30 +958,42 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           edgeHandleClassName=""
           zIndexClassName="z-[9100]"
         >
-          {/* Drawer Header */}
-          <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-white shrink-0">
-            <Link
-              href="/"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2"
-            >
-              <img
-                src="/logo.png"
-                alt="Khabar Cut News Logo"
-                className="h-9 w-auto object-contain"
-              />
-              <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#D71920]">
-                {lang === 'en' ? 'Menu' : 'मेनू'}
-              </span>
-            </Link>
+          {/* Drawer Header — Centered Cinematic Brand Emblem (White + Red Liquid UI) */}
+          <div className="relative flex flex-col items-center justify-center px-5 pt-6 pb-4 border-b border-slate-200/80 bg-white bg-[radial-gradient(ellipse_80%_90%_at_50%_0%,rgba(215,25,32,0.09),transparent_72%)] shrink-0 overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#D71920] to-transparent"
+            />
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
-              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer touch-manipulation"
+              className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full border border-slate-200/90 bg-white/90 backdrop-blur-sm flex items-center justify-center text-[#171A21] hover:border-[#D71920] hover:text-[#D71920] hover:bg-red-50 transition-colors cursor-pointer touch-manipulation shadow-xs"
             >
               <X className="w-4 h-4" />
             </button>
+
+            <Link
+              href="/"
+              onClick={() => setMenuOpen(false)}
+              className="group flex flex-col items-center text-center focus:outline-none"
+            >
+              <div className="relative flex items-center justify-center w-[72px] h-[72px] rounded-full bg-white p-1.5 border border-red-100 ring-4 ring-[#D71920]/10 shadow-[0_10px_28px_-10px_rgba(215,25,32,0.38)] transition-transform duration-300 group-hover:scale-105">
+                <img
+                  src="/logo.png"
+                  alt="Khabar Cut News Logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <span className="mt-2.5 text-[15px] font-black tracking-[0.14em] uppercase text-[#171A21] leading-none">
+                {lang === 'en' ? 'Khabar Cut' : 'खबर कट'}
+              </span>
+              <span className="mt-1.5 inline-flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.22em] text-[#D71920]">
+                <span className="w-4 h-[1px] bg-[#D71920]/40" />
+                {lang === 'en' ? 'Fast • Factual • Fearless' : 'सत्य • तेज़ • निष्पक्ष'}
+                <span className="w-4 h-[1px] bg-[#D71920]/40" />
+              </span>
+            </Link>
           </div>
 
           {/* Drawer Body */}
