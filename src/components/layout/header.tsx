@@ -12,6 +12,7 @@ import { PushBellButton } from '@/components/notifications/push-bell';
 import { Portal } from '@/components/ui/portal';
 import { SwipeDrawer } from '@/components/ui/swipe-drawer';
 import { SwipeableTabBar, type SwipeableTabItem } from '@/components/ui/swipeable-tabs';
+import { getMainRouteIndex } from '@/lib/mobile-nav';
 import {
   Search, Menu, X, Bell, Tv, ChevronDown,
   TrendingUp, Globe, Zap, Mic, User, LogOut,
@@ -1017,6 +1018,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           width={340}
           ariaLabel="All sections menu"
           enableEdgeOpen
+          fullScreenOpen={getMainRouteIndex(pathname) === -1}
           showEdgeHandle
           edgeHandleClassName=""
           zIndexClassName="z-[9100]"

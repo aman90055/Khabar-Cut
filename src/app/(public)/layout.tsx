@@ -7,6 +7,7 @@ import { WhatsappChannelBanner } from '@/components/public/whatsapp-channel-bann
 import { PushOptInPrompt } from '@/components/notifications/push-optin-prompt';
 import { ContentGuard } from '@/components/security/content-guard';
 import { PullToRefresh } from '@/components/gestures/pull-to-refresh';
+import { RouteSwipeNavigator } from '@/components/gestures/route-swipe-navigator';
 import { getPublicClient } from '@/lib/supabase/server';
 
 async function getInitialBreaking(): Promise<BreakingHeadline[]> {
@@ -48,6 +49,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="flex flex-col min-h-screen bg-white select-none">
       <PullToRefresh />
+      <RouteSwipeNavigator />
       <Header initialBreaking={initialBreaking} />
       <main className="flex-1 bg-white pb-20 lg:pb-0">
         {children}

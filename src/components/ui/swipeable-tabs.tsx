@@ -294,6 +294,10 @@ interface SwipeableTabPanelsProps<K extends string = string> {
   className?: string;
   /** Temporarily pause swipe gestures (e.g. while a modal sheet, menu, or scrubber is active) */
   disabled?: boolean;
+  /** Optional callback when user swipes RIGHT on the first tab (e.g. navigate to previous main route) */
+  onSwipePastStart?: () => void;
+  /** Optional callback when user swipes LEFT on the last tab (e.g. navigate to next main route) */
+  onSwipePastEnd?: () => void;
 }
 
 /**
@@ -307,6 +311,8 @@ export function SwipeableTabPanels<K extends string = string>({
   children,
   className = '',
   disabled = false,
+  onSwipePastStart,
+  onSwipePastEnd,
 }: SwipeableTabPanelsProps<K>) {
   const startRef = React.useRef<{ x: number; y: number; t: number } | null>(null);
   const axisRef = React.useRef<'x' | 'y' | null>(null);
@@ -372,16 +378,30 @@ export function SwipeableTabPanels<K extends string = string>({
 
     if (Math.abs(dx) >= 56 || (Math.abs(dx) >= 28 && velocity >= 0.28)) {
       const idx = keys.indexOf(activeKey);
-      if (dx < 0 && idx < keys.length - 1) {
-        try {
-          navigator.vibrate?.(8);
-        } catch {}
-        onChange(keys[idx + 1]);
-      } else if (dx > 0 && idx > 0) {
-        try {
-          navigator.vibrate?.(8);
-        } catch {}
-        onChange(keys[idx - 1]);
+      if (dx < 0) {
+        if (idx < keys.length - 1) {
+          try {
+            navigator.vibrate?.(8);
+          } catch {}
+          onChange(keys[idx + 1]);
+        } else if (onSwipePastEnd) {
+          try {
+            navigator.vibrate?.(10);
+          } catch {}
+          onSwipePastEnd();
+        }
+      } else if (dx > 0) {
+        if (idx > 0) {
+          try {
+            navigator.vibrate?.(8);
+          } catch {}
+          onChange(keys[idx - 1]);
+        } else if (onSwipePastStart) {
+          try {
+            navigator.vibrate?.(10);
+          } catch {}
+          onSwipePastStart();
+        }
       }
     }
   };

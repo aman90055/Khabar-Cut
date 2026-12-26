@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { MapPin, Search, Compass, ArrowUpRight } from 'lucide-react';
 import type { State } from '@/types/supabase';
-import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
+import { SwipeableTabBar } from '@/components/ui/swipeable-tabs';
 
 type ZoneKey = 'all' | 'states' | 'uts' | 'north' | 'east' | 'central' | 'west' | 'south' | 'northeast';
 
@@ -82,7 +82,6 @@ const ZONE_TABS: Array<{ key: ZoneKey; label: string }> = [
   { key: 'south', label: 'दक्षिण' },
   { key: 'northeast', label: 'पूर्वोत्तर' },
 ];
-const ZONE_KEYS: ZoneKey[] = ZONE_TABS.map((t) => t.key);
 
 const ZONE_COLORS: Record<string, string> = {
   north: 'bg-[#D71920] text-white hover:bg-[#D71920] border-[#101A2C]',
@@ -282,12 +281,6 @@ export function IndiaRegionalMap({
         </div>
       </div>
 
-      <SwipeableTabPanels<ZoneKey>
-        keys={ZONE_KEYS}
-        activeKey={zone}
-        onChange={setZone}
-        className="space-y-6"
-      >
       {/* Instant District Matches */}
       {normalizedQuery && matchingDistricts.length > 0 && (
         <section
@@ -399,7 +392,6 @@ export function IndiaRegionalMap({
           &ldquo;{query}&rdquo; से मेल खाने वाला कोई राज्य, UT या जिला नहीं मिला।
         </div>
       )}
-      </SwipeableTabPanels>
     </div>
   );
 }

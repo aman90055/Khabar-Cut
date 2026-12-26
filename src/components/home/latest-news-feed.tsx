@@ -8,7 +8,7 @@ import { BookmarkButton, QuickShareButton } from '@/components/public/article-ac
 import { formatCompactCount } from '@/lib/reels-utils';
 import { formatIstDate } from '@/lib/date';
 import { getCategoryLabel } from '@/lib/category-labels';
-import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
+import { SwipeableTabBar } from '@/components/ui/swipeable-tabs';
 
 export interface LatestFeedArticle {
   id: string;
@@ -121,12 +121,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
         listClassName="pb-1"
       />
 
-      {/* Swipeable Feed Cards (List or Grid) */}
-      <SwipeableTabPanels
-        keys={['all', ...categories.map((cat) => cat.slug)]}
-        activeKey={activeCategory}
-        onChange={handleFilterChange}
-      >
+      {/* Feed Cards (List or Grid) — page-body swipe navigates Home -> Trending */}
       {layout === 'list' ? (
         <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] overflow-hidden">
           {shown.map((article) => {
@@ -272,7 +267,6 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           })}
         </div>
       )}
-      </SwipeableTabPanels>
 
       {/* Pagination Load More */}
       {remaining > 0 && (

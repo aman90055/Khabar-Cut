@@ -8,7 +8,7 @@ import { BookmarkButton, QuickShareButton } from '@/components/public/article-ac
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 import { formatIstDate } from '@/lib/date';
 import { formatCompactCount } from '@/lib/reels-utils';
-import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
+import { SwipeableTabBar } from '@/components/ui/swipeable-tabs';
 
 export interface TrendingBoardItem {
   id: string;
@@ -37,7 +37,6 @@ const RANGE_OPTIONS: Array<{ key: RangeKey; label: string; ms: number | null }> 
   { key: '30d', label: '30 दिन', ms: 30 * 24 * 60 * 60 * 1000 },
   { key: 'all', label: 'सभी', ms: null },
 ];
-const RANGE_KEYS: RangeKey[] = RANGE_OPTIONS.map((r) => r.key);
 
 export function TrendingBoardClient({
   items,
@@ -97,12 +96,6 @@ export function TrendingBoardClient({
         />
       </div>
 
-      <SwipeableTabPanels<RangeKey>
-        keys={RANGE_KEYS}
-        activeKey={range}
-        onChange={setRange}
-        className="space-y-6"
-      >
       {filtered.length === 0 ? (
         <EmptyStatePanel
           icon={Flame}
@@ -246,7 +239,6 @@ export function TrendingBoardClient({
           )}
         </>
       )}
-      </SwipeableTabPanels>
     </div>
   );
 }

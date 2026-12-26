@@ -14,6 +14,8 @@ interface SwipeDrawerProps {
   ariaLabel: string;
   /** Enable left-edge swipe to open when closed */
   enableEdgeOpen?: boolean;
+  /** Allow swipe-right from anywhere on screen (set false on main bottom-nav pages so page-swipe works!) */
+  fullScreenOpen?: boolean;
   /** Show a subtle tactile pull-tab pill along the left screen edge */
   showEdgeHandle?: boolean;
   /** Optional class override for edge handle visibility (e.g. 'md:hidden') */
@@ -39,6 +41,7 @@ export function SwipeDrawer({
   width = 320,
   ariaLabel,
   enableEdgeOpen = true,
+  fullScreenOpen = true,
   showEdgeHandle = true,
   edgeHandleClassName = 'lg:hidden',
   zIndexClassName = 'z-[9100]',
@@ -49,8 +52,8 @@ export function SwipeDrawer({
     onOpen,
     onClose,
     width,
-    edgeWidth: 68,
-    fullScreenOpen: true,
+    edgeWidth: fullScreenOpen ? 68 : 34,
+    fullScreenOpen,
     enableEdgeOpen,
     enableSwipeClose: true,
     enabled: true,

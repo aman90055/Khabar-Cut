@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Heart,
   MessageCircle,
@@ -67,6 +67,7 @@ import {
 } from '@/components/reels/reel-ad-slide';
 import type { ReelAdItem, ReelAdsConfig } from '@/lib/db/reel-ads';
 import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
+import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import {
   createEmptyReactionsSnapshot,
   getOrCreateCommentVisitorId,
@@ -97,11 +98,18 @@ export function ReelsFeed({
   initialCategory,
   reelAdsConfig,
 }: ReelsFeedProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const resolvedSlugOrId =
     initialSlugOrId || searchParams?.get('reel') || searchParams?.get('id') || undefined;
   const resolvedCategory =
     initialCategory || searchParams?.get('category') || 'all';
+
+  // Prefetch adjacent main mobile routes for instant edge-swipe navigation
+  React.useEffect(() => {
+    router.prefetch('/trending');
+    router.prefetch('/web-stories');
+  }, [router]);
 
   const [selectedCategory, setSelectedCategory] = React.useState<string>(resolvedCategory);
   const [feedMode, setFeedMode] = React.useState<FeedMode>('forYou');
@@ -882,8 +890,8 @@ export function ReelsFeed({
       </aside>
 
       {/* ── Center Stage (Edge-to-Edge on Mobile, Floating Glass Frame on Desktop) ── */}
-      <main className="flex-1 h-full flex flex-col lg:flex-row items-center justify-center relative bg-[#F4F5F7] lg:bg-[radial-gradient(ellipse_65%_55%_at_50%_0%,rgba(215,25,32,0.08),transparent_72%)] overflow-hidden">
-        <div className="relative w-full lg:w-auto h-[calc(100dvh-56px)] lg:h-[calc(100dvh-28px)] lg:max-h-[860px] lg:aspect-[9/16] lg:rounded-[28px] overflow-hidden bg-black lg:border lg:border-white lg:ring-1 lg:ring-slate-200/80 lg:shadow-[0_24px_70px_-18px_rgba(15,23,42,0.3)]">
+      <main className="flex-1 h-full flex flex-col lg:flex-row items-center justify-center relative bg-[#F4F5F7] lg:bg-[radial-gradient(ellipse_65%_55%_at_50%_0%,rgba(215,25,32,0.08),transparent_72%)] overflow-hidden pb-16 lg:pb-0">
+        <div className="relative w-full lg:w-auto h-[calc(100dvh-64px)] lg:h-[calc(100dvh-28px)] lg:max-h-[860px] lg:aspect-[9/16] lg:rounded-[28px] overflow-hidden bg-black lg:border lg:border-white lg:ring-1 lg:ring-slate-200/80 lg:shadow-[0_24px_70px_-18px_rgba(15,23,42,0.3)]">
           {/* Top Inside-Video Overlay Controls */}
           <div className="pointer-events-none absolute top-0 inset-x-0 z-30 p-3 flex flex-col gap-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent">
             <div className="flex items-center justify-between gap-2">
@@ -1032,11 +1040,13 @@ export function ReelsFeed({
             </div>
           )}
 
-          {/* Instagram-style horizontal finger-swipe between For You / Trending / Following / Saved */}
+          {/* Instagram-style horizontal finger-swipe between For You / Trending / Following / Saved + edge passthrough to /trending & /web-stories */}
           <SwipeableTabPanels<FeedMode>
             keys={FEED_MODE_KEYS}
             activeKey={feedMode}
             onChange={setFeedMode}
+            onSwipePastStart={() => router.push('/trending')}
+            onSwipePastEnd={() => router.push('/web-stories')}
             disabled={Boolean(
               commentSheetReel || shareSheetReel || optionsSheetReel || catMenuOpen || isScrubbing
             )}
@@ -1581,45 +1591,8 @@ export function ReelsFeed({
           </div>
         )}
 
-        {/* Mobile White + Red Bottom Navigation Bar */}
-        <nav className="lg:hidden w-full h-14 bg-white border-t border-slate-200 flex items-center justify-around px-2 z-40 shrink-0 shadow-[0_-4px_16px_rgba(15,23,42,0.05)]">
-          <Link href="/" className="p-2 text-slate-500 hover:text-[#D71920]" aria-label="Home">
-            <Home className="w-5.5 h-5.5" />
-          </Link>
-          <Link href="/search" className="p-2 text-slate-500 hover:text-[#D71920]" aria-label="Search">
-            <Search className="w-5.5 h-5.5" />
-          </Link>
-          <Link
-            href="/reels"
-            className="w-10 h-10 rounded-full bg-[#D71920] text-white flex items-center justify-center shadow-sm"
-            aria-label="Reels"
-          >
-            <ReelsMarkIcon className="w-5 h-5" />
-          </Link>
-          <Link
-            href="/web-stories"
-            className="p-2 text-slate-500 hover:text-[#D71920]"
-            aria-label="Web Stories"
-          >
-            <Zap className="w-5.5 h-5.5" />
-          </Link>
-          <Link
-            href={sessionUser ? '/profile' : '/login'}
-            className="p-2 text-slate-500 hover:text-[#D71920]"
-            aria-label="Profile"
-          >
-            {sessionUser?.avatarUrl ? (
-              <img
-                src={sessionUser.avatarUrl}
-                alt={sessionUser.fullName}
-                referrerPolicy="no-referrer"
-                className="w-6 h-6 rounded-full object-cover border border-slate-300"
-              />
-            ) : (
-              <User className="w-5.5 h-5.5" />
-            )}
-          </Link>
-        </nav>
+        {/* Unified Swipeable Mobile Bottom Navigation Bar */}
+        <MobileBottomNav />
       </main>
 
       {/* ── Desktop Right Companion Panel (Insights + Creator + Story + Up-Next Queue) ── */}
