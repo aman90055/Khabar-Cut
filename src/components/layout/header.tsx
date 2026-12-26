@@ -1042,7 +1042,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           width={340}
           ariaLabel="All sections menu"
           enableEdgeOpen
-          fullScreenOpen={getMainRouteIndex(pathname) === -1}
+          fullScreenOpen={getMainRouteIndex(pathname) <= 0}
           showEdgeHandle
           edgeHandleClassName=""
           zIndexClassName="z-[9100]"

@@ -52,7 +52,7 @@ export function SwipeDrawer({
     onOpen,
     onClose,
     width,
-    edgeWidth: fullScreenOpen ? 68 : 34,
+    edgeWidth: fullScreenOpen ? 68 : 60,
     fullScreenOpen,
     enableEdgeOpen,
     enableSwipeClose: true,
@@ -104,9 +104,9 @@ export function SwipeDrawer({
           onClick={onOpen}
           aria-label={`Open ${ariaLabel}`}
           title="दाएँ स्वाइप या टैप करके मेनू खोलें"
-          className={`fixed left-0 top-1/2 -translate-y-1/2 z-[220] w-7 h-28 flex items-center justify-start cursor-grab active:cursor-grabbing touch-none group ${edgeHandleClassName}`}
+          className={`fixed left-0 top-1/2 -translate-y-1/2 z-[220] w-8 h-32 flex items-center justify-start cursor-grab active:cursor-grabbing touch-none group ${edgeHandleClassName}`}
         >
-          <span className="w-1.5 h-16 rounded-r-full bg-[#D71920]/60 group-hover:bg-[#D71920] group-hover:w-2 group-active:bg-[#AE1218] group-active:w-2.5 transition-all shadow-sm" />
+          <span className="w-1.5 h-16 rounded-r-full bg-[#D71920]/70 group-hover:bg-[#D71920] group-hover:w-2 group-active:bg-[#AE1218] group-active:w-2.5 transition-all shadow-sm" />
         </button>
       )}
 

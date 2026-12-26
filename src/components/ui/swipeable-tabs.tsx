@@ -298,11 +298,15 @@ interface SwipeableTabPanelsProps<K extends string = string> {
   onSwipePastStart?: () => void;
   /** Optional callback when user swipes LEFT on the last tab (e.g. navigate to next main route) */
   onSwipePastEnd?: () => void;
+  /** Optional label shown in a floating edge pill while swiping past first tab */
+  edgeStartLabel?: string;
+  /** Optional label shown in a floating edge pill while swiping past last tab */
+  edgeEndLabel?: string;
 }
 
 /**
- * Allows horizontal swipe left/right on tab content to switch between tabs.
- * Locks cleanly to vertical scroll so normal reading is never disrupted.
+ * Allows smooth 1:1 horizontal swipe left/right on tab content to switch between tabs.
+ * Uses native non-passive touchmove lock + touch/pointer deduplication for rock-solid mobile feel.
  */
 export function SwipeableTabPanels<K extends string = string>({
   keys,
@@ -313,171 +317,232 @@ export function SwipeableTabPanels<K extends string = string>({
   disabled = false,
   onSwipePastStart,
   onSwipePastEnd,
+  edgeStartLabel,
+  edgeEndLabel,
 }: SwipeableTabPanelsProps<K>) {
-  const startRef = React.useRef<{ x: number; y: number; t: number } | null>(null);
-  const axisRef = React.useRef<'x' | 'y' | null>(null);
+  const panelRef = React.useRef<HTMLDivElement | null>(null);
   const [dragOffset, setDragOffset] = React.useState(0);
+  const [edgeHint, setEdgeHint] = React.useState<'start' | 'end' | null>(null);
+
+  const propsRef = React.useRef({
+    keys,
+    activeKey,
+    onChange,
+    disabled,
+    onSwipePastStart,
+    onSwipePastEnd,
+  });
 
   React.useEffect(() => {
-    if (disabled) {
-      startRef.current = null;
-      axisRef.current = null;
-    }
-  }, [disabled]);
+    propsRef.current = {
+      keys,
+      activeKey,
+      onChange,
+      disabled,
+      onSwipePastStart,
+      onSwipePastEnd,
+    };
+  }, [keys, activeKey, onChange, disabled, onSwipePastStart, onSwipePastEnd]);
 
-  const effectiveDragOffset = disabled ? 0 : dragOffset;
+  React.useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [role="slider"]')) return;
-    const ignored = target?.closest('[data-swipe-ignore="true"]');
-    if (ignored && ignored !== e.currentTarget) return;
-    startRef.current = { x: e.clientX, y: e.clientY, t: performance.now() };
-    axisRef.current = null;
-  };
+    let active = false;
+    let source: 'touch' | 'pointer' | null = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let startTime = 0;
+    let axis: 'x' | 'y' | null = null;
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    const s = startRef.current;
-    if (!s) return;
-    const dx = e.clientX - s.x;
-    const dy = e.clientY - s.y;
+    const reset = () => {
+      active = false;
+      source = null;
+      axis = null;
+      setDragOffset(0);
+      setEdgeHint(null);
+    };
 
-    if (!axisRef.current) {
-      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-      if (Math.abs(dx) > Math.abs(dy) * 1.35) {
-        axisRef.current = 'x';
-      } else {
-        axisRef.current = 'y';
-        startRef.current = null;
-        return;
+    const start = (clientX: number, clientY: number, target: HTMLElement | null, src: 'touch' | 'pointer') => {
+      if (propsRef.current.disabled) return;
+      if (source && source !== src) return;
+      if (target?.closest('input, textarea, select, [role="slider"]')) return;
+      const ignored = target?.closest('[data-swipe-ignore="true"]');
+      if (ignored && ignored !== el) return;
+
+      active = true;
+      source = src;
+      axis = null;
+      startX = clientX;
+      lastX = clientX;
+      startY = clientY;
+      startTime = performance.now();
+    };
+
+    const move = (clientX: number, clientY: number, cancelable: boolean, preventDefault: () => void) => {
+      if (!active || propsRef.current.disabled) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+      lastX = clientX;
+
+      if (!axis) {
+        if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          axis = 'x';
+        } else {
+          axis = 'y';
+          active = false;
+          source = null;
+          return;
+        }
       }
-    }
 
-    if (axisRef.current === 'x') {
-      const idx = keys.indexOf(activeKey);
-      const isEdgePull =
-        (idx === 0 && dx > 0) || (idx === keys.length - 1 && dx < 0);
-      setDragOffset(isEdgePull ? dx * 0.22 : Math.max(-108, Math.min(108, dx * 0.55)));
-    }
-  };
+      if (axis !== 'x') return;
+      if (cancelable) preventDefault();
 
-  const finishGesture = (clientX?: number) => {
-    const s = startRef.current;
-    const axis = axisRef.current;
-    startRef.current = null;
-    axisRef.current = null;
-    setDragOffset(0);
+      const { keys: curKeys, activeKey: curKey, onSwipePastStart: pastStart, onSwipePastEnd: pastEnd } =
+        propsRef.current;
+      const idx = curKeys.indexOf(curKey);
+      const pullingStart = idx === 0 && dx > 0;
+      const pullingEnd = idx === curKeys.length - 1 && dx < 0;
 
-    if (disabled || !s || axis !== 'x' || clientX === undefined) return;
-    const dx = clientX - s.x;
-    const dt = Math.max(1, performance.now() - s.t);
-    const velocity = Math.abs(dx) / dt;
+      if (pullingStart && pastStart) {
+        setEdgeHint(Math.abs(dx) >= 24 ? 'start' : null);
+        setDragOffset(Math.min(110, dx * 0.55));
+      } else if (pullingEnd && pastEnd) {
+        setEdgeHint(Math.abs(dx) >= 24 ? 'end' : null);
+        setDragOffset(Math.max(-110, dx * 0.55));
+      } else {
+        setEdgeHint(null);
+        const isHardEdge = pullingStart || pullingEnd;
+        setDragOffset(isHardEdge ? dx * 0.2 : Math.max(-120, Math.min(120, dx * 0.58)));
+      }
+    };
 
-    if (Math.abs(dx) >= 56 || (Math.abs(dx) >= 28 && velocity >= 0.28)) {
-      const idx = keys.indexOf(activeKey);
+    const finish = (src: 'touch' | 'pointer') => {
+      if (!active || source !== src) return;
+      const dx = lastX - startX;
+      const dt = Math.max(1, performance.now() - startTime);
+      const velocity = Math.abs(dx) / dt;
+      const wasX = axis === 'x';
+      reset();
+
+      if (!wasX || propsRef.current.disabled) return;
+      if (Math.abs(dx) < 48 && !(Math.abs(dx) >= 24 && velocity >= 0.25)) return;
+
+      const { keys: curKeys, activeKey: curKey, onChange: fireChange, onSwipePastStart: pastStart, onSwipePastEnd: pastEnd } =
+        propsRef.current;
+      const idx = curKeys.indexOf(curKey);
+
       if (dx < 0) {
-        if (idx < keys.length - 1) {
+        if (idx < curKeys.length - 1) {
           try {
             navigator.vibrate?.(8);
           } catch {}
-          onChange(keys[idx + 1]);
-        } else if (onSwipePastEnd) {
+          fireChange(curKeys[idx + 1]);
+        } else if (pastEnd) {
           try {
             navigator.vibrate?.(10);
           } catch {}
-          onSwipePastEnd();
+          pastEnd();
         }
       } else if (dx > 0) {
         if (idx > 0) {
           try {
             navigator.vibrate?.(8);
           } catch {}
-          onChange(keys[idx - 1]);
-        } else if (onSwipePastStart) {
+          fireChange(curKeys[idx - 1]);
+        } else if (pastStart) {
           try {
             navigator.vibrate?.(10);
           } catch {}
-          onSwipePastStart();
+          pastStart();
         }
       }
-    }
-  };
+    };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [role="slider"]')) return;
-    const ignored = target?.closest('[data-swipe-ignore="true"]');
-    if (ignored && ignored !== e.currentTarget) return;
-    startRef.current = { x: touch.clientX, y: touch.clientY, t: performance.now() };
-    axisRef.current = null;
-  };
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      start(t.clientX, t.clientY, e.target as HTMLElement | null, 'touch');
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (source !== 'touch' || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      move(t.clientX, t.clientY, e.cancelable, () => e.preventDefault());
+    };
+    const onTouchEnd = () => finish('touch');
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    const touch = e.touches[0];
-    const s = startRef.current;
-    if (!touch || !s) return;
-    const dx = touch.clientX - s.x;
-    const dy = touch.clientY - s.y;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      start(e.clientX, e.clientY, e.target as HTMLElement | null, 'pointer');
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (source !== 'pointer') return;
+      move(e.clientX, e.clientY, e.cancelable, () => e.preventDefault());
+    };
+    const onPointerUp = () => finish('pointer');
 
-    if (!axisRef.current) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      if (Math.abs(dx) > Math.abs(dy) * 1.3) {
-        axisRef.current = 'x';
-      } else {
-        axisRef.current = 'y';
-        startRef.current = null;
-        return;
-      }
-    }
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', reset, { passive: true });
+    el.addEventListener('pointerdown', onPointerDown, { passive: true });
+    el.addEventListener('pointermove', onPointerMove, { passive: false });
+    el.addEventListener('pointerup', onPointerUp, { passive: true });
+    el.addEventListener('pointercancel', reset, { passive: true });
 
-    if (axisRef.current === 'x') {
-      const idx = keys.indexOf(activeKey);
-      const isEdgePull =
-        (idx === 0 && dx > 0) || (idx === keys.length - 1 && dx < 0);
-      setDragOffset(isEdgePull ? dx * 0.22 : Math.max(-108, Math.min(108, dx * 0.55)));
-    }
-  };
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', reset);
+      el.removeEventListener('pointerdown', onPointerDown);
+      el.removeEventListener('pointermove', onPointerMove);
+      el.removeEventListener('pointerup', onPointerUp);
+      el.removeEventListener('pointercancel', reset);
+    };
+  }, []);
 
-  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    const touch = e.changedTouches[0];
-    finishGesture(touch?.clientX);
-  };
+  const effectiveDragOffset = disabled ? 0 : dragOffset;
+  const activeHint = disabled ? null : edgeHint;
 
   return (
-    <div
-      data-swipe-ignore="true"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={(e) => finishGesture(e.clientX)}
-      onPointerCancel={() => finishGesture()}
-      onPointerLeave={(e) => {
-        if (axisRef.current === 'x' && e.pointerType === 'mouse') finishGesture(e.clientX);
-      }}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={() => finishGesture()}
-      style={
-        effectiveDragOffset !== 0
-          ? {
-              transform: `translate3d(${effectiveDragOffset}px, 0, 0)`,
-              transition: 'none',
-            }
-          : {
-              transform: 'translate3d(0, 0, 0)',
-              transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }
-      }
-      className={`touch-pan-y will-change-transform ${className}`}
-    >
-      {children}
+    <div ref={panelRef} data-swipe-ignore="true" className={`relative touch-pan-y ${className}`}>
+      {activeHint === 'start' && edgeStartLabel && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed left-3 top-1/2 -translate-y-1/2 z-[9000] px-3.5 py-2 rounded-full bg-[#D71920] text-white text-xs font-black shadow-lg"
+        >
+          ← {edgeStartLabel}
+        </div>
+      )}
+      {activeHint === 'end' && edgeEndLabel && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed right-3 top-1/2 -translate-y-1/2 z-[9000] px-3.5 py-2 rounded-full bg-[#D71920] text-white text-xs font-black shadow-lg"
+        >
+          {edgeEndLabel} →
+        </div>
+      )}
+      <div
+        style={
+          effectiveDragOffset !== 0
+            ? {
+                transform: `translate3d(${effectiveDragOffset}px, 0, 0)`,
+                transition: 'none',
+              }
+            : {
+                transform: 'translate3d(0, 0, 0)',
+                transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }
+        }
+        className="w-full h-full will-change-transform"
+      >
+        {children}
+      </div>
     </div>
   );
 }

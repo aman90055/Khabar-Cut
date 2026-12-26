@@ -103,6 +103,7 @@
 
 html {
   scroll-behavior: smooth;
+  overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -117,6 +118,7 @@ body {
   line-height: 1.6;
   min-height: 100dvh;
   overflow-x: hidden;
+  overscroll-behavior-x: none;
 }
 
 /* ── Liquid Glass UI Utilities (Red + White) ── */

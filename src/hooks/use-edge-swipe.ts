@@ -83,6 +83,7 @@ export function useEdgeSwipe({
     if (!enabled) return;
 
     let active = false;
+    let source: 'touch' | 'pointer' | null = null;
     let pointerId: number | null = null;
     let fromHandle = false;
     let fromEdge = false;
@@ -97,6 +98,7 @@ export function useEdgeSwipe({
 
     const reset = () => {
       active = false;
+      source = null;
       pointerId = null;
       fromHandle = false;
       fromEdge = false;
@@ -106,7 +108,14 @@ export function useEdgeSwipe({
       setState({ isDragging: false, progress: openRef.current ? 1 : 0 });
     };
 
-    const startGesture = (clientX: number, clientY: number, target: HTMLElement | null, pid: number | null) => {
+    const startGesture = (
+      clientX: number,
+      clientY: number,
+      target: HTMLElement | null,
+      pid: number | null,
+      src: 'touch' | 'pointer'
+    ) => {
+      if (source && source !== src) return;
       if (target?.closest(IGNORE_SELECTOR)) return;
 
       const isEdgeHandle = Boolean(target?.closest('[data-edge-handle="true"]'));
@@ -124,6 +133,7 @@ export function useEdgeSwipe({
       }
 
       active = true;
+      source = src;
       pointerId = pid;
       fromHandle = isEdgeHandle;
       fromEdge = isLeftEdge || isEdgeHandle;
@@ -142,13 +152,12 @@ export function useEdgeSwipe({
       const dy = clientY - startY;
 
       if (!axisLocked) {
-        // Require slightly clearer movement when starting in the middle of the screen
-        const minMove = mode === 'open' && !fromEdge ? 12 : 6;
+        const minMove = mode === 'open' && !fromEdge ? 10 : 6;
         if (Math.abs(dx) < minMove && Math.abs(dy) < minMove) return;
 
-        // Forgiving lock near the edge, stricter mid-screen so vertical reading stays 100% smooth
+        // Forgiving lock near the edge, balanced mid-screen so vertical reading stays smooth
         const horizontalThreshold =
-          mode === 'open' ? (fromEdge ? 0.72 : 1.35) : 1.05;
+          mode === 'open' ? (fromEdge ? 0.65 : 1.15) : 0.95;
         if (Math.abs(dx) >= Math.abs(dy) * horizontalThreshold) {
           if (mode === 'open' && dx <= 0) {
             reset();
@@ -162,6 +171,7 @@ export function useEdgeSwipe({
         } else {
           axisLocked = 'y';
           active = false;
+          source = null;
           pointerId = null;
           return;
         }
@@ -195,26 +205,51 @@ export function useEdgeSwipe({
       if (axisLocked === 'x') {
         const shouldOpen =
           mode === 'open'
-            ? currentProgress >= 0.24 || velocity >= 0.32
-            : !(currentProgress <= 0.74 || velocity <= -0.32);
+            ? currentProgress >= 0.2 || velocity >= 0.26
+            : !(currentProgress <= 0.78 || velocity <= -0.26);
 
         if (shouldOpen && !openRef.current) {
+          try {
+            navigator.vibrate?.(8);
+          } catch {}
           onOpenRef.current();
         } else if (!shouldOpen && openRef.current) {
+          try {
+            navigator.vibrate?.(8);
+          } catch {}
           onCloseRef.current();
         }
       }
       reset();
     };
 
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      startGesture(touch.clientX, touch.clientY, e.target as HTMLElement | null, null, 'touch');
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (source !== 'touch' || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      moveGesture(touch.clientX, touch.clientY, e.cancelable, () => e.preventDefault());
+    };
+
+    const onTouchEnd = () => {
+      if (source !== 'touch') return;
+      endGesture();
+    };
+
     const onPointerDown = (e: PointerEvent) => {
+      // Touch is handled directly by touchstart/move/end for maximum Android/iOS reliability
+      if (e.pointerType === 'touch') return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      startGesture(e.clientX, e.clientY, e.target as HTMLElement | null, e.pointerId);
+      startGesture(e.clientX, e.clientY, e.target as HTMLElement | null, e.pointerId, 'pointer');
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (source !== 'pointer') return;
       if (pointerId !== null && e.pointerId !== pointerId) return;
-      // Avoid accidental hover-drag with mouse if button released
       if (e.pointerType === 'mouse' && e.buttons === 0 && active) {
         endGesture();
         return;
@@ -223,29 +258,33 @@ export function useEdgeSwipe({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      if (source !== 'pointer') return;
       if (pointerId !== null && e.pointerId !== pointerId) return;
       endGesture();
     };
 
-    const onTouchMoveLock = (e: TouchEvent) => {
-      // Stop native browser horizontal scroll/bounce while actively dragging drawer
-      if (active && axisLocked === 'x' && e.cancelable) {
-        e.preventDefault();
-      }
+    const onPointerCancel = () => {
+      if (source === 'pointer') reset();
     };
 
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
-    window.addEventListener('pointercancel', reset, { passive: true });
-    window.addEventListener('touchmove', onTouchMoveLock, { passive: false });
+    window.addEventListener('pointercancel', onPointerCancel, { passive: true });
 
     return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', reset);
-      window.removeEventListener('touchmove', onTouchMoveLock);
+      window.removeEventListener('pointercancel', onPointerCancel);
     };
   }, [enabled, enableEdgeOpen, enableSwipeClose, fullScreenOpen, width, edgeWidth]);
 

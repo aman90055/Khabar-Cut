@@ -1047,6 +1047,8 @@ export function ReelsFeed({
             onChange={setFeedMode}
             onSwipePastStart={() => router.push('/trending')}
             onSwipePastEnd={() => router.push('/web-stories')}
+            edgeStartLabel="ट्रेंडिंग"
+            edgeEndLabel="स्टोरीज़"
             disabled={Boolean(
               commentSheetReel || shareSheetReel || optionsSheetReel || catMenuOpen || isScrubbing
             )}
