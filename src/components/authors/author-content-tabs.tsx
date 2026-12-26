@@ -16,6 +16,7 @@ import { formatIstDate } from '@/lib/date';
 import { formatCompactCount } from '@/lib/reels-utils';
 import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 export interface AuthorPostItem {
   id: string;
@@ -79,39 +80,26 @@ export function AuthorContentTabs({
     (showReels && reels.length > 0) ||
     (showStories && stories.length > 0);
 
+  const tabKeys: TabKey[] = ['all', 'posts', 'reels', 'story'];
+  const tabItems = tabs.map((item) => ({
+    key: item.key,
+    label: item.label,
+    badge: item.count,
+    icon: item.icon,
+  }));
+
   return (
     <section className="space-y-6">
-      {/* Clean White + Red Profile Content Tabs */}
-      <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 overflow-x-auto scrollbar-hide">
-        {tabs.map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={`relative inline-flex items-center gap-1.5 px-4 py-3 text-xs sm:text-sm font-black whitespace-nowrap transition-colors cursor-pointer ${
-                active ? 'text-[#D71920]' : 'text-slate-500 hover:text-[#171A21]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
-                  active ? 'bg-red-50 text-[#D71920]' : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                {item.count}
-              </span>
-              {active && (
-                <span className="absolute bottom-0 inset-x-2 h-[2.5px] rounded-t-full bg-[#D71920]" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Clean White + Red Swipeable Profile Content Tabs */}
+      <SwipeableTabBar
+        items={tabItems}
+        activeKey={tab}
+        onChange={setTab}
+        variant="underline"
+        ariaLabel="Author content tabs"
+      />
 
+      <SwipeableTabPanels keys={tabKeys} activeKey={tab} onChange={setTab}>
       {!hasAnyInTab ? (
         <EmptyStatePanel
           icon={tab === 'reels' ? Film : tab === 'story' ? Zap : FileText}
@@ -301,6 +289,7 @@ export function AuthorContentTabs({
           )}
         </div>
       )}
+      </SwipeableTabPanels>
     </section>
   );
 }

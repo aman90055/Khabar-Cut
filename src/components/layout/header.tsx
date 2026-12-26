@@ -11,6 +11,7 @@ import { useLanguage } from '@/components/providers/language-provider';
 import { PushBellButton } from '@/components/notifications/push-bell';
 import { Portal } from '@/components/ui/portal';
 import { SwipeDrawer } from '@/components/ui/swipe-drawer';
+import { SwipeableTabBar, type SwipeableTabItem } from '@/components/ui/swipeable-tabs';
 import {
   Search, Menu, X, Bell, Tv, ChevronDown,
   TrendingUp, Globe, Zap, Mic, User, LogOut,
@@ -213,6 +214,24 @@ const MEGA_MENU_ITEMS = [
   ]},
 ];
 
+const MOBILE_QUICK_TABS: Array<{ key: string; hi: string; en: string; href: string; liveDot?: boolean }> = [
+  { key: '/', hi: 'होम', en: 'Home', href: '/' },
+  { key: '/trending', hi: 'ट्रेंडिंग', en: 'Trending', href: '/trending' },
+  { key: '/national', hi: 'भारत', en: 'India', href: '/national' },
+  { key: '/politics', hi: 'राजनीति', en: 'Politics', href: '/politics' },
+  { key: '/states/jharkhand', hi: 'झारखंड', en: 'Jharkhand', href: '/states/jharkhand' },
+  { key: '/world', hi: 'विश्व', en: 'World', href: '/world' },
+  { key: '/business', hi: 'बिज़नेस', en: 'Business', href: '/business' },
+  { key: '/sports', hi: 'खेल', en: 'Sports', href: '/sports' },
+  { key: '/entertainment', hi: 'मनोरंजन', en: 'Entertainment', href: '/entertainment' },
+  { key: '/technology', hi: 'टेक', en: 'Tech', href: '/technology' },
+  { key: '/education', hi: 'शिक्षा', en: 'Education', href: '/education' },
+  { key: '/religion', hi: 'धर्म', en: 'Dharma', href: '/religion' },
+  { key: '/epaper', hi: 'ई-पेपर', en: 'e-Paper', href: '/epaper' },
+  { key: '/live', hi: 'लाइव TV', en: 'Live TV', href: '/live', liveDot: true },
+  { key: '/games', hi: 'गेम्स', en: 'Games', href: '/games' },
+];
+
 export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHeadline[] }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -222,7 +241,9 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   const { lang, setLang } = useLanguage();
   const [liveTrendingTags, setLiveTrendingTags] = React.useState<Array<{ title: string; slug: string; category?: { slug?: string } }>>([]);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [hideMobileTabs, setHideMobileTabs] = React.useState(false);
   const [openDrawerKey, setOpenDrawerKey] = React.useState<string | null>('states');
+  const lastScrollYRef = React.useRef<number>(0);
   const clockOffsetRef = React.useRef<number>(0);
 
   React.useEffect(() => {
@@ -435,7 +456,19 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   };
 
   React.useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 12);
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 12);
+      const prev = lastScrollYRef.current;
+      if (y < 72) {
+        setHideMobileTabs(false);
+      } else if (y > prev + 8 && y > 110) {
+        setHideMobileTabs(true);
+      } else if (y < prev - 8) {
+        setHideMobileTabs(false);
+      }
+      lastScrollYRef.current = y;
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -757,6 +790,36 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
             </div>
           </div>
         </div>
+
+        {/* ── Mobile Swipeable Category Tab Strip (Auto-hide on scroll down) ── */}
+        {(() => {
+          const activeMobileTab =
+            MOBILE_QUICK_TABS.find((t) =>
+              t.href === '/' ? pathname === '/' : pathname?.startsWith(t.href)
+            )?.key || '';
+          const mobileTabItems: SwipeableTabItem[] = MOBILE_QUICK_TABS.map((t) => ({
+            key: t.key,
+            label: lang === 'en' ? t.en : t.hi,
+            href: t.href,
+            liveDot: t.liveDot,
+          }));
+          return (
+            <div
+              className={`lg:hidden border-t border-slate-100 bg-white overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${
+                hideMobileTabs ? 'max-h-0 opacity-0 border-t-0' : 'max-h-12 opacity-100'
+              }`}
+            >
+              <SwipeableTabBar
+                items={mobileTabItems}
+                activeKey={activeMobileTab}
+                variant="compact"
+                ariaLabel={lang === 'en' ? 'Quick news sections' : 'मुख्य समाचार सेक्शन'}
+                listClassName="px-3 py-1.5"
+                prefetchLinks={false}
+              />
+            </div>
+          );
+        })()}
 
         {/* ── Dedicated Editorial Navigation Bar (Core Sections + Angle Dropdowns + Mega Menu) ── */}
         <nav

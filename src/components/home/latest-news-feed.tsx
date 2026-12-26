@@ -8,6 +8,7 @@ import { BookmarkButton, QuickShareButton } from '@/components/public/article-ac
 import { formatCompactCount } from '@/lib/reels-utils';
 import { formatIstDate } from '@/lib/date';
 import { getCategoryLabel } from '@/lib/category-labels';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 export interface LatestFeedArticle {
   id: string;
@@ -58,18 +59,18 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-[#101A2C] dark:border-[#C8A45D] pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-[#D71920] pb-3">
         <div>
           <span className="block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D71920] mb-0.5">
             Latest Newsroom Feed
           </span>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#101A2C] dark:text-white">
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171A21]">
             ताज़ा खबरें
           </h2>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="inline-flex items-center rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-0.5">
+          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
             <button
               type="button"
               onClick={() => setLayout('list')}
@@ -77,8 +78,8 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
               aria-pressed={layout === 'list'}
               className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 layout === 'list'
-                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
-                  : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
+                  ? 'bg-[#D71920] text-white'
+                  : 'text-slate-500 hover:text-[#171A21]'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -90,8 +91,8 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
               aria-pressed={layout === 'grid'}
               className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 layout === 'grid'
-                  ? 'bg-[#D71920] text-white dark:bg-[#D71920]'
-                  : 'text-[#727B89] hover:text-[#101A2C] dark:hover:text-white'
+                  ? 'bg-[#D71920] text-white'
+                  : 'text-slate-500 hover:text-[#171A21]'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -100,51 +101,32 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           <Link
             href={activeCategory === 'all' ? '/national' : `/${activeCategory}`}
             prefetch={false}
-            className="text-xs font-bold text-[#101A2C] dark:text-[#C8A45D] hover:text-[#D71920] transition-colors shrink-0"
+            className="text-xs font-bold text-[#D71920] hover:text-[#AE1218] transition-colors shrink-0"
           >
             सेक्शन में सभी पढ़ें →
           </Link>
         </div>
       </div>
 
-      {/* Category Filter Pills */}
-      <div
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide"
-        role="tablist"
-        aria-label="Filter latest news by category"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeCategory === 'all'}
-          onClick={() => handleFilterChange('all')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-            activeCategory === 'all'
-              ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
-              : 'bg-white dark:bg-[#101A2C] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#101A2C]/40'
-          }`}
-        >
-          सभी ({articles.length})
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.slug}
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === cat.slug}
-            onClick={() => handleFilterChange(cat.slug)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-              activeCategory === cat.slug
-                ? 'bg-[#D71920] text-white border-[#D71920]'
-                : 'bg-white dark:bg-[#101A2C] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920]/40 hover:text-[#D71920]'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
+      {/* Swipeable Category Filter Pills */}
+      <SwipeableTabBar
+        items={[
+          { key: 'all', label: 'सभी', badge: articles.length },
+          ...categories.map((cat) => ({ key: cat.slug, label: cat.label })),
+        ]}
+        activeKey={activeCategory}
+        onChange={handleFilterChange}
+        variant="pill"
+        ariaLabel="Filter latest news by category"
+        listClassName="pb-1"
+      />
 
-      {/* Feed Cards (List or Grid) */}
+      {/* Swipeable Feed Cards (List or Grid) */}
+      <SwipeableTabPanels
+        keys={['all', ...categories.map((cat) => cat.slug)]}
+        activeKey={activeCategory}
+        onChange={handleFilterChange}
+      >
       {layout === 'list' ? (
         <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] overflow-hidden">
           {shown.map((article) => {
@@ -290,6 +272,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           })}
         </div>
       )}
+      </SwipeableTabPanels>
 
       {/* Pagination Load More */}
       {remaining > 0 && (
@@ -297,7 +280,7 @@ export function LatestNewsFeed({ articles, categories }: LatestNewsFeedProps) {
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + 8)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#101A2C] dark:border-[#C8A45D] text-[#101A2C] dark:text-[#C8A45D] hover:bg-[#D71920] hover:text-white dark:hover:bg-[#C8A45D] dark:hover:text-[#101A2C] text-xs font-extrabold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[#D71920] text-[#D71920] bg-white hover:bg-[#D71920] hover:text-white text-xs font-extrabold transition-colors cursor-pointer shadow-xs"
           >
             और खबरें लोड करें ({remaining} शेष)
             <ChevronDown className="w-4 h-4" />

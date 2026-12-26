@@ -3,7 +3,7 @@
 import * as React from 'react';
 
 const IGNORE_SELECTOR =
-  'input, textarea, select, canvas, [contenteditable="true"], [data-no-swipe], [role="slider"]';
+  'input, textarea, select, canvas, [contenteditable="true"], [data-no-swipe], [data-swipe-ignore], [role="slider"]';
 
 export interface EdgeSwipeOptions {
   /** Whether the drawer/panel is currently open */
