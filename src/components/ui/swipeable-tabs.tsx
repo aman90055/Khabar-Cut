@@ -317,12 +317,9 @@ export function SwipeableTabPanels<K extends string = string>({
   disabled = false,
   onSwipePastStart,
   onSwipePastEnd,
-  edgeStartLabel,
-  edgeEndLabel,
 }: SwipeableTabPanelsProps<K>) {
   const panelRef = React.useRef<HTMLDivElement | null>(null);
   const [dragOffset, setDragOffset] = React.useState(0);
-  const [edgeHint, setEdgeHint] = React.useState<'start' | 'end' | null>(null);
 
   const propsRef = React.useRef({
     keys,
@@ -362,7 +359,6 @@ export function SwipeableTabPanels<K extends string = string>({
       source = null;
       axis = null;
       setDragOffset(0);
-      setEdgeHint(null);
     };
 
     const start = (clientX: number, clientY: number, target: HTMLElement | null, src: 'touch' | 'pointer') => {
@@ -409,13 +405,10 @@ export function SwipeableTabPanels<K extends string = string>({
       const pullingEnd = idx === curKeys.length - 1 && dx < 0;
 
       if (pullingStart && pastStart) {
-        setEdgeHint(Math.abs(dx) >= 24 ? 'start' : null);
         setDragOffset(Math.min(110, dx * 0.55));
       } else if (pullingEnd && pastEnd) {
-        setEdgeHint(Math.abs(dx) >= 24 ? 'end' : null);
         setDragOffset(Math.max(-110, dx * 0.55));
       } else {
-        setEdgeHint(null);
         const isHardEdge = pullingStart || pullingEnd;
         setDragOffset(isHardEdge ? dx * 0.2 : Math.max(-120, Math.min(120, dx * 0.58)));
       }
@@ -519,26 +512,9 @@ export function SwipeableTabPanels<K extends string = string>({
   }, []);
 
   const effectiveDragOffset = disabled ? 0 : dragOffset;
-  const activeHint = disabled ? null : edgeHint;
 
   return (
     <div ref={panelRef} data-swipe-ignore="true" className={`relative touch-pan-y ${className}`}>
-      {activeHint === 'start' && edgeStartLabel && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed left-3 top-1/2 -translate-y-1/2 z-[9000] px-3.5 py-2 rounded-full bg-[#D71920] text-white text-xs font-black shadow-lg"
-        >
-          ← {edgeStartLabel}
-        </div>
-      )}
-      {activeHint === 'end' && edgeEndLabel && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed right-3 top-1/2 -translate-y-1/2 z-[9000] px-3.5 py-2 rounded-full bg-[#D71920] text-white text-xs font-black shadow-lg"
-        >
-          {edgeEndLabel} →
-        </div>
-      )}
       <div
         style={
           effectiveDragOffset !== 0

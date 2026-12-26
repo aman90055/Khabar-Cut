@@ -2,16 +2,7 @@
 
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Flame, Film, Zap, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
-import { MOBILE_BOTTOM_NAV, getMainRouteIndex, type MobileNavRoute } from '@/lib/mobile-nav';
-
-const ROUTE_ICONS: Record<MobileNavRoute['key'], React.ComponentType<{ className?: string }>> = {
-  home: Home,
-  trending: Flame,
-  reels: Film,
-  stories: Zap,
-  explore: Compass,
-};
+import { MOBILE_BOTTOM_NAV, getMainRouteIndex } from '@/lib/mobile-nav';
 
 const IGNORE_SELECTOR =
   'input, textarea, select, canvas, [contenteditable="true"], [role="slider"], [data-edge-handle="true"], [data-no-route-swipe="true"], [data-swipe-ignore="true"]';
@@ -31,24 +22,17 @@ function canScrollInSwipeDirection(el: EventTarget | null, dx: number): boolean 
 }
 
 /**
- * Universal 1:1 sliding page navigator across the 5 main routes:
+ * Silent, zero-re-render 1:1 sliding page navigator across the 5 main routes:
  * Home (/) <-> Trending (/trending) <-> Reels (/reels) <-> Stories (/web-stories) <-> Explore (/states)
  *
- * Works smoothly with:
- * - Touch finger gestures (Android / iOS)
- * - Stylus & Mouse drag (Desktop / Laptop testing & touchscreens)
- * - Capture-phase click suppression so finishing a swipe never clicks an article link underneath
+ * - No floating pills or popups — pure smooth native sliding under your finger
+ * - Touch + Stylus + Mouse drag support
+ * - Capture-phase click suppression so finishing a swipe never opens an article link underneath
  */
 export function RouteSwipeNavigator() {
   const pathname = usePathname();
   const router = useRouter();
   const routeIndex = getMainRouteIndex(pathname);
-
-  const [dragState, setDragState] = React.useState<{
-    dir: 'prev' | 'next';
-    progress: number;
-    committed: boolean;
-  } | null>(null);
 
   const clearStageTransform = React.useCallback((animate = false) => {
     const stage = document.getElementById('kc-page-stage');
@@ -70,8 +54,6 @@ export function RouteSwipeNavigator() {
 
   React.useEffect(() => {
     clearStageTransform(false);
-    const t = window.setTimeout(() => setDragState(null), 0);
-    return () => window.clearTimeout(t);
   }, [pathname, clearStageTransform]);
 
   React.useEffect(() => {
@@ -109,7 +91,6 @@ export function RouteSwipeNavigator() {
       pointerId = null;
       axis = null;
       startTarget = null;
-      setDragState(null);
       if (!navigated) clearStageTransform(true);
     };
 
@@ -173,22 +154,19 @@ export function RouteSwipeNavigator() {
           active = false;
           source = null;
           pointerId = null;
-          setDragState(null);
           return;
         }
       }
 
       if (axis !== 'x') return;
 
-      const dir: 'prev' | 'next' = dx > 0 ? 'prev' : 'next';
-      const targetRoute = dir === 'prev' ? prevRoute : nextRoute;
+      const targetRoute = dx > 0 ? prevRoute : nextRoute;
       if (!targetRoute) {
         const stage = document.getElementById('kc-page-stage');
         if (stage) {
           stage.style.transition = 'none';
           stage.style.transform = `translate3d(${Math.max(-44, dx * 0.18)}px, 0, 0)`;
         }
-        setDragState(null);
         return;
       }
 
@@ -200,14 +178,6 @@ export function RouteSwipeNavigator() {
         stage.style.transition = 'none';
         stage.style.transform = `translate3d(${clamped}px, 0, 0)`;
       }
-
-      const threshold = src === 'pointer' ? 76 : 48;
-      const progress = Math.min(1, Math.abs(dx) / Math.max(64, threshold + 16));
-      const dt = Math.max(1, performance.now() - startTime);
-      const velocity = Math.abs(dx) / dt;
-      const committed =
-        Math.abs(dx) >= threshold || (src === 'touch' && Math.abs(dx) >= 24 && velocity >= 0.28);
-      setDragState({ dir, progress, committed });
     };
 
     const endGesture = (src: 'touch' | 'pointer') => {
@@ -241,7 +211,6 @@ export function RouteSwipeNavigator() {
           stage.style.transition = 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)';
           stage.style.transform = `translate3d(${dx > 0 ? '36%' : '-36%'}, 0, 0)`;
         }
-        setDragState(null);
         router.push(targetRoute.href);
         window.setTimeout(() => clearStageTransform(false), 650);
         active = false;
@@ -254,7 +223,6 @@ export function RouteSwipeNavigator() {
       abortToRest();
     };
 
-    // Suppress accidental link navigation right after completing a horizontal drag
     const onCaptureClick = (e: MouseEvent) => {
       if (performance.now() < suppressClickUntil) {
         e.preventDefault();
@@ -317,59 +285,5 @@ export function RouteSwipeNavigator() {
     };
   }, [routeIndex, router, clearStageTransform]);
 
-  if (!dragState || routeIndex < 0) return null;
-
-  const targetRoute =
-    dragState.dir === 'prev'
-      ? MOBILE_BOTTOM_NAV[routeIndex - 1]
-      : MOBILE_BOTTOM_NAV[routeIndex + 1];
-
-  if (!targetRoute) return null;
-
-  const Icon = ROUTE_ICONS[targetRoute.key];
-  const isPrev = dragState.dir === 'prev';
-  const shift = (1 - dragState.progress) * (isPrev ? -32 : 32);
-
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none fixed top-1/2 -translate-y-1/2 z-[9000] ${
-        isPrev ? 'left-3' : 'right-3'
-      }`}
-      style={{
-        opacity: Math.max(0.3, dragState.progress),
-        transform: `translate3d(${shift}px, -50%, 0) scale(${0.9 + dragState.progress * 0.12})`,
-        transition: 'opacity 60ms linear',
-      }}
-    >
-      <div
-        className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border shadow-[0_12px_32px_-8px_rgba(15,23,42,0.28)] backdrop-blur-md transition-colors ${
-          dragState.committed
-            ? 'bg-[#D71920] text-white border-[#D71920]'
-            : 'bg-white/95 text-[#171A21] border-slate-200'
-        }`}
-      >
-        {isPrev && (
-          <ChevronLeft
-            className={`w-4 h-4 shrink-0 ${
-              dragState.committed ? 'text-white' : 'text-[#D71920]'
-            }`}
-          />
-        )}
-        <Icon
-          className={`w-4 h-4 shrink-0 ${
-            dragState.committed ? 'text-white' : 'text-[#D71920]'
-          }`}
-        />
-        <span className="text-xs font-black whitespace-nowrap">{targetRoute.label}</span>
-        {!isPrev && (
-          <ChevronRight
-            className={`w-4 h-4 shrink-0 ${
-              dragState.committed ? 'text-white' : 'text-[#D71920]'
-            }`}
-          />
-        )}
-      </div>
-    </div>
-  );
+  return null;
 }
