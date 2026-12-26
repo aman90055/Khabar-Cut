@@ -567,9 +567,19 @@ body {
 .safe-bottom { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
 .safe-top    { padding-top: max(0px, env(safe-area-inset-top)); }
 
-/* ── Scrollbar Thin ── */
+/* ── Scrollbar Thin & Hide ── */
 .scrollbar-thin::-webkit-scrollbar { height: 3px; width: 3px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--kc-gray-300); border-radius: var(--radius-full); }
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 
 /* ── Search Overlay ── */
 .search-overlay {

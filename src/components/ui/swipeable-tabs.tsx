@@ -152,6 +152,7 @@ export function SwipeableTabBar<K extends string = string>({
         aria-label={ariaLabel}
         onScroll={updateEdgeFades}
         onKeyDown={handleKeyDown}
+        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         className={`flex items-center ${containerGap} overflow-x-auto scrollbar-hide snap-x snap-proximity touch-pan-x overscroll-x-contain ${
           variant === 'underline'
             ? tone === 'overlay'
