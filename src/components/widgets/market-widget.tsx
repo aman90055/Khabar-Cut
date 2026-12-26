@@ -520,13 +520,11 @@ export function MarketWidget() {
       {/* Live Sync Timestamp */}
       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10 text-[10px] text-slate-400 font-semibold">
         <span>Open-Meteo + NSE/Global</span>
-        <span>
-          {weather?.updatedIst || market?.updatedIst
-            ? `${isEn ? 'Updated' : 'अपडेट'}: ${weather?.updatedIst || market?.updatedIst}`
-            : isEn
-            ? 'Syncing...'
-            : 'सिंक हो रहा है...'}
-        </span>
+        {(weather?.updatedIst || market?.updatedIst) && (
+          <span>
+            {`${isEn ? 'Updated' : 'अपडेट'}: ${weather?.updatedIst || market?.updatedIst}`}
+          </span>
+        )}
       </div>
     </div>
   );
