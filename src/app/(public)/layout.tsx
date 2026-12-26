@@ -8,6 +8,7 @@ import { PushOptInPrompt } from '@/components/notifications/push-optin-prompt';
 import { ContentGuard } from '@/components/security/content-guard';
 import { PullToRefresh } from '@/components/gestures/pull-to-refresh';
 import { RouteSwipeNavigator } from '@/components/gestures/route-swipe-navigator';
+import { GoogleSwgScript } from '@/components/analytics/google-swg-script';
 import { getPublicClient } from '@/lib/supabase/server';
 
 async function getInitialBreaking(): Promise<BreakingHeadline[]> {
@@ -60,6 +61,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <PushOptInPrompt />
       <ContentGuard />
       <PageTranslator />
+      <GoogleSwgScript />
     </div>
   );
 }

@@ -189,6 +189,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
+        <link rel="dns-prefetch" href="https://news.google.com" />
 
         {/* Organization Structured Data (Google News) — zero JS injection overhead */}
         <script
