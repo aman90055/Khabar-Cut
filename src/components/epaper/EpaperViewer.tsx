@@ -42,11 +42,12 @@ interface EpaperViewerProps {
 }
 
 const EDITION_SHORTCUTS = [
-  { label: 'राष्ट्रीय संस्करण', pageIdx: 0 },
-  { label: 'झारखंड व राज्य', pageIdx: 4 },
-  { label: 'बिज़नेस व बाज़ार', pageIdx: 5 },
-  { label: 'खेल विशेष', pageIdx: 6 },
-  { label: 'टेक व शिक्षा', pageIdx: 7 },
+  { label: 'राष्ट्रीय संस्करण', editionSlug: 'front' },
+  { label: 'देश', editionSlug: 'national' },
+  { label: 'झारखंड व राज्य', editionSlug: 'states' },
+  { label: 'बिज़नेस व बाज़ार', editionSlug: 'business' },
+  { label: 'खेल विशेष', editionSlug: 'sports' },
+  { label: 'टेक व शिक्षा', editionSlug: 'tech-edu' },
 ];
 
 function ClipBox({
@@ -198,23 +199,29 @@ export function EpaperViewer({
 
   const arts = currentPage.articles;
   const scaleWidth = Math.round(1180 * (zoom / 100));
+  const availableShortcuts = EDITION_SHORTCUTS
+    .map((ed) => ({
+      label: ed.label,
+      pageIdx: pages.findIndex((pg) => pg.editionSlug === ed.editionSlug),
+    }))
+    .filter((ed) => ed.pageIdx >= 0);
 
   return (
-    <div className="min-h-screen bg-[#262B33] dark:bg-[#0D1117]">
-      {/* ── Sticky E-Paper Control Toolbar (Hidden in Print) ── */}
-      <div className="no-print sticky top-16 lg:top-[108px] z-30 bg-[#D71920] text-white border-b border-white/15 shadow-md">
-        <div className="mx-auto max-w-[1440px] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2.5">
+    <div className="min-h-screen bg-[#F4F5F7]">
+      {/* ── Sticky E-Paper Control Toolbar (Clean White + Red Liquid UI, Hidden in Print) ── */}
+      <div className="no-print sticky top-16 lg:top-[108px] z-30 bg-white/95 backdrop-blur-md text-[#171A21] border-b border-slate-200 shadow-xs">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           {/* Left: Edition Selector */}
           <div className="flex items-center gap-2 min-w-0">
-            <BookOpen className="w-4 h-4 text-[#C8A45D] shrink-0" />
-            <span className="hidden sm:inline text-xs font-extrabold tracking-wide text-[#C8A45D] whitespace-nowrap">
+            <BookOpen className="w-4 h-4 text-[#D71920] shrink-0" />
+            <span className="hidden sm:inline text-xs font-extrabold tracking-wide text-[#D71920] whitespace-nowrap">
               दैनिक ई-पेपर
             </span>
             <select
               aria-label="संस्करण चुनें"
               value={pageIdx}
               onChange={(e) => goToPage(Number(e.target.value))}
-              className="bg-[#D71920] border border-white/20 text-white text-xs font-bold rounded px-2.5 py-1.5 outline-none focus:border-[#C8A45D] cursor-pointer max-w-[160px] sm:max-w-none"
+              className="bg-slate-50 border border-slate-200 text-[#171A21] text-xs font-bold rounded-lg px-2.5 py-1.5 outline-none focus:border-[#D71920] cursor-pointer max-w-[155px] sm:max-w-none"
             >
               {pages.map((pg, idx) => (
                 <option key={pg.pageNumber} value={idx}>
@@ -222,37 +229,39 @@ export function EpaperViewer({
                 </option>
               ))}
             </select>
-            <div className="hidden xl:flex items-center gap-1 pl-2 border-l border-white/15">
-              {EDITION_SHORTCUTS.map((ed) => (
-                <button
-                  key={ed.label}
-                  type="button"
-                  onClick={() => goToPage(ed.pageIdx)}
-                  className={`px-2 py-1 text-[11px] font-bold rounded transition-colors cursor-pointer whitespace-nowrap ${
-                    pageIdx === ed.pageIdx
-                      ? 'bg-[#D71920] text-white'
-                      : 'text-slate-300 hover:bg-white/10'
-                  }`}
-                >
-                  {ed.label}
-                </button>
-              ))}
-            </div>
+            {availableShortcuts.length > 1 && (
+              <div className="hidden xl:flex items-center gap-1 pl-2 border-l border-slate-200">
+                {availableShortcuts.map((ed) => (
+                  <button
+                    key={ed.label}
+                    type="button"
+                    onClick={() => goToPage(ed.pageIdx)}
+                    className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors cursor-pointer whitespace-nowrap ${
+                      pageIdx === ed.pageIdx
+                        ? 'bg-[#D71920] text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-red-50 hover:text-[#D71920]'
+                    }`}
+                  >
+                    {ed.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Center: Page Flipper */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => goToPage(pageIdx - 1)}
               disabled={pageIdx === 0}
               aria-label="पिछला पृष्ठ"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-35 text-xs font-bold cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-[#D71920] text-[#171A21] disabled:opacity-40 text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
               <span className="hidden sm:inline">पिछला</span>
             </button>
-            <span className="px-2 text-xs font-bold tabular-nums whitespace-nowrap">
+            <span className="px-2 text-xs font-extrabold text-[#171A21] tabular-nums whitespace-nowrap">
               {currentPage.pageNumber} / {pages.length}
             </span>
             <button
@@ -260,7 +269,7 @@ export function EpaperViewer({
               onClick={() => goToPage(pageIdx + 1)}
               disabled={pageIdx === pages.length - 1}
               aria-label="अगला पृष्ठ"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 disabled:opacity-35 text-xs font-bold cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-[#D71920] text-[#171A21] disabled:opacity-40 text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
               <span className="hidden sm:inline">अगला</span>
               <ChevronRight className="w-4 h-4" />
@@ -268,10 +277,10 @@ export function EpaperViewer({
           </div>
 
           {/* Right: Issue Date, Zoom, Share & Print */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 shrink-0">
             {selectedDate && (
-              <label className="hidden sm:inline-flex items-center gap-1 bg-white/10 rounded px-2 py-1 text-[11px] font-bold text-slate-200 border border-white/15">
-                <Calendar className="w-3 h-3 text-[#C8A45D] shrink-0" />
+              <label className="hidden sm:inline-flex items-center gap-1.5 bg-slate-50 rounded-lg px-2 py-1 text-[11px] font-bold text-[#171A21] border border-slate-200">
+                <Calendar className="w-3.5 h-3.5 text-[#D71920] shrink-0" />
                 <input
                   type="date"
                   aria-label="ई-पेपर तारीख चुनें"
@@ -283,26 +292,26 @@ export function EpaperViewer({
                       router.push(`/epaper?date=${nextDate}`);
                     }
                   }}
-                  className="bg-transparent text-white text-[11px] font-bold outline-none cursor-pointer [color-scheme:dark]"
+                  className="bg-transparent text-[#171A21] text-[11px] font-bold outline-none cursor-pointer"
                 />
               </label>
             )}
 
-            <div className="hidden md:flex items-center bg-white/10 rounded overflow-hidden">
+            <div className="hidden md:flex items-center bg-slate-100 rounded-lg overflow-hidden border border-slate-200/80">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(75, z - 15))}
                 aria-label="ज़ूम आउट"
-                className="p-1.5 hover:bg-white/15 cursor-pointer"
+                className="p-1.5 text-slate-700 hover:bg-white hover:text-[#D71920] cursor-pointer transition-colors"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="px-2 text-[11px] font-bold tabular-nums">{zoom}%</span>
+              <span className="px-2 text-[11px] font-bold text-[#171A21] tabular-nums">{zoom}%</span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(145, z + 15))}
                 aria-label="ज़ूम इन"
-                className="p-1.5 hover:bg-white/15 cursor-pointer"
+                className="p-1.5 text-slate-700 hover:bg-white hover:text-[#D71920] cursor-pointer transition-colors"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -311,7 +320,7 @@ export function EpaperViewer({
                   type="button"
                   onClick={() => setZoom(100)}
                   aria-label="रीसेट ज़ूम"
-                  className="p-1.5 hover:bg-white/15 border-l border-white/15 cursor-pointer"
+                  className="p-1.5 text-slate-700 hover:bg-white hover:text-[#D71920] border-l border-slate-200 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -322,16 +331,16 @@ export function EpaperViewer({
               type="button"
               onClick={() => void handleShareEdition()}
               aria-label="ई-पेपर शेयर करें"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#D71920]/40 hover:text-[#D71920] text-[#171A21] text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
             >
-              {editionShared ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+              {editionShared ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{editionShared ? 'कॉपी' : 'शेयर'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold shadow-xs cursor-pointer whitespace-nowrap transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">प्रिंट / PDF</span>
@@ -670,7 +679,7 @@ export function EpaperViewer({
                       <div className="border-2 border-[#141414] bg-[#F2ECDD]">
                         <div className="bg-[#141414] text-[#FAF6EC] px-3 py-1.5 font-sans text-[10.5px] font-extrabold uppercase tracking-wider flex justify-between">
                           <span>सर्राफा व शेयर बाज़ार भाव</span>
-                          <span className="text-[#DEC285]">LIVE</span>
+                          <span className="text-red-400">LIVE</span>
                         </div>
                         {marketQuotes.length > 0 ? (
                           <table className="w-full text-[11.5px] font-sans border-collapse">
@@ -779,9 +788,9 @@ export function EpaperViewer({
       </div>
 
       {/* ── Bottom Page Thumbnail Filmstrip (Hidden in Print) ── */}
-      <div className="no-print bg-[#1B1F26] border-t border-white/10 px-4 py-4">
+      <div className="no-print bg-white border-t border-slate-200 px-4 py-4">
         <div className="mx-auto max-w-[1440px]">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">
             सभी पृष्ठ ({pages.length} पृष्ठों का संपूर्ण दैनिक अंक) — कीबोर्ड के ← → बटन से भी पृष्ठ बदलें
           </p>
           <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
@@ -794,10 +803,10 @@ export function EpaperViewer({
                   type="button"
                   onClick={() => goToPage(idx)}
                   className={`shrink-0 w-[108px] text-left transition-all cursor-pointer ${
-                    active ? 'ring-2 ring-[#D71920] scale-[1.03]' : 'opacity-75 hover:opacity-100'
+                    active ? 'ring-2 ring-[#D71920] rounded-sm scale-[1.03]' : 'opacity-80 hover:opacity-100'
                   }`}
                 >
-                  <div className="h-[132px] bg-[#FAF6EC] border border-slate-500 p-1.5 flex flex-col justify-between overflow-hidden">
+                  <div className="h-[132px] bg-[#FAF6EC] border border-slate-300 p-1.5 flex flex-col justify-between overflow-hidden">
                     <div className="border-b border-[#141414] pb-0.5 flex justify-between items-center text-[7px] font-black text-[#141414]">
                       <span>खबर कट</span>
                       <span className="bg-[#B91C1C] text-white px-1">P{pg.pageNumber}</span>
@@ -812,7 +821,7 @@ export function EpaperViewer({
                       <div className="h-1 bg-[#141414]/35 w-3/4" />
                     </div>
                   </div>
-                  <p className={`text-[10.5px] font-bold mt-1.5 truncate ${active ? 'text-[#C8A45D]' : 'text-slate-300'}`}>
+                  <p className={`text-[10.5px] font-bold mt-1.5 truncate ${active ? 'text-[#D71920]' : 'text-slate-600'}`}>
                     {pg.pageNumber}. {pg.label}
                   </p>
                 </button>
