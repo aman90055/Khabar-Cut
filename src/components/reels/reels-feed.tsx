@@ -66,6 +66,7 @@ import {
   ReelNetworkAdSlide,
 } from '@/components/reels/reel-ad-slide';
 import type { ReelAdItem, ReelAdsConfig } from '@/lib/db/reel-ads';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 interface ReelsFeedProps {
   reels: ReelRecord[];
@@ -78,6 +79,7 @@ interface ReelsFeedProps {
 }
 
 type FeedMode = 'forYou' | 'trending' | 'following' | 'saved';
+const FEED_MODE_KEYS: FeedMode[] = ['forYou', 'trending', 'following', 'saved'];
 
 export function ReelsFeed({
   reels: initialReels,
@@ -881,36 +883,27 @@ export function ReelsFeed({
               </div>
             </div>
 
-            {/* 4 Modern Feed Tabs: For You · Trending · Following · Saved */}
-            <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-              {[
-                { id: 'forYou' as const, label: 'आपके लिए' },
-                { id: 'trending' as const, label: 'ट्रेंडिंग', icon: Flame },
-                { id: 'following' as const, label: 'फॉलो किए' },
-                {
-                  id: 'saved' as const,
-                  label: savedCount > 0 ? `सेव (${savedCount})` : 'सेव',
-                  icon: Bookmark,
-                },
-              ].map((tab) => {
-                const active = feedMode === tab.id;
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFeedMode(tab.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition cursor-pointer backdrop-blur-md whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-[#D71920] text-white shadow-sm'
-                        : 'bg-black/40 text-white/90 hover:bg-black/60 border border-white/15'
-                    }`}
-                  >
-                    {Icon && <Icon className="w-3 h-3" />}
-                    {tab.label}
-                  </button>
-                );
-              })}
+            {/* 4 Modern Swipeable Feed Tabs: For You · Trending · Following · Saved */}
+            <div className="pointer-events-auto">
+              <SwipeableTabBar<FeedMode>
+                tone="overlay"
+                variant="compact"
+                ariaLabel="Reels feed tabs"
+                activeKey={feedMode}
+                onChange={setFeedMode}
+                listClassName="gap-1.5"
+                items={[
+                  { key: 'forYou', label: 'आपके लिए' },
+                  { key: 'trending', label: 'ट्रेंडिंग', icon: Flame },
+                  { key: 'following', label: 'फॉलो किए' },
+                  {
+                    key: 'saved',
+                    label: 'सेव',
+                    icon: Bookmark,
+                    badge: savedCount > 0 ? savedCount : null,
+                  },
+                ]}
+              />
             </div>
           </div>
 
@@ -925,6 +918,7 @@ export function ReelsFeed({
           {/* Clean White + Red Category Filter Popover */}
           {catMenuOpen && (
             <div
+              data-swipe-ignore="true"
               className="absolute top-16 left-3 right-3 z-40 rounded-2xl bg-white/98 backdrop-blur-xl border border-slate-200 p-3.5 shadow-2xl text-[#171A21]"
               onClick={(e) => e.stopPropagation()}
             >
@@ -975,6 +969,16 @@ export function ReelsFeed({
             </div>
           )}
 
+          {/* Instagram-style horizontal finger-swipe between For You / Trending / Following / Saved */}
+          <SwipeableTabPanels<FeedMode>
+            keys={FEED_MODE_KEYS}
+            activeKey={feedMode}
+            onChange={setFeedMode}
+            disabled={Boolean(
+              commentSheetReel || shareSheetReel || optionsSheetReel || catMenuOpen || isScrubbing
+            )}
+            className="w-full h-full"
+          >
           {/* Empty state for filtered category / following / saved feed */}
           {filteredReels.length === 0 ? (
             <div className="w-full h-full bg-white text-[#171A21] flex flex-col items-center justify-center p-8 text-center">
@@ -1372,6 +1376,7 @@ export function ReelsFeed({
                     {isActive && !ytId && (
                       <div
                         ref={scrubberRef}
+                        data-swipe-ignore="true"
                         onPointerDown={(e) => handleScrubPointerDown(e, reel.id)}
                         onPointerMove={(e) => handleScrubPointerMove(e, reel.id)}
                         onPointerUp={handleScrubPointerUp}
@@ -1431,6 +1436,7 @@ export function ReelsFeed({
               })}
             </div>
           )}
+          </SwipeableTabPanels>
 
           {/* Reusable White + Red Sheets */}
           {commentSheetReel && (

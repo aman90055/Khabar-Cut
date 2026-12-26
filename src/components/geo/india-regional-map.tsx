@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { MapPin, Search, Compass, ArrowUpRight } from 'lucide-react';
 import type { State } from '@/types/supabase';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 type ZoneKey = 'all' | 'states' | 'uts' | 'north' | 'east' | 'central' | 'west' | 'south' | 'northeast';
 
@@ -81,6 +82,7 @@ const ZONE_TABS: Array<{ key: ZoneKey; label: string }> = [
   { key: 'south', label: 'दक्षिण' },
   { key: 'northeast', label: 'पूर्वोत्तर' },
 ];
+const ZONE_KEYS: ZoneKey[] = ZONE_TABS.map((t) => t.key);
 
 const ZONE_COLORS: Record<string, string> = {
   north: 'bg-[#D71920] text-white hover:bg-[#D71920] border-[#101A2C]',
@@ -258,29 +260,16 @@ export function IndiaRegionalMap({
 
       {/* Search & Zone Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="क्षेत्र फ़िल्टर">
-          {ZONE_TABS.map((tab) => {
-            const active = zone === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setZone(tab.key)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors border cursor-pointer ${
-                  active
-                    ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
-                    : 'bg-white dark:bg-[#0D1526] text-[#171A21] dark:text-slate-200 border-slate-200 dark:border-white/10 hover:border-[#D71920]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        <SwipeableTabBar<ZoneKey>
+          variant="pill"
+          ariaLabel="क्षेत्र फ़िल्टर"
+          activeKey={zone}
+          onChange={setZone}
+          items={ZONE_TABS}
+          className="md:flex-1 min-w-0"
+        />
 
-        <div className="relative w-full md:w-72">
+        <div className="relative w-full md:w-72 shrink-0">
           <Search className="w-4 h-4 text-[#727B89] absolute left-3 top-2.5" />
           <input
             type="search"
@@ -288,11 +277,17 @@ export function IndiaRegionalMap({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="राज्य, कोड या जिला खोजें (रांची, JH)..."
             aria-label="राज्य या जिला खोजें"
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0D1526] text-[#171A21] dark:text-white focus:outline-none focus:border-[#D71920]"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-[#171A21] focus:outline-none focus:border-[#D71920]"
           />
         </div>
       </div>
 
+      <SwipeableTabPanels<ZoneKey>
+        keys={ZONE_KEYS}
+        activeKey={zone}
+        onChange={setZone}
+        className="space-y-6"
+      >
       {/* Instant District Matches */}
       {normalizedQuery && matchingDistricts.length > 0 && (
         <section
@@ -400,10 +395,11 @@ export function IndiaRegionalMap({
       )}
 
       {filteredStates.length === 0 && matchingDistricts.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 py-12 text-center text-sm text-[#727B89]">
+        <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500">
           &ldquo;{query}&rdquo; से मेल खाने वाला कोई राज्य, UT या जिला नहीं मिला।
         </div>
       )}
+      </SwipeableTabPanels>
     </div>
   );
 }

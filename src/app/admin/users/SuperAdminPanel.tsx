@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PressIdCardModal } from '@/components/admin/press-id-card';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 interface RoleRow {
   id: string;
@@ -813,51 +814,59 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: 'team', label: `संपादकीय टीम / Staff (${totalStaffCount})`, icon: Users },
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <SwipeableTabBar<ActiveTab>
+          variant="underline"
+          ariaLabel="यूज़र प्रबंधन टैब्स"
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          className="lg:flex-1 min-w-0"
+          items={[
             {
-              id: 'audience',
-              label: `नए यूज़र्स / Readers (${totalReadersCount})${newReadersCount > 0 ? ` · ${newReadersCount} New` : ''}`,
-              icon: UserPlus,
+              key: 'team',
+              label: 'संपादकीय टीम / Staff',
+              icon: Users,
+              badge: totalStaffCount,
             },
-            { id: 'roles', label: `पद व अधिकार (${roles.length})`, icon: Shield },
-            { id: 'authors', label: `प्रेस ऑथर्स (${authors.length})`, icon: PenTool },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id as ActiveTab)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#D90429] text-white shadow-sm'
-                    : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+            {
+              key: 'audience',
+              label: 'नए यूज़र्स / Readers',
+              icon: UserPlus,
+              badge: newReadersCount > 0 ? `${totalReadersCount} · ${newReadersCount} New` : totalReadersCount,
+            },
+            {
+              key: 'roles',
+              label: 'पद व अधिकार',
+              icon: Shield,
+              badge: roles.length,
+            },
+            {
+              key: 'authors',
+              label: 'प्रेस ऑथर्स',
+              icon: PenTool,
+              badge: authors.length,
+            },
+          ]}
+        />
 
         {/* Search */}
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full lg:w-72 shrink-0">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="नाम, ईमेल, फ़ोन या पद खोजें..."
-            className="w-full pl-9 pr-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-[#D90429]"
+            className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-[#171A21] focus:outline-none focus:border-[#D71920]"
           />
         </div>
       </div>
 
+      <SwipeableTabPanels<ActiveTab>
+        keys={['team', 'audience', 'roles', 'authors']}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+      >
       {/* TAB 1: TEAM & ALL USERS */}
       {activeTab === 'team' && (
         <div className="space-y-4">
@@ -1408,6 +1417,7 @@ export function SuperAdminPanel({ currentUserId }: { currentUserId: string }) {
           </div>
         </div>
       )}
+      </SwipeableTabPanels>
 
       {/* ADD / EDIT MEMBER MODAL */}
       {memberModalMode && (

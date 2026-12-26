@@ -26,6 +26,7 @@ import {
 } from '@/lib/reader-store';
 import { formatIstDate } from '@/lib/date';
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 interface StateOption {
   slug: string;
@@ -33,6 +34,7 @@ interface StateOption {
 }
 
 type HubTab = 'bookmarks' | 'history' | 'prefs';
+const HUB_TAB_KEYS: HubTab[] = ['bookmarks', 'history', 'prefs'];
 
 const FONT_LABELS = ['छोटा (15px)', 'सामान्य (17px)', 'बड़ा (19px)', 'अतिरिक्त बड़ा (21px)'];
 
@@ -85,52 +87,38 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
   return (
     <section
       aria-label="पाठक लाइब्रेरी"
-      className="mt-8 rounded-3xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] p-5 sm:p-7 shadow-sm space-y-6"
+      className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-6"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E6ED] dark:border-[#1F2D45] pb-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="shrink-0">
           <p className="text-[10.5px] font-black uppercase tracking-[0.14em] text-[#D71920]">
             Personal Reader Hub
           </p>
-          <h2 className="text-xl font-black text-[#101A2C] dark:text-white mt-0.5">
+          <h2 className="text-xl font-black text-[#171A21] mt-0.5">
             मेरी पाठक लाइब्रेरी
           </h2>
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="रीडर लाइब्रेरी टैब्स">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
-                    : 'border-[#E2E6ED] dark:border-[#1F2D45] text-[#555E6C] dark:text-slate-300 hover:border-[#D71920]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{t.label}</span>
-                {typeof t.count === 'number' && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-[#F7F8FA] dark:bg-white/10 text-[#727B89]'
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SwipeableTabBar<HubTab>
+          variant="pill"
+          ariaLabel="रीडर लाइब्रेरी टैब्स"
+          activeKey={tab}
+          onChange={setTab}
+          className="sm:w-auto"
+          items={tabs.map((t) => ({
+            key: t.key,
+            label: t.label,
+            icon: t.icon,
+            badge: typeof t.count === 'number' ? t.count : null,
+          }))}
+        />
       </div>
 
+      <SwipeableTabPanels<HubTab>
+        keys={HUB_TAB_KEYS}
+        activeKey={tab}
+        onChange={setTab}
+      >
       {/* Saved Bookmarks Tab */}
       {tab === 'bookmarks' && (
         bookmarks.length === 0 ? (
@@ -145,7 +133,7 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
             {bookmarks.map((item) => (
               <article
                 key={item.id}
-                className="flex gap-3 p-3.5 rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#F7F8FA] dark:bg-[#0B1220] hover:border-[#D71920] transition-colors"
+                className="flex gap-3 p-3.5 rounded-2xl border border-slate-200 bg-[#F7F8FA] hover:border-[#D71920] transition-colors"
               >
                 {item.imageUrl && (
                   <Link href={`/${item.categorySlug}/${item.slug}`} prefetch={false} className="shrink-0">
@@ -153,7 +141,7 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                     <img
                       src={item.imageUrl}
                       alt={item.title}
-                      className="w-24 h-20 object-cover rounded-xl bg-slate-200 dark:bg-slate-900"
+                      className="w-24 h-20 object-cover rounded-xl bg-slate-200"
                     />
                   </Link>
                 )}
@@ -163,12 +151,12 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                       {item.categoryName || item.categorySlug}
                     </span>
                     <Link href={`/${item.categorySlug}/${item.slug}`} prefetch={false}>
-                      <h3 className="text-sm font-bold text-[#101A2C] dark:text-white line-clamp-2 hover:text-[#D71920] leading-snug mt-0.5">
+                      <h3 className="text-sm font-bold text-[#171A21] line-clamp-2 hover:text-[#D71920] leading-snug mt-0.5">
                         {item.title}
                       </h3>
                     </Link>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 text-[11px] text-[#727B89]">
+                  <div className="flex items-center justify-between gap-2 pt-2 text-[11px] text-slate-500">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {formatIstDate(item.publishedAt, true)}
@@ -176,7 +164,7 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                     <button
                       type="button"
                       onClick={() => handleRemoveBookmark(item.id)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#727B89] hover:text-[#D71920] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-[#D71920] cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" /> हटाएं
                     </button>
@@ -203,28 +191,28 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
               <button
                 type="button"
                 onClick={handleClearHistory}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] text-xs font-bold text-[#727B89] hover:text-[#D71920] hover:border-[#D71920] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:text-[#D71920] hover:border-[#D71920] cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" /> पूरी हिस्ट्री साफ़ करें
               </button>
             </div>
-            <div className="divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] overflow-hidden">
+            <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 overflow-hidden">
               {history.map((item) => (
                 <Link
                   key={item.id}
                   href={`/${item.categorySlug}/${item.slug}`}
                   prefetch={false}
-                  className="flex items-center justify-between gap-4 p-4 bg-[#F7F8FA] dark:bg-[#0B1220] hover:bg-white dark:hover:bg-[#142238] transition-colors"
+                  className="flex items-center justify-between gap-4 p-4 bg-[#F7F8FA] hover:bg-white transition-colors"
                 >
                   <div className="min-w-0">
                     <p className="text-[10px] font-extrabold text-[#D71920] uppercase tracking-wider">
                       {item.categoryName || item.categorySlug}
                     </p>
-                    <h3 className="text-sm font-bold text-[#101A2C] dark:text-white line-clamp-1 mt-0.5">
+                    <h3 className="text-sm font-bold text-[#171A21] line-clamp-1 mt-0.5">
                       {item.title}
                     </h3>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#727B89] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </Link>
               ))}
             </div>
@@ -235,14 +223,14 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
       {/* Reader Preferences Tab */}
       {tab === 'prefs' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#F7F8FA] dark:bg-[#0B1220] p-5 space-y-3">
-            <label className="text-xs font-extrabold text-[#101A2C] dark:text-white flex items-center gap-1.5">
+          <div className="rounded-2xl border border-slate-200 bg-[#F7F8FA] p-5 space-y-3">
+            <label className="text-xs font-extrabold text-[#171A21] flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-[#D71920]" /> पसंदीदा राज्य (Preferred State)
             </label>
             <select
               value={prefs.preferredState || ''}
               onChange={(e) => handlePrefChange({ preferredState: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-white dark:bg-[#101A2C] text-sm text-[#101A2C] dark:text-white focus:outline-none focus:border-[#D71920]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-[#171A21] focus:outline-none focus:border-[#D71920]"
             >
               <option value="">राज्य चुनें...</option>
               {states.map((st) => (
@@ -262,8 +250,8 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#E2E6ED] dark:border-[#1F2D45] bg-[#F7F8FA] dark:bg-[#0B1220] p-5 space-y-3">
-            <p className="text-xs font-extrabold text-[#101A2C] dark:text-white">
+          <div className="rounded-2xl border border-slate-200 bg-[#F7F8FA] p-5 space-y-3">
+            <p className="text-xs font-extrabold text-[#171A21]">
               आर्टिकल पढ़ने का पसंदीदा फ़ॉन्ट साइज़
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -276,8 +264,8 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                     onClick={() => handlePrefChange({ fontSizeStep: idx })}
                     className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#D71920] dark:border-[#D71920]'
-                        : 'bg-white dark:bg-[#101A2C] border-[#E2E6ED] dark:border-[#1F2D45] text-[#555E6C] dark:text-slate-300 hover:border-[#D71920]'
+                        ? 'bg-[#D71920] text-white border-[#D71920]'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-[#D71920]'
                     }`}
                   >
                     {active && <Check className="w-3.5 h-3.5" />}
@@ -286,12 +274,13 @@ export function ReaderHubPanel({ states = [] }: { states?: StateOption[] }) {
                 );
               })}
             </div>
-            <p className="text-[11px] text-[#727B89]">
+            <p className="text-[11px] text-slate-500">
               यह सेटिंग आपके इसी ब्राउज़र में सुरक्षित सहेजी जाती है।
             </p>
           </div>
         </div>
       )}
+      </SwipeableTabPanels>
     </section>
   );
 }

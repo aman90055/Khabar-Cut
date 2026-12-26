@@ -8,6 +8,7 @@ import { BookmarkButton, QuickShareButton } from '@/components/public/article-ac
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 import { formatIstDate } from '@/lib/date';
 import { formatCompactCount } from '@/lib/reels-utils';
+import { SwipeableTabBar, SwipeableTabPanels } from '@/components/ui/swipeable-tabs';
 
 export interface TrendingBoardItem {
   id: string;
@@ -36,6 +37,7 @@ const RANGE_OPTIONS: Array<{ key: RangeKey; label: string; ms: number | null }> 
   { key: '30d', label: '30 दिन', ms: 30 * 24 * 60 * 60 * 1000 },
   { key: 'all', label: 'सभी', ms: null },
 ];
+const RANGE_KEYS: RangeKey[] = RANGE_OPTIONS.map((r) => r.key);
 
 export function TrendingBoardClient({
   items,
@@ -44,6 +46,14 @@ export function TrendingBoardClient({
 }: TrendingBoardClientProps) {
   const [range, setRange] = React.useState<RangeKey>('all');
   const [category, setCategory] = React.useState<string>('all');
+
+  const categoryTabItems = React.useMemo(
+    () => [
+      { key: 'all', label: 'सभी सेक्शन' },
+      ...categories.map((cat) => ({ key: cat.slug, label: cat.label })),
+    ],
+    [categories]
+  );
 
   const filtered = React.useMemo(() => {
     const windowMs = RANGE_OPTIONS.find((r) => r.key === range)?.ms ?? null;
@@ -62,59 +72,37 @@ export function TrendingBoardClient({
 
   return (
     <div className="space-y-6">
-      {/* Controls: Timeframe + Category Chips */}
-      <div className="space-y-3 rounded-2xl bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 rounded-xl bg-[#F7F8FA] dark:bg-[#0B1220] p-1 border border-[#E2E6ED] dark:border-[#1F2D45]">
-            {RANGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setRange(opt.key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-                  range === opt.key
-                    ? 'bg-[#D71920] text-white'
-                    : 'text-[#727B89] dark:text-slate-300 hover:text-[#101A2C] dark:hover:text-white'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <span className="text-[11px] font-bold text-[#727B89] dark:text-slate-400 tabular-nums">
+      {/* Controls: Swipeable Timeframe + Category Tabs (Clean White + Red Liquid UI) */}
+      <div className="space-y-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <SwipeableTabBar<RangeKey>
+            variant="pill"
+            ariaLabel="ट्रेंडिंग समयसीमा"
+            activeKey={range}
+            onChange={setRange}
+            items={RANGE_OPTIONS.map((opt) => ({ key: opt.key, label: opt.label }))}
+            className="sm:w-auto"
+          />
+          <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
             {filtered.length} लाइव ट्रेंडिंग खबरें
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
-          <button
-            type="button"
-            onClick={() => setCategory('all')}
-            className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-              category === 'all'
-                ? 'bg-[#D71920] text-white border-[#101A2C] dark:bg-[#C8A45D] dark:text-[#101A2C] dark:border-[#C8A45D]'
-                : 'bg-[#F7F8FA] dark:bg-[#0B1220] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45]'
-            }`}
-          >
-            सभी सेक्शन
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              onClick={() => setCategory(cat.slug)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-                category === cat.slug
-                  ? 'bg-[#D71920] text-white border-[#D71920]'
-                  : 'bg-[#F7F8FA] dark:bg-[#0B1220] text-[#171A21] dark:text-slate-300 border-[#E2E6ED] dark:border-[#1F2D45] hover:border-[#D71920]/40'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
+        <SwipeableTabBar<string>
+          variant="compact"
+          ariaLabel="ट्रेंडिंग श्रेणी फ़िल्टर"
+          activeKey={category}
+          onChange={setCategory}
+          items={categoryTabItems}
+        />
       </div>
 
+      <SwipeableTabPanels<RangeKey>
+        keys={RANGE_KEYS}
+        activeKey={range}
+        onChange={setRange}
+        className="space-y-6"
+      >
       {filtered.length === 0 ? (
         <EmptyStatePanel
           icon={Flame}
@@ -132,14 +120,14 @@ export function TrendingBoardClient({
                 idx === 0
                   ? 'bg-[#D71920] text-white'
                   : idx === 1
-                    ? 'bg-white text-[#DEC285]'
-                    : 'bg-[#C8A45D] text-[#101A2C]';
+                    ? 'bg-white text-[#D71920] border border-red-200'
+                    : 'bg-red-50 text-[#D71920] border border-red-200';
               return (
                 <article
                   key={art.id}
-                  className="group bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-2xl overflow-hidden flex flex-col hover:shadow-lg transition-shadow"
+                  className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:shadow-lg transition-shadow"
                 >
-                  <Link href={href} prefetch={false} className="relative block aspect-[16/10] bg-slate-200 dark:bg-slate-900 overflow-hidden">
+                  <Link href={href} prefetch={false} className="relative block aspect-[16/10] bg-slate-100 overflow-hidden">
                     <NewsImage
                       src={art.imageUrl}
                       alt={art.title}
@@ -155,11 +143,11 @@ export function TrendingBoardClient({
                       <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
                         {art.categoryName}
                       </span>
-                      <h2 className="text-sm sm:text-[15.5px] font-extrabold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] line-clamp-3">
+                      <h2 className="text-sm sm:text-[15.5px] font-extrabold leading-snug text-[#171A21] group-hover:text-[#D71920] line-clamp-3">
                         {art.title}
                       </h2>
                     </Link>
-                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E2E6ED] dark:border-[#1F2D45] text-[11px] font-semibold">
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200 text-[11px] font-semibold">
                       <span className="inline-flex items-center gap-1 text-[#D71920] tabular-nums">
                         <Eye className="w-3.5 h-3.5" /> {formatCompactCount(art.views)} व्यूज़
                       </span>
@@ -187,19 +175,19 @@ export function TrendingBoardClient({
 
           {/* Ranked List #4–#30 */}
           {rest.length > 0 && (
-            <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-2xl divide-y divide-[#E2E6ED] dark:divide-[#1F2D45] overflow-hidden">
+            <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200 overflow-hidden">
               {rest.map((art, idx) => {
                 const rank = idx + 4;
                 const href = `/${art.categorySlug}/${art.slug}`;
                 return (
                   <article
                     key={art.id}
-                    className="group p-4 flex flex-col sm:flex-row gap-4 hover:bg-[#F7F8FA] dark:hover:bg-white/[0.03] transition-colors"
+                    className="group p-4 flex flex-col sm:flex-row gap-4 hover:bg-[#F7F8FA] transition-colors"
                   >
                     <Link
                       href={href}
                       prefetch={false}
-                      className="relative w-full sm:w-44 aspect-[16/10] rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-900 block"
+                      className="relative w-full sm:w-44 aspect-[16/10] rounded-xl overflow-hidden shrink-0 bg-slate-100 block"
                     >
                       <NewsImage
                         src={art.imageUrl}
@@ -216,17 +204,17 @@ export function TrendingBoardClient({
                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D71920]">
                           {art.categoryName}
                         </span>
-                        <h3 className="text-[15px] sm:text-base font-extrabold leading-snug text-[#101A2C] dark:text-white group-hover:text-[#D71920] line-clamp-2">
+                        <h3 className="text-[15px] sm:text-base font-extrabold leading-snug text-[#171A21] group-hover:text-[#D71920] line-clamp-2">
                           {art.title}
                         </h3>
                         {art.excerpt && (
-                          <p className="text-xs text-[#727B89] dark:text-slate-400 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
                             {art.excerpt}
                           </p>
                         )}
                       </Link>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold">
-                        <div className="flex items-center gap-3 text-[#727B89] dark:text-slate-400">
+                        <div className="flex items-center gap-3 text-slate-500">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="w-3 h-3" /> {formatIstDate(art.publishedAt, true) || 'ताज़ा'}
                           </span>
@@ -258,6 +246,7 @@ export function TrendingBoardClient({
           )}
         </>
       )}
+      </SwipeableTabPanels>
     </div>
   );
 }

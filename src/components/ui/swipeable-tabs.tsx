@@ -18,6 +18,8 @@ export interface SwipeableTabBarProps<K extends string = string> {
   activeKey: K;
   onChange?: (key: K) => void;
   variant?: 'underline' | 'pill' | 'compact';
+  /** Surface tone: clean light (default) or translucent overlay for video stages */
+  tone?: 'light' | 'overlay';
   ariaLabel?: string;
   className?: string;
   listClassName?: string;
@@ -40,6 +42,7 @@ export function SwipeableTabBar<K extends string = string>({
   activeKey,
   onChange,
   variant = 'pill',
+  tone = 'light',
   ariaLabel = 'Swipeable tabs',
   className = '',
   listClassName = '',
@@ -124,20 +127,24 @@ export function SwipeableTabBar<K extends string = string>({
       className={`relative w-full min-w-0 ${className}`}
     >
       {/* Left dynamic fade mask */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 left-0 w-7 z-10 bg-gradient-to-r from-white to-transparent transition-opacity duration-200 ${
-          canScrollLeft ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {tone === 'light' && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 left-0 w-7 z-10 bg-gradient-to-r from-white to-transparent transition-opacity duration-200 ${
+            canScrollLeft ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
 
       {/* Right dynamic fade mask */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-7 z-10 bg-gradient-to-l from-white to-transparent transition-opacity duration-200 ${
-          canScrollRight ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+      {tone === 'light' && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 right-0 w-7 z-10 bg-gradient-to-l from-white to-transparent transition-opacity duration-200 ${
+            canScrollRight ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
 
       <div
         ref={scrollerRef}
@@ -146,7 +153,11 @@ export function SwipeableTabBar<K extends string = string>({
         onScroll={updateEdgeFades}
         onKeyDown={handleKeyDown}
         className={`flex items-center ${containerGap} overflow-x-auto scrollbar-hide snap-x snap-proximity touch-pan-x overscroll-x-contain ${
-          variant === 'underline' ? 'border-b border-slate-200' : ''
+          variant === 'underline'
+            ? tone === 'overlay'
+              ? 'border-b border-white/20'
+              : 'border-b border-slate-200'
+            : ''
         } ${listClassName}`}
       >
         {items.map((item) => {
@@ -154,7 +165,13 @@ export function SwipeableTabBar<K extends string = string>({
           const active = item.key === activeKey;
 
           const baseClasses =
-            variant === 'underline'
+            tone === 'overlay'
+              ? `relative inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 snap-center transition-all cursor-pointer touch-manipulation backdrop-blur-md active:scale-95 ${
+                  active
+                    ? 'bg-[#D71920] text-white shadow-sm'
+                    : 'bg-black/40 text-white/90 hover:bg-black/60 border border-white/15'
+                }`
+              : variant === 'underline'
               ? `relative inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 snap-center transition-colors cursor-pointer touch-manipulation ${
                   active ? 'text-[#D71920]' : 'text-slate-500 hover:text-[#171A21]'
                 }`
@@ -182,12 +199,20 @@ export function SwipeableTabBar<K extends string = string>({
               {Icon && (
                 <Icon
                   className={`shrink-0 ${
-                    variant === 'compact' ? 'w-3.5 h-3.5' : 'w-4 h-4'
+                    tone === 'overlay'
+                      ? 'w-3 h-3'
+                      : variant === 'compact'
+                      ? 'w-3.5 h-3.5'
+                      : 'w-4 h-4'
                   } ${
                     active
-                      ? variant === 'underline'
+                      ? tone === 'overlay'
+                        ? 'text-white'
+                        : variant === 'underline'
                         ? 'text-[#D71920]'
                         : 'text-white'
+                      : tone === 'overlay'
+                      ? 'text-white/80'
                       : 'text-slate-400'
                   }`}
                 />
@@ -196,7 +221,11 @@ export function SwipeableTabBar<K extends string = string>({
               {item.badge !== undefined && item.badge !== null && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums leading-none ${
-                    active
+                    tone === 'overlay'
+                      ? active
+                        ? 'bg-white/25 text-white'
+                        : 'bg-white/15 text-white/90'
+                      : active
                       ? variant === 'underline'
                         ? 'bg-red-50 text-[#D71920]'
                         : 'bg-white/25 text-white'
@@ -206,7 +235,7 @@ export function SwipeableTabBar<K extends string = string>({
                   {item.badge}
                 </span>
               )}
-              {variant === 'underline' && active && (
+              {variant === 'underline' && tone === 'light' && active && (
                 <span className="absolute bottom-0 inset-x-2 h-[2.5px] rounded-t-full bg-[#D71920] transition-all duration-200" />
               )}
             </>
@@ -263,6 +292,8 @@ interface SwipeableTabPanelsProps<K extends string = string> {
   onChange: (key: K) => void;
   children: React.ReactNode;
   className?: string;
+  /** Temporarily pause swipe gestures (e.g. while a modal sheet, menu, or scrubber is active) */
+  disabled?: boolean;
 }
 
 /**
@@ -275,12 +306,23 @@ export function SwipeableTabPanels<K extends string = string>({
   onChange,
   children,
   className = '',
+  disabled = false,
 }: SwipeableTabPanelsProps<K>) {
   const startRef = React.useRef<{ x: number; y: number; t: number } | null>(null);
   const axisRef = React.useRef<'x' | 'y' | null>(null);
   const [dragOffset, setDragOffset] = React.useState(0);
 
+  React.useEffect(() => {
+    if (disabled) {
+      startRef.current = null;
+      axisRef.current = null;
+    }
+  }, [disabled]);
+
+  const effectiveDragOffset = disabled ? 0 : dragOffset;
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, [role="slider"]')) return;
@@ -291,6 +333,7 @@ export function SwipeableTabPanels<K extends string = string>({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const s = startRef.current;
     if (!s) return;
     const dx = e.clientX - s.x;
@@ -322,7 +365,7 @@ export function SwipeableTabPanels<K extends string = string>({
     axisRef.current = null;
     setDragOffset(0);
 
-    if (!s || axis !== 'x' || clientX === undefined) return;
+    if (disabled || !s || axis !== 'x' || clientX === undefined) return;
     const dx = clientX - s.x;
     const dt = Math.max(1, performance.now() - s.t);
     const velocity = Math.abs(dx) / dt;
@@ -344,6 +387,7 @@ export function SwipeableTabPanels<K extends string = string>({
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const touch = e.touches[0];
     if (!touch) return;
     const target = e.target as HTMLElement | null;
@@ -355,6 +399,7 @@ export function SwipeableTabPanels<K extends string = string>({
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const touch = e.touches[0];
     const s = startRef.current;
     if (!touch || !s) return;
@@ -363,7 +408,7 @@ export function SwipeableTabPanels<K extends string = string>({
 
     if (!axisRef.current) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (Math.abs(dx) > Math.abs(dy) * 1.3) {
         axisRef.current = 'x';
       } else {
         axisRef.current = 'y';
@@ -400,9 +445,9 @@ export function SwipeableTabPanels<K extends string = string>({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={() => finishGesture()}
       style={
-        dragOffset !== 0
+        effectiveDragOffset !== 0
           ? {
-              transform: `translate3d(${dragOffset}px, 0, 0)`,
+              transform: `translate3d(${effectiveDragOffset}px, 0, 0)`,
               transition: 'none',
             }
           : {
