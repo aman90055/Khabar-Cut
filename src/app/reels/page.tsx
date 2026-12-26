@@ -63,8 +63,11 @@ export default async function ReelsPage() {
       <h1 className="sr-only">खबर कट न्यूज़ रील्स (Short Video News)</h1>
       <Suspense
         fallback={
-          <div className="min-h-screen bg-black flex items-center justify-center text-white text-sm font-bold">
-            रील्स लोड हो रही हैं...
+          <div className="min-h-screen bg-[#F4F5F7] flex flex-col items-center justify-center gap-3 text-[#171A21]">
+            <div className="w-12 h-12 rounded-2xl bg-[#D71920]/10 flex items-center justify-center">
+              <Film className="w-6 h-6 text-[#D71920] animate-pulse" />
+            </div>
+            <p className="text-sm font-extrabold tracking-tight">रील्स लोड हो रही हैं…</p>
           </div>
         }
       >

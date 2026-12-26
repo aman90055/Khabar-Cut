@@ -27,9 +27,42 @@ export function formatCompactCount(num: number | undefined | null): string {
   return String(n);
 }
 
+export const REEL_CATEGORY_LABELS_HI: Record<string, string> = {
+  politics: 'राजनीति',
+  national: 'भारत',
+  economy: 'अर्थव्यवस्था',
+  science: 'विज्ञान',
+  technology: 'टेक्नोलॉजी',
+  defense: 'रक्षा',
+  sports: 'खेल',
+  jharkhand: 'झारखंड',
+  legal: 'कानून',
+  automobile: 'ऑटो',
+  world: 'विश्व',
+  transport: 'परिवहन',
+  business: 'बिज़नेस',
+  entertainment: 'मनोरंजन',
+  education: 'शिक्षा',
+  health: 'स्वास्थ्य',
+  religion: 'धर्म',
+};
+
+export function getReelCategoryLabel(cat?: { name: string; slug: string } | null): string {
+  if (!cat) return 'खबर कट';
+  return REEL_CATEGORY_LABELS_HI[cat.slug.toLowerCase()] || cat.name;
+}
+
 export function formatDuration(seconds: number | undefined | null): string {
   const s = Math.max(0, Math.round(Number(seconds || 0)));
-  if (!s) return '0:35';
+  if (!s) return '';
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${mins}:${String(rem).padStart(2, '0')}`;
+}
+
+export function formatPlaybackTime(seconds: number | undefined | null): string {
+  const s = Math.max(0, Math.floor(Number(seconds || 0)));
+  if (!Number.isFinite(s)) return '0:00';
   const mins = Math.floor(s / 60);
   const rem = s % 60;
   return `${mins}:${String(rem).padStart(2, '0')}`;
