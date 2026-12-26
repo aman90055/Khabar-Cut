@@ -52,7 +52,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <PullToRefresh />
       <RouteSwipeNavigator />
       <Header initialBreaking={initialBreaking} />
-      <main id="kc-page-stage" className="flex-1 bg-white pb-20 lg:pb-0 will-change-transform">
+      <main id="kc-page-stage" className="flex-1 bg-white pb-24 lg:pb-0 will-change-transform">
         {children}
       </main>
       <Footer />
