@@ -125,20 +125,20 @@ export default function AdvertisePage() {
       </section>
 
       {/* CTA */}
-      <section className="text-center bg-[#D71920] text-white rounded-3xl p-8 sm:p-10 space-y-4 border border-[#1F2D45]">
-        <h2 className="text-2xl font-black">मीडिया किट और रेट कार्ड के लिए संपर्क करें</h2>
-        <p className="text-sm text-slate-300">
+      <section className="text-center bg-white text-[#171A21] rounded-3xl p-8 sm:p-10 space-y-4 border border-slate-200 border-t-[3px] border-t-[#D71920] shadow-sm">
+        <h2 className="text-2xl font-black text-[#171A21]">मीडिया किट और रेट कार्ड के लिए संपर्क करें</h2>
+        <p className="text-sm text-slate-600">
           आधिकारिक ईमेल:{' '}
           <a
             href={`mailto:${siteConfig.publisherEmail}`}
-            className="font-bold underline text-[#DEC285]"
+            className="font-bold underline text-[#D71920] hover:text-[#AE1218]"
           >
             {siteConfig.publisherEmail}
           </a>
         </p>
         <Link
           href="/contact?type=ad"
-          className="inline-flex items-center gap-2 bg-[#D71920] hover:bg-[#AE1218] text-white px-7 py-3 rounded-xl font-extrabold text-sm transition-colors"
+          className="inline-flex items-center gap-2 bg-[#D71920] hover:bg-[#AE1218] text-white px-7 py-3 rounded-xl font-extrabold text-sm shadow-sm transition-colors"
         >
           <Mail className="w-4 h-4" />
           विज्ञापन पूछताछ भेजें

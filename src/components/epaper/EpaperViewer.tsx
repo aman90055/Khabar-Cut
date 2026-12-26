@@ -450,36 +450,42 @@ export function EpaperViewer({
           {/* ════════════════ FRONT PAGE BROADSHEET LAYOUT ════════════════ */}
           {isFrontPage && arts.length > 0 ? (
             <div className="space-y-5">
-              {/* Skybox / Anchor Teaser Strip (3 columns) */}
-              {arts.length >= 4 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0 border-b border-[#141414] pb-4 sm:divide-x divide-[#141414]/40">
-                  {[
-                    { art: arts[6] || arts[3], refPage: 'देश • पृष्ठ 2' },
-                    { art: arts[7] || arts[4], refPage: 'राजनीति • पृष्ठ 3' },
-                    { art: arts[8] || arts[5], refPage: 'विश्व • पृष्ठ 4' },
-                  ].map(({ art, refPage }, idx) => (
-                    <div key={art.id} className={idx === 0 ? 'sm:pr-3 pb-3 sm:pb-0' : idx === 1 ? 'sm:px-3 pb-3 sm:pb-0' : 'sm:pl-3'}>
-                      <ClipBox article={art} onOpen={setActiveClip}>
-                        <div className="flex gap-2.5 items-start">
-                          <img
-                            src={art.imageUrl}
-                            alt={art.imageAlt}
-                            className="w-16 h-12 object-cover border border-[#141414]/60 shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <span className="font-sans block text-[9.5px] font-extrabold uppercase text-[#B91C1C]">
-                              {refPage}
-                            </span>
-                            <h3 className="text-[12.5px] font-bold leading-snug text-[#111] line-clamp-2">
-                              {art.title}
-                            </h3>
+              {/* Skybox / Anchor Teaser Strip (only when enough stories exist to avoid undefined crash) */}
+              {arts.length >= 6 && (() => {
+                const skyboxItems = [
+                  { art: arts[6] || arts[3], refPage: 'देश • पृष्ठ 2' },
+                  { art: arts[7] || arts[4], refPage: 'राजनीति • पृष्ठ 3' },
+                  { art: arts[8] || arts[5], refPage: 'विश्व • पृष्ठ 4' },
+                ].filter((item): item is { art: EpaperArticle; refPage: string } => Boolean(item.art));
+
+                if (skyboxItems.length === 0) return null;
+
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-0 border-b border-[#141414] pb-4 sm:divide-x divide-[#141414]/40">
+                    {skyboxItems.map(({ art, refPage }, idx) => (
+                      <div key={`${art.id}-${idx}`} className={idx === 0 ? 'sm:pr-3 pb-3 sm:pb-0' : idx === 1 ? 'sm:px-3 pb-3 sm:pb-0' : 'sm:pl-3'}>
+                        <ClipBox article={art} onOpen={setActiveClip}>
+                          <div className="flex gap-2.5 items-start">
+                            <img
+                              src={art.imageUrl}
+                              alt={art.imageAlt}
+                              className="w-16 h-12 object-cover border border-[#141414]/60 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="font-sans block text-[9.5px] font-extrabold uppercase text-[#B91C1C]">
+                                {refPage}
+                              </span>
+                              <h3 className="text-[12.5px] font-bold leading-snug text-[#111] line-clamp-2">
+                                {art.title}
+                              </h3>
+                            </div>
                           </div>
-                        </div>
-                      </ClipBox>
-                    </div>
-                  ))}
-                </div>
-              )}
+                        </ClipBox>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* MAIN BROADSHEET FOLD: 12-Col Grid (Lead 8 Cols + Side Column 4 Cols) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-0">

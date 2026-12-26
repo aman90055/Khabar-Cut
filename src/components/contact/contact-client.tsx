@@ -184,18 +184,18 @@ export function ContactClient() {
             </div>
           </div>
 
-          <div className="bg-[#D71920] text-white rounded-2xl p-6 space-y-3 border border-[#1F2D45]">
-            <h3 className="text-sm font-extrabold text-[#DEC285]">
+          <div className="bg-white text-[#171A21] rounded-2xl p-6 space-y-3 border border-slate-200 border-l-4 border-l-[#D71920] shadow-sm">
+            <h3 className="text-sm font-extrabold text-[#D71920]">
               तथ्य संशोधन व शिकायत निवारण
             </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               किसी भी प्रकाशित रिपोर्ट के संबंध में औपचारिक संशोधन या शिकायत दर्ज करने से पहले आप हमारी नीतियां पढ़ सकते हैं।
             </p>
             <div className="flex flex-wrap gap-3 pt-1 text-xs font-bold">
-              <Link href="/correction-policy" className="text-[#DEC285] hover:underline">
+              <Link href="/correction-policy" className="text-[#D71920] hover:text-[#AE1218] hover:underline">
                 संशोधन नीति →
               </Link>
-              <Link href="/grievance" className="text-rose-300 hover:underline">
+              <Link href="/grievance" className="text-[#171A21] hover:text-[#D71920] hover:underline">
                 शिकायत निवारण →
               </Link>
             </div>
