@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { usePathname } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { useLanguage } from '@/components/providers/language-provider';
 
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
@@ -158,7 +157,6 @@ function persistLocalCache(cache: Map<string, string>) {
 export function PageTranslator() {
   const { lang } = useLanguage();
   const pathname = usePathname();
-  const [busy, setBusy] = React.useState(false);
 
   const originalTextRef = React.useRef<WeakMap<Text, string>>(new WeakMap());
   const originalAttrRef = React.useRef<WeakMap<Element, Map<string, string>>>(new WeakMap());
@@ -276,7 +274,6 @@ export function PageTranslator() {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setBusy(true);
 
     missing.forEach((m) => inflightRef.current.add(m));
 
@@ -337,7 +334,6 @@ export function PageTranslator() {
       missing.forEach((m) => inflightRef.current.delete(m));
       if (abortRef.current === controller) {
         abortRef.current = null;
-        setBusy(false);
       }
     }
   }, []);
@@ -372,15 +368,6 @@ export function PageTranslator() {
     };
   }, [lang, pathname, restoreHindi, translatePage]);
 
-  if (!busy || lang !== 'en') return null;
-
-  return (
-    <div
-      data-no-translate
-      className="no-print fixed bottom-20 lg:bottom-5 right-4 z-[9500] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D71920]/92 text-white text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md pointer-events-none"
-    >
-      <Loader2 className="w-3 h-3 animate-spin text-[#DEC285]" />
-      Translating…
-    </div>
-  );
+  // Translate silently in background without showing any floating "Translating…" pill to readers
+  return null;
 }
