@@ -95,6 +95,7 @@ export function useEdgeSwipe({
     let lastTime = 0;
     let velocity = 0;
     let currentProgress = 0;
+    let suppressClickUntil = 0;
 
     const reset = () => {
       active = false;
@@ -203,17 +204,22 @@ export function useEdgeSwipe({
       }
 
       if (axisLocked === 'x') {
+        if (dxTotal >= 14) {
+          suppressClickUntil = performance.now() + 420;
+        }
         const shouldOpen =
           mode === 'open'
             ? currentProgress >= 0.2 || velocity >= 0.26
             : !(currentProgress <= 0.78 || velocity <= -0.26);
 
         if (shouldOpen && !openRef.current) {
+          suppressClickUntil = performance.now() + 450;
           try {
             navigator.vibrate?.(8);
           } catch {}
           onOpenRef.current();
         } else if (!shouldOpen && openRef.current) {
+          suppressClickUntil = performance.now() + 450;
           try {
             navigator.vibrate?.(8);
           } catch {}
@@ -221,6 +227,13 @@ export function useEdgeSwipe({
         }
       }
       reset();
+    };
+
+    const onCaptureClick = (e: MouseEvent) => {
+      if (performance.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     };
 
     const onTouchStart = (e: TouchEvent) => {
@@ -267,6 +280,7 @@ export function useEdgeSwipe({
       if (source === 'pointer') reset();
     };
 
+    window.addEventListener('click', onCaptureClick, { capture: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
@@ -277,6 +291,7 @@ export function useEdgeSwipe({
     window.addEventListener('pointercancel', onPointerCancel, { passive: true });
 
     return () => {
+      window.removeEventListener('click', onCaptureClick, { capture: true });
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);

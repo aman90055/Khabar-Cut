@@ -355,6 +355,7 @@ export function SwipeableTabPanels<K extends string = string>({
     let lastX = 0;
     let startTime = 0;
     let axis: 'x' | 'y' | null = null;
+    let suppressClickUntil = 0;
 
     const reset = () => {
       active = false;
@@ -429,6 +430,9 @@ export function SwipeableTabPanels<K extends string = string>({
       reset();
 
       if (!wasX || propsRef.current.disabled) return;
+      if (Math.abs(dx) >= 14) {
+        suppressClickUntil = performance.now() + 420;
+      }
       if (Math.abs(dx) < 48 && !(Math.abs(dx) >= 24 && velocity >= 0.25)) return;
 
       const { keys: curKeys, activeKey: curKey, onChange: fireChange, onSwipePastStart: pastStart, onSwipePastEnd: pastEnd } =
@@ -484,7 +488,14 @@ export function SwipeableTabPanels<K extends string = string>({
       move(e.clientX, e.clientY, e.cancelable, () => e.preventDefault());
     };
     const onPointerUp = () => finish('pointer');
+    const onCaptureClick = (e: MouseEvent) => {
+      if (performance.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
 
+    el.addEventListener('click', onCaptureClick, { capture: true });
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchmove', onTouchMove, { passive: false });
     el.addEventListener('touchend', onTouchEnd, { passive: true });
@@ -495,6 +506,7 @@ export function SwipeableTabPanels<K extends string = string>({
     el.addEventListener('pointercancel', reset, { passive: true });
 
     return () => {
+      el.removeEventListener('click', onCaptureClick, { capture: true });
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);

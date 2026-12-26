@@ -104,6 +104,7 @@
 html {
   scroll-behavior: smooth;
   overscroll-behavior-x: none;
+  color-scheme: light;
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
