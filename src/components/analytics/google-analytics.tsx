@@ -1,3 +1,5 @@
+import Script from 'next/script';
+
 const GA_ID_PATTERN = /^G-[A-Z0-9]+$/i;
 
 export function GoogleAnalytics() {
@@ -14,11 +16,14 @@ gtag('config', '${measurementId}');`;
 
   return (
     <>
-      <script
-        async
+      <Script
+        id="ga-gtag-src"
         src={`https://www.googletagmanager.com/gtag/js?id=${safeId}`}
+        strategy="lazyOnload"
       />
-      <script
+      <Script
+        id="ga-gtag-init"
+        strategy="lazyOnload"
         dangerouslySetInnerHTML={{ __html: initScript }}
       />
     </>

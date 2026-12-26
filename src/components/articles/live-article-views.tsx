@@ -18,6 +18,7 @@ export function LiveArticleViews({
     let active = true;
 
     const refreshViews = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetch(`/api/articles/${encodeURIComponent(articleId)}/engage`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((json: { views?: number } | null) => {
@@ -39,8 +40,8 @@ export function LiveArticleViews({
       }
     };
 
-    const initialTimer = setTimeout(refreshViews, 650);
-    const poll = setInterval(refreshViews, 30_000);
+    const initialTimer = setTimeout(refreshViews, 1200);
+    const poll = setInterval(refreshViews, 60_000);
     window.addEventListener('kc:article-viewed', onViewed);
 
     return () => {

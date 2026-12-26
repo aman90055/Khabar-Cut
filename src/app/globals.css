@@ -727,6 +727,21 @@ body {
 /* ── Surface Smooth Scrolling (Avoid global * transitions for 60fps mobile scroll) ── */
 .theme-surface { transition: background-color 0.2s ease, border-color 0.2s ease; }
 
+/* ── Below-the-Fold Virtualization for 60fps Mobile Scrolling ── */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ── Responsive Helpers ── */
 @media (max-width: 640px) {
   .hide-mobile { display: none !important; }

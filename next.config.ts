@@ -145,6 +145,24 @@ const nextConfig: NextConfig = {
         },
       ],
     },
+    {
+      source: "/icons/:path*",
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "public, max-age=604800, stale-while-revalidate=2592000",
+        },
+      ],
+    },
+    {
+      source: "/logo.png",
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "public, max-age=604800, stale-while-revalidate=2592000",
+        },
+      ],
+    },
   ],
 
   // Redirects
@@ -164,18 +182,23 @@ const nextConfig: NextConfig = {
       "framer-motion",
       "recharts",
       "@editorjs/editorjs",
+      "@tanstack/react-query",
+      "sonner",
     ],
   },
 
   // Server external packages for Prisma
   serverExternalPackages: ["pino", "pino-pretty"],
 
-  // Logging
-  logging: {
-    fetches: {
-      fullUrl: true,
-    },
-  },
+  // Logging (dev only to avoid unnecessary production overhead)
+  logging:
+    process.env.NODE_ENV === "development"
+      ? {
+          fetches: {
+            fullUrl: true,
+          },
+        }
+      : undefined,
 
   // Output
   poweredByHeader: false,

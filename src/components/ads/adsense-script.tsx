@@ -1,3 +1,5 @@
+import Script from 'next/script';
+
 const RAW_ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
 const ADSENSE_CLIENT =
   RAW_ADSENSE_CLIENT &&
@@ -10,9 +12,10 @@ export function AdSenseScript() {
   return (
     <>
       <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
-      <script
-        async
+      <Script
+        id="google-adsense"
         src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+        strategy="lazyOnload"
         crossOrigin="anonymous"
       />
     </>

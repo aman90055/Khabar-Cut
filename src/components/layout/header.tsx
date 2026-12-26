@@ -250,27 +250,41 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   React.useEffect(() => {
     let cancelled = false;
     const updateClock = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setIstTime(formatHeaderIstClock(Date.now() + clockOffsetRef.current));
     };
     const initTimer = setTimeout(updateClock, 0);
-    const t = setInterval(updateClock, 15_000);
+    const t = setInterval(updateClock, 30_000);
 
-    // Sync authoritative IST server time to prevent local device clock drift
-    fetch('/api/public/live-market', { method: 'HEAD' })
-      .then((r) => {
-        const hdrDate = r.headers.get('date');
-        if (hdrDate && !cancelled) {
-          const serverMs = new Date(hdrDate).getTime();
-          if (Number.isFinite(serverMs)) {
-            clockOffsetRef.current = serverMs - Date.now();
-            updateClock();
+    // Defer authoritative IST server clock sync off the initial critical path
+    const clockSyncTimer = setTimeout(() => {
+      if (cancelled || (typeof document !== 'undefined' && document.hidden)) return;
+      fetch('/api/public/live-market', { method: 'HEAD' })
+        .then((r) => {
+          const hdrDate = r.headers.get('date');
+          if (hdrDate && !cancelled) {
+            const serverMs = new Date(hdrDate).getTime();
+            if (Number.isFinite(serverMs)) {
+              clockOffsetRef.current = serverMs - Date.now();
+              updateClock();
+            }
           }
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    }, 2500);
 
     void Promise.resolve().then(() => {
       if (cancelled) return;
+      // Avoid redundant breaking-news fetch if SSR already provided live headlines
+      if (initialBreaking.length > 0) {
+        try {
+          sessionStorage.setItem(
+            'kc_breaking_v2',
+            JSON.stringify({ ts: Date.now(), items: initialBreaking })
+          );
+        } catch {}
+        return;
+      }
       try {
         const raw = sessionStorage.getItem('kc_breaking_v2');
         if (raw) {
@@ -316,9 +330,10 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
     return () => {
       cancelled = true;
       clearTimeout(initTimer);
+      clearTimeout(clockSyncTimer);
       clearInterval(t);
     };
-  }, []);
+  }, [initialBreaking]);
 
   const handleLanguageSelect = (target: 'hi' | 'en') => {
     setLang(target);
@@ -457,21 +472,30 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   };
 
   React.useEffect(() => {
+    let rafId = 0;
     const handleScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 12);
-      const prev = lastScrollYRef.current;
-      if (y < 72) {
-        setHideMobileTabs(false);
-      } else if (y > prev + 8 && y > 110) {
-        setHideMobileTabs(true);
-      } else if (y < prev - 8) {
-        setHideMobileTabs(false);
-      }
-      lastScrollYRef.current = y;
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const y = window.scrollY;
+        const nextScrolled = y > 12;
+        setScrolled((curr) => (curr === nextScrolled ? curr : nextScrolled));
+        const prev = lastScrollYRef.current;
+        if (y < 72) {
+          setHideMobileTabs((curr) => (curr ? false : curr));
+        } else if (y > prev + 10 && y > 110) {
+          setHideMobileTabs((curr) => (curr ? curr : true));
+        } else if (y < prev - 10) {
+          setHideMobileTabs((curr) => (curr ? false : curr));
+        }
+        lastScrollYRef.current = y;
+      });
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   React.useEffect(() => {

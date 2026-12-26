@@ -180,6 +180,7 @@ export function MarketWidget() {
       });
 
     const loadMarketNow = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetch('/api/public/live-market', { cache: 'no-store' })
         .then((res) => (res.ok ? res.json() : null))
         .then((json: LiveMarketPayload | null) => {
@@ -193,7 +194,7 @@ export function MarketWidget() {
     };
 
     loadMarketNow();
-    const interval = setInterval(loadMarketNow, 60_000);
+    const interval = setInterval(loadMarketNow, 120_000);
 
     return () => {
       active = false;

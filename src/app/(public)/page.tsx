@@ -152,7 +152,7 @@ function SectionHeading({
 
 export default async function HomePage() {
   const [sbArticles, sbFeatured, sbTrending, sbReels, sbWebStoriesRes] = await Promise.all([
-    getPublishedArticles({ limit: 100 }),
+    getPublishedArticles({ limit: 60 }),
     getFeaturedArticles(8),
     getTrendingArticles(12),
     getPublishedReels({ limit: 10 }),
@@ -684,30 +684,32 @@ export default async function HomePage() {
       )}
 
       {/* ── 7. KHABAR CUT REELS (Real DB Video Reels) ── */}
-      <HomeReelsSection reels={sbReels} />
+      <div className="cv-auto">
+        <HomeReelsSection reels={sbReels} />
+      </div>
 
       {/* ── 8. WEB STORIES (Real DB Rows Only) ── */}
       {webStories.length > 0 && (
-        <section aria-label="Web Stories" className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-6">
-          <SectionHeading kicker="Visual Journalism" title="वेब स्टोरीज़" href="/web-stories" accent="gold" />
+        <section aria-label="Web Stories" className="cv-auto bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+          <SectionHeading kicker="Visual Journalism" title="वेब स्टोरीज़" href="/web-stories" accent="red" />
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
             {webStories.map((story) => (
               <Link
                 key={story.id}
                 href={`/web-stories/${story.slug}`}
                 prefetch={false}
-                className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-white border border-[#E2E6ED] dark:border-[#1F2D45]"
+                className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-slate-200"
               >
                 <NewsImage
                   src={story.cover_image || DEFAULT_IMG}
                   alt={story.title}
                   className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white/90 via-white/20 to-transparent" />
-                <span className="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-[#C8A45D] text-[#101A2C] text-[9px] font-black uppercase tracking-wider">
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#D71920] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
                   Story
                 </span>
-                <h3 className="absolute bottom-3 inset-x-3 text-xs font-bold text-white leading-snug line-clamp-2">
+                <h3 className="absolute bottom-3 inset-x-3 text-xs font-bold text-white leading-snug line-clamp-2 drop-shadow">
                   {story.title}
                 </h3>
               </Link>
@@ -718,7 +720,7 @@ export default async function HomePage() {
 
       {/* ── 9. MORE SECTIONS (Environment, Health, Auto, Infrastructure, Legal) ── */}
       {moreHub.length > 0 && (
-        <section aria-label="More Coverage">
+        <section aria-label="More Coverage" className="cv-auto">
           <SectionHeading kicker="Across India" title="स्वास्थ्य, पर्यावरण, ऑटो व विशेष रिपोर्ट्स" href="/trending" accent="navy" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {moreHub.map((item) => (
@@ -755,16 +757,22 @@ export default async function HomePage() {
       )}
 
       {/* ── Native Sponsored Content Banner (Adsterra 4:1 / AdSense Multiplex) ── */}
-      <MultiplexAd />
+      <div className="cv-auto">
+        <MultiplexAd />
+      </div>
 
       {/* ── 10. POPULAR GAMES (4x2 Playable Mini-Games Grid) ── */}
-      <PopularGamesSection />
+      <div className="cv-auto">
+        <PopularGamesSection />
+      </div>
 
       {/* ── 11B. OFFICIAL WHATSAPP CHANNEL BANNER ── */}
-      <WhatsappChannelBanner variant="card" />
+      <div className="cv-auto">
+        <WhatsappChannelBanner variant="card" />
+      </div>
 
       {/* ── 12. SPONSOR SLOT ── */}
-      <div className="flex justify-center">
+      <div className="cv-auto flex justify-center">
         <SidebarAd />
       </div>
     </div>

@@ -52,6 +52,7 @@ export function LiveTrendingWidget({
   React.useEffect(() => {
     let active = true;
     const syncQuietly = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetch('/api/public/trending?limit=12', { cache: 'no-store' })
         .then((res) => (res.ok ? res.json() : null))
         .then((json) => {
@@ -61,13 +62,15 @@ export function LiveTrendingWidget({
         })
         .catch(() => {});
     };
-    syncQuietly();
-    const interval = setInterval(syncQuietly, 45_000);
+    // Skip redundant mount fetch when SSR already delivered fresh articles
+    const firstTimer = initialArticles.length === 0 ? setTimeout(syncQuietly, 0) : null;
+    const interval = setInterval(syncQuietly, 90_000);
     return () => {
       active = false;
+      if (firstTimer) clearTimeout(firstTimer);
       clearInterval(interval);
     };
-  }, []);
+  }, [initialArticles.length]);
 
   return (
     <div className="rounded-xl bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] p-5 shadow-sm">

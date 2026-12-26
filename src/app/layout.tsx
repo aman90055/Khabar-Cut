@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Inter, Noto_Sans_Devanagari, Poppins } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/store/providers";
 import { siteConfig } from "@/config/site";
@@ -8,34 +8,11 @@ import { PageViewTracker } from "@/components/analytics/pageview-tracker";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { safeJsonLd } from "@/utils/sanitize";
 import { Suspense } from "react";
-import Script from "next/script";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-});
 
 const interFont = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
-});
-
-const poppinsFont = Poppins({
-  variable: "--font-poppins",
-  weight: ["400", "600", "700", "800"],
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
 });
 
 const notoDevanagari = Noto_Sans_Devanagari({
@@ -46,10 +23,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#101A2C" },
-  ],
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -205,7 +179,7 @@ export default function RootLayout({
   return (
     <html
       lang="hi"
-      className={`${notoDevanagari.variable} ${interFont.variable} ${geistSans.variable} ${geistMono.variable} ${poppinsFont.variable} h-full antialiased`}
+      className={`${notoDevanagari.variable} ${interFont.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -221,20 +195,18 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
 
-        {/* Organization Structured Data (Google News) */}
-        <Script
-          id="org-schema"
+        {/* Organization Structured Data (Google News) — zero JS injection overhead */}
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(orgSchema) }}
         />
         {/* WebSite Schema with Sitelinks Searchbox */}
-        <Script
-          id="website-schema"
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(webSiteSchema) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#F7F8FA] text-[#171A21] dark:bg-[#0B1220] dark:text-[#F1F4F9]">
+      <body className="min-h-full flex flex-col bg-white text-[#171A21]">
         <Providers>
           <Suspense fallback={null}>
             <PageViewTracker />
