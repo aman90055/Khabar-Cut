@@ -22,6 +22,7 @@ export async function generateMetadata({
   return {
     title: `${game.title} (${game.hindiTitle}) — Free Game | Khabar Cut`,
     description: game.description,
+    alternates: { canonical: `${siteConfig.url}/games/${encodeURIComponent(game.slug)}` },
     openGraph: {
       title: `${game.title} | Khabar Cut Games`,
       description: game.description,

@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   description:
     'खबर कट के सभी हिंदी व अंग्रेज़ी समाचार, राजनीति, झारखंड, बिहार, व्यापार, खेल और तकनीक की रिपोर्ट तुरंत खोजें।',
   alternates: { canonical: `${siteConfig.url}/search` },
+  robots: { index: false, follow: true },
   openGraph: {
     title: 'खबरें खोजें | Khabar Cut',
     description: 'कैटेगरी, तारीख और लोकप्रियता के अनुसार ताज़ा खबरें खोजें।',

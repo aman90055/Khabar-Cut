@@ -3,6 +3,7 @@ import * as React from 'react';
 export const metadata = {
   title: 'Privacy Policy',
   description: 'Privacy Policy for Khabar Cut News explaining how we collect, use, protect personal information, cookies, and Google AdSense data.',
+  alternates: { canonical: 'https://khabarcut.in/privacy' },
 };
 
 export default function PrivacyPolicyPage() {

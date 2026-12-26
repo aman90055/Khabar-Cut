@@ -3,6 +3,7 @@ import * as React from 'react';
 export const metadata = {
   title: 'Editorial Policy',
   description: 'Editorial Policy and Ethics Standards of Khabar Cut News including fact-checking, impartiality, sourcing, and AI disclosure.',
+  alternates: { canonical: 'https://khabarcut.in/editorial-policy' },
 };
 
 export default function EditorialPolicyPage() {

@@ -84,19 +84,27 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   const isTrendingFeed = categorySlug.toLowerCase() === 'trending';
   const category = await getCategoryBySlug(categorySlug);
   if (!category && !isTrendingFeed) {
-    return { title: 'सेक्शन नहीं मिला' };
+    return { title: 'सेक्शन नहीं मिला', robots: { index: false, follow: false } };
   }
 
   const label = getCategoryLabel(categorySlug, category?.name);
-  const canonical = getAbsoluteUrl(`/${categorySlug}`);
+  const canonical = isTrendingFeed
+    ? `${siteConfig.url}/trending`
+    : getAbsoluteUrl(`/${encodeURIComponent(categorySlug)}`);
   const description =
     category?.description ||
     `${label} की ताज़ा हिंदी खबरें, ब्रेकिंग न्यूज़, विश्लेषण और विशेष रिपोर्ट खबर कट पर पढ़ें।`;
+
+  const articles = isTrendingFeed
+    ? []
+    : await getPublishedArticles({ categorySlug, limit: 1 });
+  const isEmptyStub = !isTrendingFeed && articles.length === 0;
 
   return {
     title: `${label} समाचार`,
     description,
     alternates: { canonical },
+    ...(isEmptyStub ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: 'website',
       url: canonical,

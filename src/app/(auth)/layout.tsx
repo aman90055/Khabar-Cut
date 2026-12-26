@@ -1,8 +1,13 @@
 import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShieldCheck, Zap, Film } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { AuthTopControls } from '@/components/auth/auth-top-controls';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

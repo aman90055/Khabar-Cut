@@ -3,6 +3,7 @@ import * as React from 'react';
 export const metadata = {
   title: 'Terms & Conditions',
   description: 'Terms and Conditions of Service for using Khabar Cut News portal, intellectual property rights, and user conduct rules.',
+  alternates: { canonical: 'https://khabarcut.in/terms' },
 };
 
 export default function TermsPage() {

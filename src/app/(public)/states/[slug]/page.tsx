@@ -33,13 +33,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } catch {}
   const state = (await getStateBySlug(slug)) || (await getStateBySlug(rawSlug));
   if (!state) {
-    return { title: 'राज्य नहीं मिला' };
+    return { title: 'राज्य नहीं मिला', robots: { index: false, follow: false } };
   }
+  const [stArts, catArts] = await Promise.all([
+    getArticlesByState(state.id, 1),
+    getPublishedArticles({ categorySlug: state.slug, limit: 1 }),
+  ]);
+  const hasArticles = stArts.length > 0 || catArts.length > 0;
   const canonical = `${siteConfig.url}/states/${encodeURIComponent(state.slug)}`;
   return {
     title: `${state.name} समाचार — ताज़ा खबरें व जिलेवार रिपोर्ट`,
     description: `${state.name} की ताज़ा खबरें, राजनीति, विकास और जिलावार विशेष रिपोर्ट — Khabar Cut।`,
     alternates: { canonical },
+    ...(!hasArticles ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${state.name} समाचार`,
       description: `${state.name} की ताज़ा हिंदी खबरें और जिलेवार अपडेट्स।`,

@@ -3,6 +3,7 @@ import * as React from 'react';
 export const metadata = {
   title: 'Disclaimer',
   description: 'Disclaimer for Khabar Cut News covering news accuracy, opinion pieces, third-party content, and financial/health advice.',
+  alternates: { canonical: 'https://khabarcut.in/disclaimer' },
 };
 
 export default function DisclaimerPage() {

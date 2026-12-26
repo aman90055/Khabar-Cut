@@ -8,16 +8,9 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: [
-          '/admin/',
-          '/api/',
-          '/login',
-          '/register',
-          '/profile',
-          '/set-password',
-          '/search',
-          '/verify-press/',
-        ],
+        // Keep only private/non-HTML routes disallowed so utility pages
+        // (/search, /login, /register, /profile) can cleanly signal noindex.
+        disallow: ['/admin/', '/api/', '/verify-press/'],
       },
       {
         userAgent: 'Googlebot',

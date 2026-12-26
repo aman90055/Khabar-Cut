@@ -4,6 +4,7 @@ import { ShieldAlert, Mail, MapPin, Phone } from 'lucide-react';
 export const metadata = {
   title: 'Grievance Redressal',
   description: 'Grievance Redressal Mechanism under Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules 2021.',
+  alternates: { canonical: 'https://khabarcut.in/grievance' },
 };
 
 export default function GrievancePage() {

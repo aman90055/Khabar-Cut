@@ -48,11 +48,6 @@ export const metadata: Metadata = {
   publisher: "Khabar Cut Media Network",
   metadataBase: new URL(siteConfig.url),
   alternates: {
-    canonical: siteConfig.url,
-    languages: {
-      "hi-IN": `${siteConfig.url}/hi`,
-      "en-IN": siteConfig.url,
-    },
     types: {
       "application/rss+xml": `${siteConfig.url}/rss.xml`,
     },

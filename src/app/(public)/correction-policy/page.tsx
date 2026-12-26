@@ -3,6 +3,7 @@ import * as React from 'react';
 export const metadata = {
   title: 'Correction Policy',
   description: 'Correction and Retraction Policy for Khabar Cut News explaining how errors, updates, and retractions are handled.',
+  alternates: { canonical: 'https://khabarcut.in/correction-policy' },
 };
 
 export default function CorrectionPolicyPage() {

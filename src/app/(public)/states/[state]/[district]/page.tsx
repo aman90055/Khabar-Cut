@@ -34,13 +34,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = getPublicClient();
   const { data: dist } = await supabase
     .from('districts')
-    .select('name, slug, states!state_id(name, slug)')
+    .select('id, name, slug, states!state_id(name, slug)')
     .eq('slug', district)
     .maybeSingle();
 
   if (!dist) {
-    return { title: 'जिला नहीं मिला' };
+    return { title: 'जिला नहीं मिला', robots: { index: false, follow: false } };
   }
+
+  const { count } = await supabase
+    .from('articles')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'PUBLISHED')
+    .eq('visibility', 'PUBLIC')
+    .eq('district_id', dist.id)
+    .is('deleted_at', null);
 
   const stObj = Array.isArray(dist.states) ? dist.states[0] : dist.states;
   const stateSlug = stObj?.slug || state;
@@ -51,6 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${dist.name} समाचार | ${stateName}`,
     description: `${dist.name}, ${stateName} की ताज़ा खबरें और स्थानीय रिपोर्ट — Khabar Cut।`,
     alternates: { canonical },
+    ...((count ?? 0) === 0 ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${dist.name} समाचार — ${stateName}`,
       description: `${dist.name}, ${stateName} की स्थानीय खबरें।`,

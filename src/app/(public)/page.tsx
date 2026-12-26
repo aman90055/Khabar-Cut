@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Clock,
@@ -39,6 +40,12 @@ import { siteConfig } from '@/config/site';
 
 // ISR caching every 60s for fast TTFB and fresh CMS updates
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: siteConfig.url,
+  },
+};
 
 interface HomeArticle {
   id: string;
