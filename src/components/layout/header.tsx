@@ -666,7 +666,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                         ))
                       )}
                     </div>
-                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-center">
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-center empty:hidden">
                       <PushBellButton variant="button" className="w-full justify-center" />
                     </div>
                   </div>

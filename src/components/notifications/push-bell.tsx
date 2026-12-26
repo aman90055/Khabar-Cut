@@ -81,15 +81,6 @@ export function PushBellButton({
   }, [supported]);
 
   if (!supported || !vapidPublicKey) {
-    if (variant === 'button') {
-      return (
-        <span className="text-xs text-slate-400">
-          {!vapidPublicKey
-            ? 'VAPID keys deploy ke baad active hoga'
-            : 'Is browser mein Web Push supported nahi hai'}
-        </span>
-      );
-    }
     return null;
   }
 

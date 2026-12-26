@@ -517,15 +517,14 @@ export function MarketWidget() {
         </div>
       )}
 
-      {/* Live Sync Timestamp */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10 text-[10px] text-slate-400 font-semibold">
-        <span>Open-Meteo + NSE/Global</span>
-        {(weather?.updatedIst || market?.updatedIst) && (
+      {/* Live Update Timestamp */}
+      {(weather?.updatedIst || market?.updatedIst) && (
+        <div className="flex items-center justify-end pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-semibold">
           <span>
             {`${isEn ? 'Updated' : 'अपडेट'}: ${weather?.updatedIst || market?.updatedIst}`}
           </span>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
