@@ -4,6 +4,8 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireSuperAdmin, handleApiAuthError } from '@/middleware/rbac';
 import {
+  PRIMARY_STREAM_KEY,
+  detectDirectStreamType,
   extractYouTubeVideoId,
   normalizeLiveStreamConfig,
 } from '@/lib/live-stream';
@@ -18,7 +20,7 @@ export async function GET() {
       .from('settings')
       .select('value')
       .eq('group', 'live_stream')
-      .eq('key', 'primary')
+      .eq('key', PRIMARY_STREAM_KEY)
       .maybeSingle();
 
     return NextResponse.json({
@@ -36,24 +38,65 @@ export async function PUT(request: Request) {
       enabled?: boolean;
       title?: string;
       youtubeUrl?: string;
+      directStreamUrl?: string;
       description?: string;
+      categoryLabel?: string;
+      hostName?: string;
+      pinnedAnnouncement?: string;
+      scheduledAt?: string | null;
+      chatEnabled?: boolean;
+      reactionsEnabled?: boolean;
     };
 
     const youtubeUrl = String(body.youtubeUrl || '').trim();
+    const directStreamUrl = String(body.directStreamUrl || '').trim();
     const title = String(body.title || '').trim().slice(0, 180);
-    const description = String(body.description || '').trim().slice(0, 400);
+    const description = String(body.description || '').trim().slice(0, 500);
+    const categoryLabel = String(body.categoryLabel || 'लाइव न्यूज़').trim().slice(0, 50);
+    const hostName = String(body.hostName || 'Khabar Cut न्यूज़ डेस्क').trim().slice(0, 80);
+    const pinnedAnnouncement = String(body.pinnedAnnouncement || '').trim().slice(0, 260);
+    const chatEnabled = body.chatEnabled === undefined ? true : Boolean(body.chatEnabled);
+    const reactionsEnabled =
+      body.reactionsEnabled === undefined ? true : Boolean(body.reactionsEnabled);
     const enabled = Boolean(body.enabled);
+
+    const scheduledRaw = typeof body.scheduledAt === 'string' ? body.scheduledAt.trim() : '';
+    let scheduledAt: string | null = null;
+    if (scheduledRaw) {
+      const parsedTs = Date.parse(scheduledRaw);
+      if (!Number.isFinite(parsedTs)) {
+        return NextResponse.json(
+          { error: 'कृपया सही शेड्यूल समय चुनें।' },
+          { status: 400 }
+        );
+      }
+      scheduledAt = new Date(parsedTs).toISOString();
+    }
 
     const videoId = youtubeUrl ? extractYouTubeVideoId(youtubeUrl) : null;
     if (youtubeUrl && !videoId) {
       return NextResponse.json(
-        { error: 'कृपया सही YouTube Live या Video लिंक डालें (youtube.com/live/..., watch?v=..., या youtu.be/...)' },
+        {
+          error:
+            'कृपया सही YouTube Live या Video लिंक डालें (youtube.com/live/..., watch?v=..., या youtu.be/...)',
+        },
         { status: 400 }
       );
     }
-    if (enabled && !videoId) {
+
+    const directType = directStreamUrl ? detectDirectStreamType(directStreamUrl) : null;
+    if (directStreamUrl && !directType) {
       return NextResponse.json(
-        { error: 'Live चालू करने से पहले YouTube Live लिंक जोड़ें।' },
+        {
+          error: 'डायरेक्ट स्ट्रीम URL https:// के साथ .mp4, .webm, .mov या .m3u8 होना चाहिए।',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (enabled && !videoId && !directType) {
+      return NextResponse.json(
+        { error: 'Live चालू करने से पहले YouTube Live या MP4/HLS स्ट्रीम लिंक जोड़ें।' },
         { status: 400 }
       );
     }
@@ -63,8 +106,16 @@ export async function PUT(request: Request) {
       enabled,
       title: title || 'Khabar Cut लाइव न्यूज़ बुलेटिन',
       youtubeUrl,
+      directStreamUrl,
+      sourceType: videoId ? 'youtube' : directType || 'none',
       videoId,
       description,
+      categoryLabel: categoryLabel || 'लाइव न्यूज़',
+      hostName: hostName || 'Khabar Cut न्यूज़ डेस्क',
+      pinnedAnnouncement,
+      scheduledAt,
+      chatEnabled,
+      reactionsEnabled,
       updatedAt: now,
     };
 
@@ -73,7 +124,7 @@ export async function PUT(request: Request) {
       .from('settings')
       .select('id')
       .eq('group', 'live_stream')
-      .eq('key', 'primary')
+      .eq('key', PRIMARY_STREAM_KEY)
       .maybeSingle();
 
     if (existing?.id) {
@@ -87,7 +138,7 @@ export async function PUT(request: Request) {
         {
           id: crypto.randomUUID(),
           group: 'live_stream',
-          key: 'primary',
+          key: PRIMARY_STREAM_KEY,
           value,
           updated_at: now,
         },

@@ -5,7 +5,12 @@ import { requireSuperAdmin } from '@/middleware/rbac';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { AdminPageHeader, AdminKpiGrid } from '@/components/admin/ui';
 import { LiveStreamForm } from '@/components/admin/live-stream-form';
-import { normalizeLiveStreamConfig } from '@/lib/live-stream';
+import { LiveControlsPanel } from '@/components/admin/live-controls-panel';
+import {
+  PRIMARY_STREAM_KEY,
+  normalizeLiveStreamConfig,
+} from '@/lib/live-stream';
+import { getLiveHubState } from '@/lib/db/live-hub';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,22 +18,34 @@ export default async function TvStreamsAdminPage() {
   await requireSuperAdmin();
   const supabase = createAdminClient();
 
-  const [reelsCountRes, liveBlogsCountRes, activeBlogsRes, streamSettingRes] =
-    await Promise.all([
-      supabase.from('videos').select('id', { count: 'exact', head: true }).is('deleted_at', null),
-      supabase.from('live_blogs').select('id', { count: 'exact', head: true }).is('deleted_at', null),
-      supabase
-        .from('live_blogs')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'ACTIVE')
-        .is('deleted_at', null),
-      supabase
-        .from('settings')
-        .select('value')
-        .eq('group', 'live_stream')
-        .eq('key', 'primary')
-        .maybeSingle(),
-    ]);
+  const [
+    reelsCountRes,
+    liveBlogsCountRes,
+    activeBlogsRes,
+    streamSettingRes,
+    hubState,
+  ] = await Promise.all([
+    supabase
+      .from('videos')
+      .select('id', { count: 'exact', head: true })
+      .is('deleted_at', null),
+    supabase
+      .from('live_blogs')
+      .select('id', { count: 'exact', head: true })
+      .is('deleted_at', null),
+    supabase
+      .from('live_blogs')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'ACTIVE')
+      .is('deleted_at', null),
+    supabase
+      .from('settings')
+      .select('value')
+      .eq('group', 'live_stream')
+      .eq('key', PRIMARY_STREAM_KEY)
+      .maybeSingle(),
+    getLiveHubState(PRIMARY_STREAM_KEY, null),
+  ]);
 
   const liveConfig = normalizeLiveStreamConfig(streamSettingRes.data?.value);
 
@@ -36,15 +53,15 @@ export default async function TvStreamsAdminPage() {
     <div className="space-y-6 pb-10">
       <AdminPageHeader
         kicker="Broadcast Desk"
-        title="Live TV & Video News"
-        description="YouTube Live या वीडियो न्यूज़ स्ट्रीम चालू/बंद करें — सीधे `/live` पेज पर प्रसारित होगा।"
+        title="Live TV & Interactive Studio"
+        description="YouTube Live या MP4/HLS स्ट्रीम, रीयल-टाइम रिएक्शन, लाइव चैट मॉडरेशन और जनमत पोल नियंत्रित करें।"
         badge={liveConfig.enabled ? 'ON AIR' : 'Standby'}
         actions={
           <Link
             href="/live"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white hover:border-[#D71920] hover:text-[#D71920] border border-slate-200 dark:bg-white/10 dark:border-white/15 dark:text-white text-[#171A21] text-xs font-bold px-4 py-2 shadow-sm transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white hover:border-[#D71920] hover:text-[#D71920] border border-slate-200 text-[#171A21] text-xs font-bold px-4 py-2 shadow-xs transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5 text-[#D71920]" /> Open /live
           </Link>
@@ -72,7 +89,7 @@ export default async function TvStreamsAdminPage() {
           {
             label: 'Published Reels',
             value: reelsCountRes.count ?? 0,
-            tone: 'gold',
+            tone: 'slate',
             icon: Film,
             href: '/admin/reels',
           },
@@ -80,6 +97,7 @@ export default async function TvStreamsAdminPage() {
       />
 
       <LiveStreamForm initialConfig={liveConfig} />
+      <LiveControlsPanel initialState={hubState} />
     </div>
   );
 }
