@@ -218,7 +218,15 @@ export default async function HomePage() {
     4
   );
 
-  // 4. Latest News Feed with category filters (full real pool for smooth filtering)
+  const heroIds = new Set<string>([
+    ...(heroLead ? [heroLead.id] : []),
+    ...heroSupporting.map((a) => a.id),
+  ]);
+
+  const nonHeroArticles = articles.filter((a) => !heroIds.has(a.id));
+  const latestFeedPool = nonHeroArticles.length > 0 ? nonHeroArticles : articles;
+
+  // 4. Latest News Feed with category filters (only show categories present in the feed pool)
   const feedCategories = [
     { slug: 'national', label: 'भारत' },
     { slug: 'politics', label: 'राजनीति' },
@@ -229,15 +237,9 @@ export default async function HomePage() {
     { slug: 'sports', label: 'खेल' },
     { slug: 'education', label: 'शिक्षा' },
     { slug: 'jharkhand', label: 'झारखंड' },
-  ].filter((cat) => articles.some((a) => (a.category?.slug || '').toLowerCase() === cat.slug));
+  ].filter((cat) => latestFeedPool.some((a) => (a.category?.slug || '').toLowerCase() === cat.slug));
 
-  const heroIds = new Set<string>([
-    ...(heroLead ? [heroLead.id] : []),
-    ...heroSupporting.map((a) => a.id),
-  ]);
-
-  const latestFeedItems = articles
-    .filter((a) => !heroIds.has(a.id))
+  const latestFeedItems = latestFeedPool
     .slice(0, 32)
     .map((a) => ({
     id: a.id,
