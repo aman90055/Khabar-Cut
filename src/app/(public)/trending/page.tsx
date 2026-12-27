@@ -14,8 +14,8 @@ import { getAbsoluteUrl } from '@/utils/url';
 import { safeJsonLd } from '@/utils/sanitize';
 import { siteConfig } from '@/config/site';
 
-// Cache at the Edge for 60s for fast TTFB while keeping live views fresh every minute
-export const revalidate = 60;
+// Cache at the Edge for 120s for fast TTFB and lower serverless CPU
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: 'लाइव ट्रेंडिंग खबरें',

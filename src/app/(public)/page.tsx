@@ -38,8 +38,8 @@ import { formatIstDate } from '@/lib/date';
 import { getCategoryLabel } from '@/lib/category-labels';
 import { siteConfig } from '@/config/site';
 
-// ISR caching every 60s for fast TTFB and fresh CMS updates
-export const revalidate = 60;
+// ISR caching every 180s to minimize serverless CPU while keeping CMS updates fresh
+export const revalidate = 180;
 
 export const metadata: Metadata = {
   alternates: {

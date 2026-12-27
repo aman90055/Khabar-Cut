@@ -12,7 +12,7 @@ import { ReelsFeed } from '@/components/reels/reels-feed';
 import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 import { siteConfig } from '@/config/site';
 
-export const revalidate = 60;
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: 'रील्स',
