@@ -106,7 +106,7 @@ export async function dispatchTeamWelcomeEmail(opts: {
       needsConfig: true,
       error: 'No email provider configured',
       message:
-        'सदस्य सेव हो गया, लेकिन ईमेल भेजने के लिए Vercel में RESEND_API_KEY या SMTP_HOST/SMTP_USER/SMTP_PASS जोड़ें।',
+        'सदस्य सेव हो गया, लेकिन ईमेल भेजने के लिए Netlify में RESEND_API_KEY या SMTP_HOST/SMTP_USER/SMTP_PASS जोड़ें।',
     };
   }
 
@@ -125,7 +125,7 @@ export async function dispatchTeamWelcomeEmail(opts: {
         provider: 'supabase-recovery',
         needsConfig: true,
         error: error.message,
-        message: `सदस्य सेव हो गया, पर Supabase डिफ़ॉल्ट ईमेल नहीं जा सका (${error.message})। विश्वसनीय ईमेल के लिए Vercel में RESEND_API_KEY या Gmail SMTP जोड़ें।`,
+        message: `सदस्य सेव हो गया, पर Supabase डिफ़ॉल्ट ईमेल नहीं जा सका (${error.message})। विश्वसनीय ईमेल के लिए Netlify में RESEND_API_KEY या Gmail SMTP जोड़ें।`,
       };
     }
 

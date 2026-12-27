@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { getEdgeClientIp, getEdgeGeo } from '@/lib/geo/edge-headers';
 import { requirePermission } from '@/middleware/rbac';
 import { hashIpAddress } from '@/lib/utils';
 import * as analyticsDb from '@/server/db/analytics';
@@ -14,11 +15,12 @@ export async function trackPageView(input: TrackEventInput) {
   
   const headersList = await headers();
   const userAgent = headersList.get('user-agent') || undefined;
-  const ipAddress = headersList.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
+  const ipAddress = getEdgeClientIp(headersList);
   const ipHash = hashIpAddress(ipAddress);
-  
-  const country = headersList.get('x-vercel-ip-country') || undefined;
-  const region = headersList.get('x-vercel-ip-country-region') || undefined;
+
+  const edgeGeo = getEdgeGeo(headersList);
+  const country = edgeGeo.country;
+  const region = edgeGeo.region;
   
   // Basic device type detection from user-agent
   let deviceType = 'desktop';

@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { X, ChevronLeft, ChevronRight, Share2, Volume2, VolumeX, ArrowRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Share2, Check, Volume2, VolumeX, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
 
 interface Slide {
   imageUrl: string;
@@ -91,9 +90,12 @@ export function StoryViewer({ story }: StoryViewerProps) {
     }
   };
 
+  const [copied, setCopied] = React.useState(false);
+
   const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    toast.success('Story link copied!');
+    navigator.clipboard.writeText(window.location.href).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   if (slideCount === 0) {
@@ -143,9 +145,10 @@ export function StoryViewer({ story }: StoryViewerProps) {
           <div className="flex items-center gap-1.5">
             <button
               onClick={handleShare}
+              aria-label="स्टोरी लिंक कॉपी करें"
               className="p-1.5 bg-black/30 hover:bg-black/50 text-white rounded-full transition-colors cursor-pointer"
             >
-              <Share2 className="h-4 w-4" />
+              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Share2 className="h-4 w-4" />}
             </button>
             <button
               onClick={() => router.push('/web-stories')}

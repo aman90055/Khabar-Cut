@@ -12,7 +12,6 @@ import {
   MessageSquare,
   ArrowUp,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { AudioBriefingButton } from '@/components/public/audio-briefing-button';
 import { BookmarkButton, QuickShareButton } from '@/components/public/article-actions-mini';
 import type { ReaderArticleItem } from '@/lib/reader-store';
@@ -26,6 +25,7 @@ interface ArticleReaderShellProps {
 }
 
 const FONT_STEPS = [15, 17, 19, 21];
+const FONT_STORAGE_KEY = 'kc_reader_font_idx';
 
 export function ArticleReaderShell({
   title,
@@ -38,6 +38,29 @@ export function ArticleReaderShell({
   const [fontIdx, setFontIdx] = React.useState(1); // default 17px (comfortable Hindi reading)
   const [copied, setCopied] = React.useState(false);
   const contentRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(FONT_STORAGE_KEY);
+        if (saved !== null) {
+          const parsed = Number(saved);
+          if (Number.isInteger(parsed) && parsed >= 0 && parsed < FONT_STEPS.length) {
+            setFontIdx(parsed);
+          }
+        }
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const updateFontIdx = (next: number) => {
+    const clamped = Math.max(0, Math.min(FONT_STEPS.length - 1, next));
+    setFontIdx(clamped);
+    try {
+      window.localStorage.setItem(FONT_STORAGE_KEY, String(clamped));
+    } catch {}
+  };
 
   React.useEffect(() => {
     const onScroll = () => {
@@ -57,10 +80,9 @@ export function ArticleReaderShell({
     try {
       await navigator.clipboard.writeText(canonicalUrl);
       setCopied(true);
-      toast.success('आर्टिकल लिंक कॉपी हो गया!');
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.error('लिंक कॉपी नहीं हो सका');
+      setCopied(false);
     }
   };
 
@@ -91,7 +113,7 @@ export function ArticleReaderShell({
             <button
               type="button"
               disabled={fontIdx === 0}
-              onClick={() => setFontIdx((i) => Math.max(0, i - 1))}
+              onClick={() => updateFontIdx(fontIdx - 1)}
               aria-label="अक्षर छोटा करें"
               className="w-7 h-7 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-center text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             >
@@ -103,7 +125,7 @@ export function ArticleReaderShell({
             <button
               type="button"
               disabled={fontIdx === FONT_STEPS.length - 1}
-              onClick={() => setFontIdx((i) => Math.min(FONT_STEPS.length - 1, i + 1))}
+              onClick={() => updateFontIdx(fontIdx + 1)}
               aria-label="अक्षर बड़ा करें"
               className="w-7 h-7 rounded-lg border border-[#E2E6ED] dark:border-[#1F2D45] flex items-center justify-center text-[#101A2C] dark:text-slate-200 hover:border-[#D71920] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             >
@@ -112,7 +134,7 @@ export function ArticleReaderShell({
             {fontIdx !== 1 && (
               <button
                 type="button"
-                onClick={() => setFontIdx(1)}
+                onClick={() => updateFontIdx(1)}
                 aria-label="डिफ़ॉल्ट फ़ॉन्ट"
                 className="p-1.5 rounded-lg text-[#727B89] hover:text-[#D71920] cursor-pointer"
               >

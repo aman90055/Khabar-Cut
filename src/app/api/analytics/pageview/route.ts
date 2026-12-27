@@ -4,6 +4,7 @@ import { AnalyticsService } from '@/server/services/analytics-service';
 import { RateLimiter } from '@/lib/rate-limiter';
 import { requireAuth } from '@/middleware/rbac';
 import { isBotUserAgent, isUtilityPath } from '@/lib/analytics/bot-filter';
+import { getEdgeGeo } from '@/lib/geo/edge-headers';
 
 const pageviewSchema = z.object({
   pagePath: z
@@ -78,12 +79,10 @@ export async function POST(request: Request) {
       // Anonymous reader — continue tracking normally
     }
 
-    // Geographic detection from Edge CDN headers (Vercel / Cloudflare)
-    const country =
-      request.headers.get('x-vercel-ip-country') ||
-      request.headers.get('cf-ipcountry') ||
-      'IN';
-    const region = request.headers.get('x-vercel-ip-country-region') || undefined;
+    // Geographic detection from Edge CDN headers (Netlify x-nf-geo / Vercel / Cloudflare)
+    const edgeGeo = getEdgeGeo(request.headers);
+    const country = edgeGeo.country || 'IN';
+    const region = edgeGeo.region;
 
     const result = await AnalyticsService.trackPageView({
       pagePath: decodedPath,

@@ -514,7 +514,15 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
 
   React.useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey)) {
         e.preventDefault();
         setSearchOpen(true);
       }
@@ -1252,7 +1260,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
       {searchOpen && (
         <Portal lockScroll onEscape={() => setSearchOpen(false)}>
           <div
-            className="fixed inset-0 z-[9000] bg-[#071330]/75 backdrop-blur-xl flex items-start justify-center pt-[12vh] sm:pt-[15vh] px-4 overflow-y-auto"
+            className="fixed inset-0 z-[9000] bg-slate-900/40 backdrop-blur-md flex items-start justify-center pt-[12vh] sm:pt-[15vh] px-4 overflow-y-auto"
             onClick={() => setSearchOpen(false)}
           >
           <div

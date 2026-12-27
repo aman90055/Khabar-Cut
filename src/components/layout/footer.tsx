@@ -114,6 +114,7 @@ export function Footer() {
               <li><Link href="/reels" prefetch={false} className="hover:text-[#D71920] transition-colors">{isEn ? 'Reels' : 'रील्स'}</Link></li>
               <li><Link href="/web-stories" prefetch={false} className="hover:text-[#D71920] transition-colors">{isEn ? 'Web Stories' : 'वेब स्टोरीज़'}</Link></li>
               <li><Link href="/games" prefetch={false} className="hover:text-[#D71920] transition-colors">{isEn ? 'Popular Games' : 'पॉपुलर गेम्स'}</Link></li>
+              <li><Link href="/saved" prefetch={false} className="hover:text-[#D71920] transition-colors font-semibold">{isEn ? 'Saved News' : 'सहेजी खबरें'}</Link></li>
             </ul>
           </div>
 

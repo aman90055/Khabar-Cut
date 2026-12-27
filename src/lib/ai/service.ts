@@ -89,7 +89,7 @@ export class AIService {
     const apiKey = await this.getApiKey('gemini');
     if (!apiKey) {
       return {
-        text: 'Gemini API key is not configured. Please configure GEMINI_API_KEY in Vercel or Admin Settings > API Keys.',
+        text: 'Gemini API key is not configured. Please configure GEMINI_API_KEY in Netlify or Admin Settings > API Keys.',
         modelUsed: 'gemini-fallback-failed',
         creditsUsed: 0,
       };

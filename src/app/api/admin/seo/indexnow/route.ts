@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const cfg = getIndexNowConfig();
     if (!cfg.configured) {
       return NextResponse.json(
-        { error: 'INDEXNOW_KEY is not configured in Vercel environment' },
+        { error: 'INDEXNOW_KEY is not configured in Netlify environment' },
         { status: 503, headers: { 'Cache-Control': 'no-store' } }
       );
     }

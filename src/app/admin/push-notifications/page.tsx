@@ -249,7 +249,7 @@ export default function PushNotificationsPage() {
             <div className="space-y-1">
               {!webPushConfigured && (
                 <p className="font-bold">
-                  Web Push VAPID Keys कॉन्फ़िगर नहीं हैं — Vercel में `NEXT_PUBLIC_VAPID_PUBLIC_KEY` और `VAPID_PRIVATE_KEY` जोड़ना आवश्यक है।
+                  Web Push VAPID Keys कॉन्फ़िगर नहीं हैं — Netlify में `NEXT_PUBLIC_VAPID_PUBLIC_KEY` और `VAPID_PRIVATE_KEY` जोड़ना आवश्यक है।
                 </p>
               )}
               {totalSubscribers === 0 && (

@@ -690,7 +690,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               </h1>
 
               {data.excerpt && (
-                <p className="text-base sm:text-[18px] text-[#555E6C] dark:text-slate-300 font-medium leading-relaxed border-l-4 border-[#C8A45D] pl-4 py-0.5">
+                <p className="text-base sm:text-[18px] text-[#555E6C] font-medium leading-relaxed border-l-4 border-[#D71920] pl-4 py-0.5">
                   {data.excerpt}
                 </p>
               )}
@@ -768,8 +768,8 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 )}
 
                 {/* Honest Editorial & Correction Policy Notice */}
-                <div className="mt-7 p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#0B1220] border border-[#E2E6ED] dark:border-[#1F2D45] flex items-start gap-3 text-xs text-[#555E6C] dark:text-slate-300 leading-relaxed">
-                  <AlertCircle className="w-4 h-4 text-[#C8A45D] shrink-0 mt-0.5" />
+                <div className="mt-7 p-4 rounded-xl bg-[#F7F8FA] border border-[#E2E6ED] flex items-start gap-3 text-xs text-[#555E6C] leading-relaxed">
+                  <AlertCircle className="w-4 h-4 text-[#D71920] shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-[#101A2C] dark:text-white mb-0.5">
                       संपादकीय व संशोधन सूचना (Editorial & Corrections Notice)

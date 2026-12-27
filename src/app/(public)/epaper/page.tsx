@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Noto_Serif_Devanagari } from 'next/font/google';
+import type { CSSProperties } from 'react';
 import { getPublicClient } from '@/lib/supabase/server';
 import { EpaperViewer } from '@/components/epaper/EpaperViewer';
 import {
@@ -10,12 +10,9 @@ import {
 import { siteConfig } from '@/config/site';
 import { safeJsonLd } from '@/utils/sanitize';
 
-const notoSerifDevanagari = Noto_Serif_Devanagari({
-  variable: '--font-epaper-serif',
-  weight: ['400', '500', '600', '700', '800'],
-  subsets: ['devanagari', 'latin'],
-  display: 'swap',
-});
+const EPAPER_FONT_STYLE = {
+  '--font-epaper-serif': '"Noto Serif Devanagari", Georgia, serif',
+} as CSSProperties;
 
 export const revalidate = 120;
 
@@ -191,7 +188,11 @@ export default async function EpaperPage({
   };
 
   return (
-    <div className={notoSerifDevanagari.variable}>
+    <div style={EPAPER_FONT_STYLE}>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;500;600;700;800&display=swap"
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}

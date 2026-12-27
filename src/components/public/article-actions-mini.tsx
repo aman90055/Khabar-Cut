@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { Bookmark, Share2, Check, Copy, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { Portal } from '@/components/ui/portal';
 import {
   isLocallyBookmarked,
@@ -44,7 +43,6 @@ export function BookmarkButton({
 
     const result = toggleLocalBookmark(article);
     setSaved(result.saved);
-    toast.success(result.saved ? 'खबर सहेजी गई (Saved)' : 'सहेजी सूची से हटाया गया');
 
     // Best-effort sync to DB when user is logged in; guests keep localStorage seamlessly
     try {
@@ -68,8 +66,8 @@ export function BookmarkButton({
       aria-pressed={saved}
       className={`inline-flex items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 ${dim} ${
         saved
-          ? 'bg-[#C8A45D]/15 border-[#C8A45D] text-[#8F6F2C] dark:text-[#DEC285]'
-          : 'bg-white/90 dark:bg-[#101A2C]/90 border-[#E2E6ED] dark:border-[#1F2D45] text-[#727B89] dark:text-slate-300 hover:border-[#D71920] hover:text-[#D71920]'
+          ? 'bg-[#D71920]/10 border-[#D71920] text-[#D71920]'
+          : 'bg-white border-[#E2E6ED] text-[#64748B] hover:border-[#D71920] hover:text-[#D71920]'
       } ${className}`}
     >
       <Bookmark className={`${size === 'md' ? 'w-3.5 h-3.5' : 'w-3 h-3'} ${saved ? 'fill-current' : ''}`} />
@@ -122,13 +120,12 @@ export function QuickShareButton({
     try {
       await navigator.clipboard.writeText(getFullUrl());
       setCopied(true);
-      toast.success('लिंक कॉपी हो गया!');
       setTimeout(() => {
         setCopied(false);
         setOpen(false);
       }, 900);
     } catch {
-      toast.error('लिंक कॉपी नहीं हो सका');
+      setCopied(false);
     }
   };
 

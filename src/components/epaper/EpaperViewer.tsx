@@ -20,7 +20,6 @@ import {
   Calendar,
   BookOpen,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import type { EpaperArticle, EpaperPageData } from '@/lib/epaper-parser';
 import { getCityDateline } from '@/lib/epaper-parser';
 import { siteConfig } from '@/config/site';
@@ -129,10 +128,9 @@ export function EpaperViewer({
       }
       await navigator.clipboard.writeText(shareUrl);
       setEditionShared(true);
-      toast.success('ई-पेपर लिंक कॉपी हो गया!');
-      setTimeout(() => setEditionShared(false), 2000);
+      setTimeout(() => setEditionShared(false), 1800);
     } catch {
-      toast.error('लिंक शेयर नहीं हो सका');
+      setEditionShared(false);
     }
   };
 
@@ -188,10 +186,9 @@ export function EpaperViewer({
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success('खबर का लिंक कॉपी हो गया!');
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.error('लिंक कॉपी नहीं हो सका');
+      setCopied(false);
     }
   };
 

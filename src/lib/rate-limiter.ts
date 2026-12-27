@@ -78,13 +78,10 @@ export class RateLimiter {
   }
 }
 
+import { getEdgeClientIp } from '@/lib/geo/edge-headers';
+
 export function getClientIp(request: Request): string {
-  const vercelIp = request.headers.get('x-vercel-forwarded-for');
-  const cfIp = request.headers.get('cf-connecting-ip');
-  const forwarded = request.headers.get('x-forwarded-for');
-  const realIp = request.headers.get('x-real-ip');
-  const raw = vercelIp || cfIp || forwarded || realIp || '127.0.0.1';
-  return raw.split(',')[0]?.trim().slice(0, 64) || '127.0.0.1';
+  return getEdgeClientIp(request.headers);
 }
 
 export function createApiRateLimiter() {

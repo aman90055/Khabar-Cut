@@ -54,8 +54,8 @@ export function ContinueReadingStrip() {
               onClick={() => setTab('saved')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                 tab === 'saved'
-                  ? 'bg-[#D71920] text-[#DEC285] dark:bg-[#D71920] dark:text-white'
-                  : 'bg-[#F7F8FA] dark:bg-white/5 text-[#727B89] dark:text-slate-300'
+                  ? 'bg-[#D71920] text-white'
+                  : 'bg-[#F7F8FA] text-[#64748B] hover:text-[#171A21]'
               }`}
             >
               <Bookmark className="w-3.5 h-3.5" /> सहेजी गई ({bookmarks.length})
@@ -67,8 +67,8 @@ export function ContinueReadingStrip() {
               onClick={() => setTab('history')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                 tab === 'history'
-                  ? 'bg-[#D71920] text-[#DEC285] dark:bg-[#D71920] dark:text-white'
-                  : 'bg-[#F7F8FA] dark:bg-white/5 text-[#727B89] dark:text-slate-300'
+                  ? 'bg-[#D71920] text-white'
+                  : 'bg-[#F7F8FA] text-[#64748B] hover:text-[#171A21]'
               }`}
             >
               <Clock className="w-3.5 h-3.5" /> हाल में पढ़ी ({history.length})
@@ -78,7 +78,7 @@ export function ContinueReadingStrip() {
 
         <div className="flex items-center gap-2">
           <Link
-            href="/profile"
+            href="/saved"
             prefetch={false}
             className="text-[11px] font-bold text-[#D71920] hover:underline"
           >
@@ -107,8 +107,15 @@ export function ContinueReadingStrip() {
               prefetch={false}
               className="flex gap-2.5 items-start min-w-0 flex-1"
             >
-              <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-slate-200 dark:bg-slate-800">
-                <NewsImage src={item.imageUrl || ''} alt={item.title} className="w-full h-full object-cover" />
+              <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-slate-100">
+                <NewsImage
+                  src={
+                    item.imageUrl ||
+                    'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=240&q=70'
+                  }
+                  alt={item.title}
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <span className="text-[9.5px] font-extrabold uppercase tracking-wide text-[#D71920] block">

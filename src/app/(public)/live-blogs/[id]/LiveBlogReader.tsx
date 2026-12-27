@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Radio, Clock, Pin, Share2, Copy, Check, RefreshCw } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
-import { toast } from 'sonner';
 
 interface EntryItem {
   id: string;
@@ -66,15 +65,13 @@ export function LiveBlogReader({ blog, initialEntries }: LiveBlogReaderProps) {
 
   const handleManualRefresh = () => {
     fetchLatestUpdates();
-    toast.success('Feed re-synchronized');
   };
 
   const copyUpdateLink = (entryId: string) => {
     const url = `${window.location.origin}/live-blogs/${blog.id}#entry-${entryId}`;
-    navigator.clipboard.writeText(url);
+    navigator.clipboard.writeText(url).catch(() => {});
     setCopiedId(entryId);
-    toast.success('Link copied to clipboard');
-    setTimeout(() => setCopiedId(null), 2000);
+    setTimeout(() => setCopiedId(null), 1800);
   };
 
   // Separate pinned vs timeline entries

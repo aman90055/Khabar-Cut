@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
       const subject = process.env.VAPID_SUBJECT?.trim() || 'mailto:khabarcutnews@gmail.com';
       if (!publicKey || !privateKey) {
-        pushResult.skippedReason = 'VAPID keys Vercel में सेट नहीं हैं';
+        pushResult.skippedReason = 'VAPID keys Netlify में सेट नहीं हैं';
       } else {
         try {
           const { data: subs } = await supabase

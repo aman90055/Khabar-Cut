@@ -694,7 +694,7 @@ export function AdvertisementsManager({
                 <code className="font-mono">4:1</code>
               </p>
               <p className="text-[11px] text-slate-500">
-                बंद करने के लिए Vercel Env में{' '}
+                बंद करने के लिए Netlify Env में{' '}
                 <code className="font-mono bg-slate-100 px-1 rounded">
                   NEXT_PUBLIC_DISABLE_ADSTERRA=true
                 </code>{' '}

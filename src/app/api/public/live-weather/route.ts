@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getClientIp, RateLimiter } from '@/lib/rate-limiter';
+import { getEdgeGeo } from '@/lib/geo/edge-headers';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,15 +37,6 @@ const CITY_PRESETS: Record<string, CityPreset> = {
   chandigarh: { id: 'chandigarh', nameHi: 'चंडीगढ़', nameEn: 'Chandigarh', region: 'Chandigarh', lat: 30.7333, lon: 76.7794 },
   guwahati: { id: 'guwahati', nameHi: 'गुवाहाटी', nameEn: 'Guwahati', region: 'Assam', lat: 26.1445, lon: 91.7362 },
 };
-
-function decodeHeaderValue(val: string | null): string | null {
-  if (!val) return null;
-  try {
-    return decodeURIComponent(val).trim();
-  } catch {
-    return val.trim();
-  }
-}
 
 function getConditionLabels(code: number): { hi: string; en: string } {
   if (code === 0) return { hi: 'साफ़ मौसम', en: 'Clear Sky' };
@@ -175,19 +167,18 @@ export async function GET(request: Request) {
     activeCityId = preset.id;
     source = 'city';
   } else {
-    // Automatic Edge IP detection (Vercel / Cloudflare) — zero permission popup
-    const edgeLat = Number(request.headers.get('x-vercel-ip-latitude'));
-    const edgeLon = Number(request.headers.get('x-vercel-ip-longitude'));
-    const edgeCity = decodeHeaderValue(request.headers.get('x-vercel-ip-city'));
-    const edgeRegion = decodeHeaderValue(request.headers.get('x-vercel-ip-country-region'));
+    // Automatic Edge IP detection (Netlify x-nf-geo / Vercel / Cloudflare) — zero permission popup
+    const edgeGeo = getEdgeGeo(request.headers);
+    const edgeLat = edgeGeo.latitude;
+    const edgeLon = edgeGeo.longitude;
+    const edgeCity = edgeGeo.city;
+    const edgeRegion = edgeGeo.region;
 
     if (
+      typeof edgeLat === 'number' &&
+      typeof edgeLon === 'number' &&
       Number.isFinite(edgeLat) &&
-      Number.isFinite(edgeLon) &&
-      edgeLat >= -90 &&
-      edgeLat <= 90 &&
-      edgeLon >= -180 &&
-      edgeLon <= 180
+      Number.isFinite(edgeLon)
     ) {
       lat = edgeLat;
       lon = edgeLon;

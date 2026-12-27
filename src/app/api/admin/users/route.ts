@@ -383,7 +383,7 @@ export async function POST(request: NextRequest) {
           provider: 'supabase-invite',
           needsConfig: true,
           error: inviteAttemptError,
-          message: `सदस्य सेव हो गया, लेकिन इनवाइट ईमेल नहीं जा सका (${inviteAttemptError})। तुरंत ईमेल डिलीवरी के लिए Vercel में RESEND_API_KEY या Gmail SMTP जोड़ें।`,
+          message: `सदस्य सेव हो गया, लेकिन इनवाइट ईमेल नहीं जा सका (${inviteAttemptError})। तुरंत ईमेल डिलीवरी के लिए Netlify में RESEND_API_KEY या Gmail SMTP जोड़ें।`,
         };
       } else {
         emailStatus = await dispatchTeamWelcomeEmail({
