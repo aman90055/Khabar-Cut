@@ -1678,7 +1678,7 @@ export function ReelsFeed({
 
                     {/* Mobile-Only In-Video Right Action Rail (Lifted cleanly above floating dock, frosted count pills) */}
                     <div
-                      className={`md:hidden absolute right-2.5 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3.5 transition-opacity duration-200 ${
+                      className={`md:hidden absolute right-2.5 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-3.5 transition-opacity duration-200 ${
                         clearMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
                       }`}
                     >
@@ -1763,7 +1763,7 @@ export function ReelsFeed({
                         {isActive && reactionBarOpen && (
                           <div
                             data-swipe-ignore="true"
-                            className="absolute right-12 flex items-center gap-1 px-2 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl"
+                            className="absolute right-12 z-40 flex items-center gap-1 px-2 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl"
                           >
                             {['❤️', '🔥', '👏', '😮'].map((emoji) => (
                               <button
