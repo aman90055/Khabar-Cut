@@ -242,9 +242,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
   const { lang, setLang } = useLanguage();
   const [liveTrendingTags, setLiveTrendingTags] = React.useState<Array<{ title: string; slug: string; category?: { slug?: string } }>>([]);
   const [menuOpen, setMenuOpen] = React.useState(false);
-  const [hideMobileTabs, setHideMobileTabs] = React.useState(false);
   const [openDrawerKey, setOpenDrawerKey] = React.useState<string | null>('states');
-  const lastScrollYRef = React.useRef<number>(0);
   const clockOffsetRef = React.useRef<number>(0);
 
   React.useEffect(() => {
@@ -480,15 +478,6 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
         const y = window.scrollY;
         const nextScrolled = y > 12;
         setScrolled((curr) => (curr === nextScrolled ? curr : nextScrolled));
-        const prev = lastScrollYRef.current;
-        if (y < 72) {
-          setHideMobileTabs((curr) => (curr ? false : curr));
-        } else if (y > prev + 10 && y > 110) {
-          setHideMobileTabs((curr) => (curr ? curr : true));
-        } else if (y < prev - 10) {
-          setHideMobileTabs((curr) => (curr ? false : curr));
-        }
-        lastScrollYRef.current = y;
       });
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -824,7 +813,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           </div>
         </div>
 
-        {/* ── Mobile Swipeable Category Tab Strip (Auto-hide on scroll down) ── */}
+        {/* ── Mobile & Tablet Swipeable Category Tab Strip (Always crisp & unclipped) ── */}
         {(() => {
           const activeMobileTab =
             MOBILE_QUICK_TABS.find((t) =>
@@ -837,17 +826,13 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
             liveDot: t.liveDot,
           }));
           return (
-            <div
-              className={`lg:hidden border-t border-slate-100 bg-white overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${
-                hideMobileTabs ? 'max-h-0 opacity-0 border-t-0' : 'max-h-12 opacity-100'
-              }`}
-            >
+            <div className="lg:hidden border-t border-slate-100 bg-white">
               <SwipeableTabBar
                 items={mobileTabItems}
                 activeKey={activeMobileTab}
                 variant="compact"
                 ariaLabel={lang === 'en' ? 'Quick news sections' : 'मुख्य समाचार सेक्शन'}
-                listClassName="px-3 py-1.5"
+                listClassName="px-3 py-2"
                 prefetchLinks={false}
               />
             </div>
