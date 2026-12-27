@@ -548,7 +548,13 @@ export function LiveStreamStudio({
         {/* Video Stage + Reaction Rail + Info + Poll */}
         <div className={theaterMode ? 'space-y-4' : 'lg:col-span-8 space-y-4'}>
           {/* Player Container with Live Floating Reactions */}
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-slate-950 border border-slate-200/90 shadow-md">
+          <div
+            className={`relative rounded-3xl overflow-hidden border border-slate-200/90 shadow-md ${
+              isYouTube || isDirectVideo
+                ? 'aspect-video bg-slate-950'
+                : 'min-h-[310px] sm:aspect-video bg-white flex'
+            }`}
+          >
             {isYouTube ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${config.videoId}?rel=0&modestbranding=1`}
@@ -579,7 +585,7 @@ export function LiveStreamStudio({
               </>
             ) : (
               /* Clean White + Red Broadcast Standby Slate */
-              <div className="w-full h-full bg-gradient-to-br from-white via-[#F7F8FA] to-red-50/50 border-t-4 border-t-[#D71920] flex items-center justify-center p-5 sm:p-8 text-center">
+              <div className="w-full flex-1 bg-gradient-to-br from-white via-[#F9FAFB] to-red-50/70 border-t-4 border-t-[#D71920] flex items-center justify-center px-5 py-7 sm:p-8 text-center">
                 <div className="max-w-lg space-y-3.5 sm:space-y-4">
                   <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#D71920]/10 border border-[#D71920]/20 text-[#D71920] flex items-center justify-center mx-auto shadow-xs">
                     <Tv className="w-7 h-7 sm:w-8 sm:h-8" />
@@ -670,10 +676,12 @@ export function LiveStreamStudio({
             )}
 
             {/* Action Buttons: Theater, PiP, Copy, Share */}
-            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[10.5px] font-black tabular-nums">
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto sm:ml-auto">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[10.5px] font-black tabular-nums">
                 {formatCompactCount(totalReactions)} रिएक्शन
               </span>
+
+              <div className="flex items-center gap-1.5 shrink-0">
 
               {isDirectVideo && (
                 <button
@@ -729,6 +737,7 @@ export function LiveStreamStudio({
                 <Share2 className="w-3.5 h-3.5" strokeWidth={2.2} />
                 <span>शेयर</span>
               </button>
+              </div>
             </div>
           </div>
 
@@ -794,7 +803,7 @@ export function LiveStreamStudio({
             <button
               type="button"
               onClick={() => setActiveTab('chat')}
-              className={`flex items-center justify-center gap-1.5 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-2 rounded-2xl text-xs font-extrabold transition-colors duration-100 cursor-pointer ${
                 activeTab === 'chat'
                   ? 'bg-[#D71920] text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
@@ -816,7 +825,7 @@ export function LiveStreamStudio({
             <button
               type="button"
               onClick={() => setActiveTab('breaking')}
-              className={`flex items-center justify-center gap-1.5 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-2 rounded-2xl text-xs font-extrabold transition-colors duration-100 cursor-pointer ${
                 activeTab === 'breaking'
                   ? 'bg-[#D71920] text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
@@ -829,7 +838,7 @@ export function LiveStreamStudio({
             <button
               type="button"
               onClick={() => setActiveTab('reels')}
-              className={`flex items-center justify-center gap-1.5 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 py-2 rounded-2xl text-xs font-extrabold transition-colors duration-100 cursor-pointer ${
                 activeTab === 'reels'
                   ? 'bg-[#D71920] text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'

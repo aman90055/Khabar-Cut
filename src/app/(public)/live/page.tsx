@@ -157,7 +157,7 @@ export default async function PublicLivePage() {
   };
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 py-5 sm:py-7 space-y-5">
+    <main className="mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 pt-5 pb-24 sm:pt-7 lg:pb-8 space-y-5">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
