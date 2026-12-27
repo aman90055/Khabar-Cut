@@ -21,7 +21,7 @@ const limiter = new RateLimiter({
 
 export async function POST(
   request: Request,
-  { params }: { params: Promise<{ articleId: string; commentId: string }> }
+  { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
   try {
     const ua = request.headers.get('user-agent') || '';
@@ -38,7 +38,7 @@ export async function POST(
       );
     }
 
-    const { articleId, commentId } = await params;
+    const { id: articleId, commentId } = await params;
     if (!UUID_REGEX.test(articleId) || !UUID_REGEX.test(commentId)) {
       return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
     }

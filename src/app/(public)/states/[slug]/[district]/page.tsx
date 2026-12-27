@@ -13,7 +13,7 @@ import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 export const revalidate = 60;
 
 interface Props {
-  params: Promise<{ state: string; district: string }>;
+  params: Promise<{ slug: string; district: string }>;
 }
 
 interface DistrictRow {
@@ -24,7 +24,7 @@ interface DistrictRow {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { state: rawState, district: rawDistrict } = await params;
+  const { slug: rawState, district: rawDistrict } = await params;
   let state = rawState;
   let district = rawDistrict;
   try {

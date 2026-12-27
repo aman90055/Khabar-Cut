@@ -25,11 +25,11 @@ const LINK_SPAM_REGEX = /(https?:\/\/|www\.|<a\b|bit\.ly|tinyurl\.com|t\.me\/)/i
 
 export async function GET(
   request: Request,
-  { params }: { params: Promise<{ articleId: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = createAdminClient();
-    const { articleId } = await params;
+    const { id: articleId } = await params;
 
     if (!UUID_REGEX.test(articleId)) {
       return NextResponse.json({ error: 'Invalid article ID' }, { status: 400 });
@@ -82,7 +82,7 @@ export async function GET(
 
 export async function POST(
   request: Request,
-  { params }: { params: Promise<{ articleId: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const ip = getClientIp(request);
@@ -95,7 +95,7 @@ export async function POST(
     }
 
     const supabase = createAdminClient();
-    const { articleId } = await params;
+    const { id: articleId } = await params;
 
     if (!UUID_REGEX.test(articleId)) {
       return NextResponse.json({ error: 'Invalid article ID' }, { status: 400 });
