@@ -174,8 +174,9 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
   React.useEffect(() => {
     if (!isModalOpen || modalIdx === null) return;
     const el = slideRefs.current[modalIdx];
-    if (el) {
-      el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+    const scroller = snapRef.current;
+    if (el && scroller) {
+      scroller.scrollTo({ top: el.offsetTop, behavior: 'instant' as ScrollBehavior });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen]);
@@ -556,8 +557,8 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
               onMouseLeave={() => setHoveredId(null)}
               className={`group flex flex-col shrink-0 snap-start rounded-[20px] bg-white border border-slate-200/80 overflow-hidden text-left shadow-xs hover:shadow-lg hover:border-[#D71920]/40 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer ${
                 reels.length <= 4
-                  ? 'w-[44vw] min-w-[148px] max-w-[190px] md:w-full md:max-w-none'
-                  : 'w-[44vw] min-w-[148px] sm:w-[200px]'
+                  ? 'w-[39vw] min-w-[138px] max-w-[176px] md:w-full md:max-w-none'
+                  : 'w-[39vw] min-w-[138px] sm:w-[200px]'
               }`}
             >
               {/* Clean Uncluttered 9:16 Media Frame (No caption text colliding with thumbnail artwork) */}

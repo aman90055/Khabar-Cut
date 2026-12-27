@@ -309,8 +309,9 @@ export function ReelsFeed({
       setCurrentTimeSec(0);
       setDurationSec(0);
       const el = slideRefs.current[targetIdx];
-      if (el) {
-        el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+      const scroller = containerRef.current;
+      if (el && scroller) {
+        scroller.scrollTo({ top: el.offsetTop, behavior: 'instant' as ScrollBehavior });
       }
     }, 0);
     return () => clearTimeout(t);
@@ -322,8 +323,9 @@ export function ReelsFeed({
       if (filteredReels.length === 0) return;
       const clamped = Math.max(0, Math.min(index, filteredReels.length - 1));
       const el = slideRefs.current[clamped];
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const scroller = containerRef.current;
+      if (el && scroller) {
+        scroller.scrollTo({ top: el.offsetTop, behavior: 'smooth' });
       }
       setActiveIndex(clamped);
       setIsPaused(false);
