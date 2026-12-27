@@ -6,7 +6,6 @@ import {
   X,
   Loader2,
   ArrowUpRight,
-  Share2,
   Copy,
   Check,
   Gauge,
@@ -14,7 +13,11 @@ import {
   User,
   Send,
   AlertCircle,
+  BadgeCheck,
+  MessageCircle,
 } from 'lucide-react';
+import { Portal } from '@/components/ui/portal';
+import { ModernSharePanel } from '@/components/public/modern-share-panel';
 import type { ReelRecord } from '@/features/videos/types';
 import { getReelArticleHref } from '@/lib/reels-utils';
 import type { CommentReactionKey, CommentReactionsSnapshot } from '@/lib/comment-reactions';
@@ -38,6 +41,22 @@ export interface ReelSessionUser {
 
 export type PlaybackSpeed = 1 | 1.25 | 1.5 | 2;
 export const PLAYBACK_SPEEDS: PlaybackSpeed[] = [1, 1.25, 1.5, 2];
+
+const QUICK_EMOJIS = ['👍', '❤️', '🔥', '👏', '🙏', '😮'];
+
+function formatRelativeHindi(dateIso: string): string {
+  const ts = new Date(dateIso).getTime();
+  if (!Number.isFinite(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'अभी';
+  const min = Math.floor(diffSec / 60);
+  if (min < 60) return `${min} मि. पहले`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} घं. पहले`;
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day} दिन पहले`;
+  return new Date(ts).toLocaleDateString('hi-IN', { month: 'short', day: 'numeric' });
+}
 
 interface ReelCommentsSheetProps {
   reel: ReelRecord;
@@ -74,6 +93,7 @@ export function ReelCommentsSheet({
 }: ReelCommentsSheetProps) {
   const articleHref = getReelArticleHref(reel.article);
   const [sortBy, setSortBy] = React.useState<'popular' | 'newest'>('popular');
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
 
   const sortedComments = React.useMemo(() => {
     const list = [...comments];
@@ -92,180 +112,233 @@ export function ReelCommentsSheet({
     return list;
   }, [comments, sortBy]);
 
+  const appendEmoji = (emoji: string) => {
+    onCommentInputChange(commentInput ? `${commentInput} ${emoji}` : emoji);
+    inputRef.current?.focus();
+  };
+
+  const userInitial = (sessionUser?.fullName || guestName || 'प').trim().charAt(0).toUpperCase();
+
   return (
-    <div
-      className="absolute inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex flex-col justify-end"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="टिप्पणियाँ"
-    >
+    <Portal lockScroll onEscape={onClose}>
       <div
-        className="h-[72%] rounded-t-[26px] bg-white text-[#171A21] border-t border-slate-200 flex flex-col overflow-hidden shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-[9500] bg-slate-950/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="टिप्पणियाँ"
       >
-        <div className="pt-2.5 pb-2.5 px-4 border-b border-slate-200 flex flex-col items-center relative bg-white shrink-0 gap-2">
-          <span className="w-10 h-1 rounded-full bg-slate-300" />
-          <div className="w-full flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#171A21]">
-              टिप्पणियाँ <span className="text-[#D71920] tabular-nums">({count})</span>
-            </h3>
-            {comments.length > 1 && (
-              <div className="inline-flex items-center gap-1 bg-slate-100 rounded-full p-0.5 mr-8">
-                {(
-                  [
-                    { key: 'popular', label: 'लोकप्रिय' },
-                    { key: 'newest', label: 'नए' },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setSortBy(opt.key)}
-                    className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
-                      sortBy === opt.key
-                        ? 'bg-[#D71920] text-white'
-                        : 'text-slate-600 hover:text-[#171A21]'
+        <div
+          className="w-full sm:max-w-[460px] h-[78dvh] sm:h-[min(78dvh,640px)] rounded-t-[28px] sm:rounded-[28px] bg-white text-[#171A21] border border-slate-200/90 flex flex-col overflow-hidden shadow-[0_24px_80px_-16px_rgba(15,23,42,0.35)] animate-slide-up"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Modern Header */}
+          <div className="pt-2.5 pb-3 px-4 border-b border-slate-200/90 flex flex-col items-center bg-white shrink-0 gap-2.5">
+            <span className="sm:hidden w-10 h-1 rounded-full bg-slate-300" />
+            <div className="w-full flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 className="text-[15px] font-black text-[#171A21] tracking-tight">
+                  टिप्पणियाँ
+                </h3>
+                <span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[11px] font-black tabular-nums">
+                  {count}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {comments.length > 1 && (
+                  <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-full p-0.5">
+                    {(
+                      [
+                        { key: 'popular', label: 'लोकप्रिय' },
+                        { key: 'newest', label: 'नए' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setSortBy(opt.key)}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
+                          sortBy === opt.key
+                            ? 'bg-[#D71920] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-[#171A21]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="बंद करें"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-50 hover:text-[#D71920] text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {articleHref && reel.article?.title && (
+            <Link
+              href={articleHref}
+              onClick={onClose}
+              className="mx-3.5 mt-3 p-2.5 px-3 rounded-2xl bg-red-50/80 hover:bg-red-100/70 border border-red-200/80 flex items-center justify-between gap-3 transition-colors shrink-0"
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-wider text-[#D71920]">
+                  पूरी रिपोर्ट पढ़ें
+                </p>
+                <p className="text-xs font-bold text-[#171A21] line-clamp-1">
+                  {reel.article.title}
+                </p>
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-[#D71920] shrink-0" />
+            </Link>
+          )}
+
+          {/* Comments List */}
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 space-y-3">
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
+                <Loader2 className="w-6 h-6 animate-spin text-[#D71920]" />
+                <span className="text-xs font-semibold">टिप्पणियाँ लोड हो रही हैं...</span>
+              </div>
+            ) : sortedComments.length === 0 ? (
+              <div className="flex flex-col items-center justify-center text-center py-12 space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-[#D71920]">
+                  <MessageCircle className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-black text-[#171A21]">अभी कोई टिप्पणी नहीं</p>
+                <p className="text-xs text-slate-500 max-w-[240px]">
+                  इस रील पर सबसे पहले अपनी राय लिखें!
+                </p>
+              </div>
+            ) : (
+              sortedComments.map((c) => (
+                <div key={c.id} className="flex items-start gap-2.5">
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shrink-0 mt-0.5 ${
+                      c.is_staff
+                        ? 'bg-[#D71920] text-white shadow-xs'
+                        : 'bg-red-50 text-[#D71920] border border-red-200'
                     }`}
                   >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+                    {c.author_name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1 rounded-2xl bg-[#F7F8FA] border border-slate-200/70 px-3 py-2 space-y-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-extrabold text-[#171A21]">
+                        {c.author_name}
+                      </span>
+                      {c.is_staff && (
+                        <>
+                          <BadgeCheck className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                          <span className="px-1.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[9px] font-black">
+                            {c.role_name || 'संपादकीय टीम'}
+                          </span>
+                        </>
+                      )}
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        · {formatRelativeHindi(c.created_at)}
+                      </span>
+                    </div>
+                    <p className="text-[12.5px] text-slate-800 leading-relaxed break-words">
+                      {c.body}
+                    </p>
+                    {onReactComment && (
+                      <CommentReactionBar
+                        compact
+                        commentId={c.id}
+                        reactions={c.reactions}
+                        onReact={onReactComment}
+                      />
+                    )}
+                  </div>
+                </div>
+              ))
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close comments"
-            className="absolute right-3.5 top-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-[#D71920] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        {articleHref && reel.article?.title && (
-          <Link
-            href={articleHref}
-            className="mx-3.5 mt-3 p-3 rounded-2xl bg-red-50/80 hover:bg-red-100/70 border border-red-200/80 flex items-center justify-between gap-3 transition-colors shrink-0"
+          {/* Sticky Composer Above Mobile Safe Area */}
+          <form
+            onSubmit={onSubmit}
+            className="p-3 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-slate-200/90 bg-white space-y-2 shrink-0"
           >
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-[#D71920]">
-                पूरी रिपोर्ट पढ़ें
+            {errorMsg && (
+              <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#D71920] px-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errorMsg}
               </p>
-              <p className="text-xs font-bold text-[#171A21] line-clamp-1">
-                {reel.article.title}
-              </p>
-            </div>
-            <ArrowUpRight className="w-4 h-4 text-[#D71920] shrink-0" />
-          </Link>
-        )}
+            )}
 
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-3.5">
-          {loading ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="w-5 h-5 animate-spin text-[#D71920]" />
-            </div>
-          ) : sortedComments.length === 0 ? (
-            <div className="text-center py-10 space-y-1">
-              <p className="text-sm font-extrabold text-[#171A21]">अभी कोई टिप्पणी नहीं</p>
-              <p className="text-xs text-slate-500">
-                इस रील पर सबसे पहले अपनी राय लिखें!
-              </p>
-            </div>
-          ) : (
-            sortedComments.map((c) => (
-              <div key={c.id} className="flex items-start gap-2.5">
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
-                    c.is_staff
-                      ? 'bg-[#D71920] text-white shadow-xs'
-                      : 'bg-red-50 text-[#D71920] border border-red-200'
-                  }`}
+            {/* Quick Emoji Insert Strip */}
+            <div className="flex items-center justify-between gap-1 px-1 overflow-x-auto scrollbar-hide">
+              {QUICK_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => appendEmoji(emoji)}
+                  aria-label={`${emoji} जोड़ें`}
+                  className="w-9 h-8 rounded-full hover:bg-red-50 text-lg flex items-center justify-center transition-transform active:scale-125 cursor-pointer shrink-0"
                 >
-                  {c.author_name.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-extrabold text-[#171A21]">
-                      {c.author_name}
-                    </span>
-                    {c.is_staff && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-[9px] font-black uppercase">
-                        {c.role_name || 'Staff'}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-slate-400">
-                      {new Date(c.created_at).toLocaleDateString('hi-IN', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-700 leading-relaxed break-words">
-                    {c.body}
-                  </p>
-                  {onReactComment && (
-                    <CommentReactionBar
-                      compact
-                      commentId={c.id}
-                      reactions={c.reactions}
-                      onReact={onReactComment}
-                    />
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        <form
-          onSubmit={onSubmit}
-          className="p-3 border-t border-slate-200 bg-slate-50/90 space-y-2 shrink-0"
-        >
-          {errorMsg && (
-            <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#D71920] px-1">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              {errorMsg}
-            </p>
-          )}
-          {!sessionUser && (
-            <div className="flex items-center justify-between gap-2">
-              <input
-                type="text"
-                value={guestName}
-                onChange={(e) => onGuestNameChange(e.target.value)}
-                placeholder="आपका नाम (वैकल्पिक)"
-                className="flex-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-[#171A21] placeholder:text-slate-400 focus:outline-none focus:border-[#D71920]"
-              />
-              <Link
-                href={`/login?redirectTo=${encodeURIComponent(`/reels?reel=${reel.slug}`)}`}
-                className="text-[11px] font-bold text-[#D71920] hover:underline shrink-0"
-              >
-                लॉगिन
-              </Link>
+                  {emoji}
+                </button>
+              ))}
             </div>
-          )}
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              required
-              value={commentInput}
-              onChange={(e) => onCommentInputChange(e.target.value)}
-              placeholder="अपनी टिप्पणी लिखें..."
-              className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#171A21] placeholder:text-slate-400 focus:outline-none focus:border-[#D71920]"
-            />
-            <button
-              type="submit"
-              disabled={posting || !commentInput.trim()}
-              className="px-4 py-2 rounded-full bg-[#D71920] hover:bg-[#AE1218] disabled:opacity-40 text-white text-xs font-black shrink-0 cursor-pointer transition-colors"
-            >
-              {posting ? '...' : 'पोस्ट'}
-            </button>
-          </div>
-        </form>
+
+            {!sessionUser && (
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  type="text"
+                  value={guestName}
+                  onChange={(e) => onGuestNameChange(e.target.value)}
+                  placeholder="आपका नाम (वैकल्पिक)"
+                  className="flex-1 min-w-0 rounded-full border border-slate-200 bg-[#F7F8FA] focus:bg-white px-3.5 py-1.5 text-xs text-[#171A21] placeholder:text-slate-400 focus:outline-none focus:border-[#D71920]"
+                />
+                <Link
+                  href={`/login?redirectTo=${encodeURIComponent(`/reels?reel=${reel.slug}`)}`}
+                  onClick={onClose}
+                  className="px-2.5 py-1.5 rounded-full bg-red-50 text-[11px] font-extrabold text-[#D71920] hover:bg-red-100 shrink-0"
+                >
+                  लॉगिन
+                </Link>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <span className="w-9 h-9 rounded-full bg-red-50 border border-red-200 text-[#D71920] text-xs font-black flex items-center justify-center shrink-0">
+                {userInitial}
+              </span>
+              <input
+                ref={inputRef}
+                type="text"
+                required
+                value={commentInput}
+                onChange={(e) => onCommentInputChange(e.target.value)}
+                placeholder="अपनी टिप्पणी लिखें..."
+                className="flex-1 min-w-0 h-10 rounded-full border border-slate-200 bg-[#F7F8FA] focus:bg-white px-4 text-[13px] text-[#171A21] placeholder:text-slate-400 focus:outline-none focus:border-[#D71920] transition-colors"
+              />
+              <button
+                type="submit"
+                disabled={posting || !commentInput.trim()}
+                aria-label="टिप्पणी पोस्ट करें"
+                className="w-10 h-10 rounded-full bg-[#D71920] hover:bg-[#AE1218] disabled:opacity-40 text-white flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 shadow-sm"
+              >
+                {posting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4 -ml-0.5" />
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 }
 
@@ -290,76 +363,20 @@ export function ReelShareSheet({
   const articleHref = getReelArticleHref(reel.article);
 
   return (
-    <div
-      className="absolute inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex flex-col justify-end"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="रील शेयर करें"
-    >
-      <div
-        className="rounded-t-[26px] bg-white text-[#171A21] border-t border-slate-200 p-5 space-y-4 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex flex-col items-center relative">
-          <span className="w-10 h-1 rounded-full bg-slate-300 mb-3" />
-          <h3 className="text-sm font-black text-[#171A21]">शेयर करें</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close share sheet"
-            className="absolute right-0 top-1.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-[#D71920] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <p className="text-xs text-slate-600 line-clamp-2 text-center font-medium">
-          {reel.title}
-        </p>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(`${reel.title} — ${shareUrl}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-extrabold transition-colors"
-          >
-            <Send className="w-4 h-4" />
-            WhatsApp
-          </a>
-          <button
-            type="button"
-            onClick={onNativeShare}
-            className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold cursor-pointer transition-colors"
-          >
-            <Share2 className="w-4 h-4" />
-            अन्य ऐप
-          </button>
-          <button
-            type="button"
-            onClick={onCopyLink}
-            className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl border text-xs font-extrabold cursor-pointer transition-colors ${
-              copied
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-[#171A21]'
-            }`}
-          >
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            {copied ? 'कॉपी हुआ' : 'लिंक कॉपी'}
-          </button>
-        </div>
-
-        {articleHref && (
-          <Link
-            href={articleHref}
-            className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-2xl border border-red-200 bg-red-50 text-[#D71920] text-xs font-extrabold hover:bg-red-100/70 transition-colors"
-          >
-            पूरी खबर पढ़ें <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        )}
-      </div>
-    </div>
+    <Portal lockScroll onEscape={onClose}>
+      <ModernSharePanel
+        title={reel.title}
+        shareUrl={shareUrl}
+        thumbnailUrl={reel.thumbnail_url}
+        eyebrow="Khabar Cut Reels"
+        copied={copied}
+        onCopyLink={onCopyLink}
+        onNativeShare={onNativeShare}
+        articleHref={articleHref}
+        articleLabel={reel.cta_label || 'पूरी खबर पढ़ें'}
+        onClose={onClose}
+      />
+    </Portal>
   );
 }
 
@@ -391,121 +408,125 @@ export function ReelOptionsSheet({
   const articleHref = getReelArticleHref(reel.article);
 
   return (
-    <div
-      className="absolute inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex flex-col justify-end"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="रील सेटिंग्स"
-    >
+    <Portal lockScroll onEscape={onClose}>
       <div
-        className="rounded-t-[26px] bg-white text-[#171A21] border-t border-slate-200 p-5 space-y-4 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-[9500] bg-slate-950/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="रील सेटिंग्स"
       >
-        <div className="flex flex-col items-center relative">
-          <span className="w-10 h-1 rounded-full bg-slate-300 mb-3" />
-          <h3 className="text-sm font-black text-[#171A21]">प्लेयर विकल्प</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close options"
-            className="absolute right-0 top-1.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-[#D71920] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Playback Speed */}
-        <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5">
-          <p className="text-xs font-extrabold text-[#171A21] flex items-center gap-1.5">
-            <Gauge className="w-4 h-4 text-[#D71920]" /> प्लेबैक स्पीड
-          </p>
-          <div className="grid grid-cols-4 gap-1.5">
-            {PLAYBACK_SPEEDS.map((speed) => {
-              const active = playbackRate === speed;
-              return (
-                <button
-                  key={speed}
-                  type="button"
-                  onClick={() => onPlaybackRateChange(speed)}
-                  className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#D71920] text-white shadow-xs'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:border-[#D71920]/40 hover:text-[#D71920]'
-                  }`}
-                >
-                  {speed}×
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Auto-Next Toggle */}
-        <button
-          type="button"
-          onClick={onAutoNextToggle}
-          className="w-full flex items-center justify-between gap-3 rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 p-3.5 transition-colors cursor-pointer"
+        <div
+          className="w-full sm:max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-white text-[#171A21] border border-slate-200/90 p-5 pb-[max(20px,env(safe-area-inset-bottom))] space-y-4 shadow-[0_24px_80px_-16px_rgba(15,23,42,0.35)] animate-slide-up"
+          onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center gap-2.5 text-left">
-            <SkipForward className="w-4 h-4 text-[#D71920] shrink-0" />
-            <div>
-              <p className="text-xs font-extrabold text-[#171A21]">ऑटो-नेक्स्ट रील</p>
-              <p className="text-[11px] text-slate-500">
-                रील खत्म होते ही अगली रील अपने आप चले
-              </p>
+          <div className="flex flex-col items-center relative">
+            <span className="sm:hidden w-10 h-1 rounded-full bg-slate-300 mb-3" />
+            <div className="w-full flex items-center justify-between">
+              <h3 className="text-[15px] font-black text-[#171A21]">प्लेयर विकल्प</h3>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="बंद करें"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-50 hover:text-[#D71920] text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
-          <span
-            className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
-              autoNext ? 'bg-[#D71920] justify-end' : 'bg-slate-300 justify-start'
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-white shadow-xs" />
-          </span>
-        </button>
 
-        {/* Quick Links */}
-        <div className="grid grid-cols-1 gap-2">
-          {creatorSlug && (
-            <Link
-              href={`/authors/${encodeURIComponent(creatorSlug)}`}
-              onClick={onClose}
-              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#D71920]/40 hover:text-[#D71920] text-xs font-bold transition-colors"
-            >
-              <span className="flex items-center gap-2">
-                <User className="w-4 h-4 text-[#D71920]" />
-                {creatorName} की प्रोफ़ाइल देखें
-              </span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          )}
-          {articleHref && (
-            <Link
-              href={articleHref}
-              onClick={onClose}
-              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-[#D71920] hover:bg-red-100/70 text-xs font-extrabold transition-colors"
-            >
-              <span>{reel.cta_label || 'पूरी खबर पढ़ें'}</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          )}
+          {/* Playback Speed */}
+          <div className="rounded-2xl bg-[#F7F8FA] border border-slate-200/80 p-3.5 space-y-2.5">
+            <p className="text-xs font-extrabold text-[#171A21] flex items-center gap-1.5">
+              <Gauge className="w-4 h-4 text-[#D71920]" /> प्लेबैक स्पीड
+            </p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {PLAYBACK_SPEEDS.map((speed) => {
+                const active = playbackRate === speed;
+                return (
+                  <button
+                    key={speed}
+                    type="button"
+                    onClick={() => onPlaybackRateChange(speed)}
+                    className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#D71920] text-white shadow-xs'
+                        : 'bg-white border border-slate-200 text-slate-700 hover:border-[#D71920]/40 hover:text-[#D71920]'
+                    }`}
+                  >
+                    {speed}×
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Auto-Next Toggle */}
           <button
             type="button"
-            onClick={onCopyLink}
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#D71920]/40 text-xs font-bold transition-colors cursor-pointer"
+            onClick={onAutoNextToggle}
+            className="w-full flex items-center justify-between gap-3 rounded-2xl bg-[#F7F8FA] hover:bg-slate-100/80 border border-slate-200/80 p-3.5 transition-colors cursor-pointer"
           >
-            <span className="flex items-center gap-2">
-              {copied ? (
-                <Check className="w-4 h-4 text-emerald-600" />
-              ) : (
-                <Copy className="w-4 h-4 text-slate-500" />
-              )}
-              {copied ? 'लिंक कॉपी हो गया' : 'रील लिंक कॉपी करें'}
+            <div className="flex items-center gap-2.5 text-left">
+              <SkipForward className="w-4 h-4 text-[#D71920] shrink-0" />
+              <div>
+                <p className="text-xs font-extrabold text-[#171A21]">ऑटो-नेक्स्ट रील</p>
+                <p className="text-[11px] text-slate-500">
+                  रील खत्म होते ही अगली रील अपने आप चले
+                </p>
+              </div>
+            </div>
+            <span
+              className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+                autoNext ? 'bg-[#D71920] justify-end' : 'bg-slate-300 justify-start'
+              }`}
+            >
+              <span className="w-5 h-5 rounded-full bg-white shadow-xs" />
             </span>
           </button>
+
+          {/* Quick Links */}
+          <div className="grid grid-cols-1 gap-2">
+            {creatorSlug && (
+              <Link
+                href={`/authors/${encodeURIComponent(creatorSlug)}`}
+                onClick={onClose}
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#D71920]/40 hover:text-[#D71920] text-xs font-bold transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <User className="w-4 h-4 text-[#D71920]" />
+                  {creatorName} की प्रोफ़ाइल देखें
+                </span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            )}
+            {articleHref && (
+              <Link
+                href={articleHref}
+                onClick={onClose}
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-[#D71920] hover:bg-red-100/70 text-xs font-extrabold transition-colors"
+              >
+                <span>{reel.cta_label || 'पूरी खबर पढ़ें'}</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={onCopyLink}
+              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#D71920]/40 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                {copied ? (
+                  <Check className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <Copy className="w-4 h-4 text-slate-500" />
+                )}
+                {copied ? 'लिंक कॉपी हो गया' : 'रील लिंक कॉपी करें'}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Portal>
   );
 }

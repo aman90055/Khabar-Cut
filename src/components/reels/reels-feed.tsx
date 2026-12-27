@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Heart,
   MessageCircle,
-  Send,
   Bookmark,
   Volume2,
   VolumeX,
@@ -1355,7 +1354,7 @@ export function ReelsFeed({
                         aria-label="Share Reel"
                       >
                         <span className="w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-transform active:scale-110">
-                          <Send className="w-4.5 h-4.5 -rotate-12" />
+                          <Share2 className="w-[19px] h-[19px]" strokeWidth={2.2} />
                         </span>
                         <span className="text-[10.5px] font-extrabold text-white tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                           {formatCompactCount(reel.shares_count)}
@@ -1684,7 +1683,7 @@ export function ReelsFeed({
               aria-label="Share Reel"
             >
               <span className="w-11 h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 flex items-center justify-center text-[#171A21] group-hover:border-[#D71920] group-hover:text-[#D71920] shadow-sm transition-all">
-                <Send className="w-4.5 h-4.5 -rotate-12" />
+                <Share2 className="w-[19px] h-[19px]" strokeWidth={2.2} />
               </span>
               <span className="text-[11px] font-extrabold text-[#171A21] tabular-nums">
                 {formatCompactCount(activeReel.shares_count)}

@@ -1,8 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { Bookmark, Share2, Check, Copy, X } from 'lucide-react';
+import { Bookmark, Share2 } from 'lucide-react';
 import { Portal } from '@/components/ui/portal';
+import { ModernSharePanel } from '@/components/public/modern-share-panel';
 import {
   isLocallyBookmarked,
   READER_STORE_EVENT,
@@ -79,6 +80,7 @@ export function BookmarkButton({
 interface QuickShareButtonProps {
   title: string;
   href: string;
+  thumbnailUrl?: string | null;
   size?: 'sm' | 'md';
   showLabel?: boolean;
   className?: string;
@@ -87,6 +89,7 @@ interface QuickShareButtonProps {
 export function QuickShareButton({
   title,
   href,
+  thumbnailUrl,
   size = 'sm',
   showLabel = false,
   className = '',
@@ -100,33 +103,35 @@ export function QuickShareButton({
     return `https://khabarcut.in${href}`;
   };
 
-  const handleClick = async (e: React.MouseEvent) => {
+  const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
-    const fullUrl = getFullUrl();
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.innerWidth < 768) {
-      try {
-        await navigator.share({ title, url: fullUrl });
-        return;
-      } catch {
-        // Fallback to modal menu
-      }
-    }
     setOpen(true);
   };
 
   const handleCopy = async () => {
+    const targetUrl = getFullUrl();
     try {
-      await navigator.clipboard.writeText(getFullUrl());
+      await navigator.clipboard.writeText(targetUrl);
       setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-        setOpen(false);
-      }, 900);
+      window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
+  };
+
+  const handleNativeShare = async () => {
+    const targetUrl = getFullUrl();
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, text: title, url: targetUrl });
+        setOpen(false);
+        return;
+      } catch {
+        // User dismissed or unsupported — fall back to copy
+      }
+    }
+    await handleCopy();
   };
 
   const fullUrl = open ? getFullUrl() : href;
@@ -136,74 +141,26 @@ export function QuickShareButton({
     <>
       <button
         type="button"
-        onClick={(e) => void handleClick(e)}
+        onClick={handleClick}
         aria-label="खबर शेयर करें"
-        className={`inline-flex items-center justify-center rounded-lg border bg-white/90 dark:bg-[#101A2C]/90 border-[#E2E6ED] dark:border-[#1F2D45] text-[#727B89] dark:text-slate-300 hover:border-[#101A2C] hover:text-[#101A2C] dark:hover:border-[#C8A45D] dark:hover:text-[#DEC285] transition-colors cursor-pointer shrink-0 ${dim} ${className}`}
+        className={`inline-flex items-center justify-center rounded-lg border bg-white/95 border-[#E2E6ED] text-[#64748B] hover:border-[#D71920] hover:text-[#D71920] transition-colors cursor-pointer shrink-0 ${dim} ${className}`}
       >
-        <Share2 className={size === 'md' ? 'w-3.5 h-3.5' : 'w-3 h-3'} />
+        <Share2 className={size === 'md' ? 'w-3.5 h-3.5' : 'w-3 h-3'} strokeWidth={2.2} />
         {showLabel && <span className="font-bold">शेयर</span>}
       </button>
 
       {open && (
         <Portal lockScroll onEscape={() => setOpen(false)}>
-          <div
-            className="fixed inset-0 z-[9500] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
-            onClick={() => setOpen(false)}
-          >
-            <div
-              className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0D1526] border border-[#E2E6ED] dark:border-[#1F2D45] shadow-2xl p-5 space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#D71920]">
-                    Share Story
-                  </p>
-                  <p className="text-sm font-bold text-[#101A2C] dark:text-white line-clamp-2 mt-0.5">
-                    {title}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  aria-label="बंद करें"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-[#D71920] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`${title} — ${fullUrl}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
-                >
-                  WhatsApp
-                </a>
-                <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(fullUrl)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#D71920] hover:bg-[#D71920] text-white text-xs font-bold transition-colors"
-                >
-                  X (Twitter)
-                </a>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void handleCopy()}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#E2E6ED] dark:border-[#24344F] bg-[#F7F8FA] dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 hover:border-[#D71920] text-xs font-bold transition-colors cursor-pointer"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? 'लिंक कॉपी हो गया!' : 'लिंक कॉपी करें'}
-              </button>
-            </div>
-          </div>
+          <ModernSharePanel
+            title={title}
+            shareUrl={fullUrl}
+            thumbnailUrl={thumbnailUrl}
+            eyebrow="Khabar Cut"
+            copied={copied}
+            onCopyLink={() => void handleCopy()}
+            onNativeShare={() => void handleNativeShare()}
+            onClose={() => setOpen(false)}
+          />
         </Portal>
       )}
     </>

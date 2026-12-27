@@ -7,7 +7,7 @@ import {
   Play,
   Heart,
   MessageCircle,
-  Send,
+  Share2,
   Bookmark,
   ChevronRight,
   ChevronUp,
@@ -825,7 +825,7 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
                           className="flex flex-col items-center gap-1 text-white cursor-pointer"
                         >
                           <span className="w-10 h-10 rounded-full bg-black/45 border border-white/20 backdrop-blur-md flex items-center justify-center">
-                            <Send className="w-4.5 h-4.5 -rotate-12" />
+                            <Share2 className="w-[19px] h-[19px]" strokeWidth={2.2} />
                           </span>
                           <span className="text-[10.5px] font-extrabold tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                             {formatCompactCount(reel.shares_count)}
