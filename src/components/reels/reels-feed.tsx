@@ -31,9 +31,20 @@ import {
   BadgeCheck,
   SkipForward,
   Eye,
+  EyeOff,
   Share2,
   FastForward,
+  Shuffle,
+  PictureInPicture2,
+  RotateCcw,
+  RotateCw,
+  SmilePlus,
 } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import {
+  LiveFloatingReactions,
+  type FloatingReactionParticle,
+} from '@/components/live/live-floating-reactions';
 import type { ReelRecord } from '@/features/videos/types';
 import type { EditorialAuthorCard } from '@/lib/db/reels';
 import {
@@ -117,6 +128,14 @@ export function ReelsFeed({
   const [playbackRate, setPlaybackRate] = React.useState<PlaybackSpeed>(1);
   const [holdSpeedActive, setHoldSpeedActive] = React.useState(false);
   const [autoNext, setAutoNext] = React.useState(false);
+  const [clearMode, setClearMode] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [reactionBarOpen, setReactionBarOpen] = React.useState(false);
+  const [reactionParticles, setReactionParticles] = React.useState<FloatingReactionParticle[]>([]);
+  const reactionChannelRef = React.useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
+  const reactionTimersRef = React.useRef<number[]>([]);
+  const searchInputRef = React.useRef<HTMLInputElement | null>(null);
 
   // Follow, Saved, Likes & Live Comments State
   const [likedIds, setLikedIds] = React.useState<Record<string, boolean>>({});
@@ -154,8 +173,23 @@ export function ReelsFeed({
     } else if (feedMode === 'saved') {
       list = list.filter((r) => Boolean(savedIds[r.id]));
     }
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter((r) => {
+        const creator = staffById.get(r.author_id);
+        const haystack = [
+          r.title,
+          r.description || '',
+          getReelCategoryLabel(r.category),
+          creator?.display_name || r.author?.display_name || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+    }
     return list;
-  }, [reels, selectedCategory, feedMode, followedAuthorIds, savedIds]);
+  }, [reels, selectedCategory, feedMode, followedAuthorIds, savedIds, searchQuery, staffById]);
 
   const initialIndex = React.useMemo(() => {
     if (!resolvedSlugOrId) return 0;
@@ -684,20 +718,134 @@ export function ReelsFeed({
   const handleOptionsOpen = (reel: ReelRecord) => {
     setCommentSheetReel(null);
     setShareSheetReel(null);
+    setReactionBarOpen(false);
     setOptionsSheetReel(reel);
   };
+
+  const spawnReelReaction = React.useCallback((emoji: string) => {
+    const id = `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const particle: FloatingReactionParticle = {
+      id,
+      emoji,
+      rightPct: 10 + Math.round(Math.random() * 52),
+      swayA: Math.round((Math.random() - 0.5) * 26),
+      swayB: Math.round((Math.random() - 0.5) * 32),
+      sizePx: 26 + Math.round(Math.random() * 14),
+    };
+    setReactionParticles((prev) => [...prev.slice(-17), particle]);
+    const t = window.setTimeout(() => {
+      setReactionParticles((prev) => prev.filter((item) => item.id !== id));
+    }, 2400);
+    reactionTimersRef.current.push(t);
+  }, []);
+
+  const handleSendReelReaction = React.useCallback(
+    (emoji: string) => {
+      if (!activeReel) return;
+      try {
+        navigator.vibrate?.(8);
+      } catch {}
+      spawnReelReaction(emoji);
+      if (reactionChannelRef.current) {
+        void reactionChannelRef.current.send({
+          type: 'broadcast',
+          event: 'reaction',
+          payload: { emoji },
+        });
+      }
+    },
+    [activeReel, spawnReelReaction]
+  );
+
+  // Realtime floating reaction bursts synced per active reel
+  React.useEffect(() => {
+    if (!activeReel?.id) return;
+    const supabase = createClient();
+    const channel = supabase.channel(`khabarcut-reel-${activeReel.id}`, {
+      config: { broadcast: { self: false } },
+    });
+    channel
+      .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+        const emoji = (payload as { emoji?: string } | null)?.emoji;
+        if (emoji && ['❤️', '🔥', '👏', '😮'].includes(emoji)) {
+          spawnReelReaction(emoji);
+        }
+      })
+      .subscribe();
+    reactionChannelRef.current = channel;
+    const timersRef = reactionTimersRef.current;
+
+    return () => {
+      reactionChannelRef.current = null;
+      timersRef.forEach((t) => window.clearTimeout(t));
+      reactionTimersRef.current = [];
+      void supabase.removeChannel(channel);
+    };
+  }, [activeReel?.id, spawnReelReaction]);
+
+  const handleSeekDelta = React.useCallback(
+    (deltaSec: number) => {
+      if (!activeReel) return;
+      const vid = videoRefs.current[activeReel.id];
+      if (!vid || !Number.isFinite(vid.duration)) return;
+      const next = Math.max(0, Math.min(vid.duration, vid.currentTime + deltaSec));
+      vid.currentTime = next;
+      setCurrentTimeSec(next);
+      setProgress((next / vid.duration) * 100);
+    },
+    [activeReel]
+  );
+
+  const handleTogglePiP = React.useCallback(async () => {
+    if (!activeReel || typeof document === 'undefined') return;
+    const vid = videoRefs.current[activeReel.id];
+    if (!vid || !('pictureInPictureEnabled' in document)) return;
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await vid.requestPictureInPicture();
+      }
+    } catch {
+      // Browser declined PiP
+    }
+  }, [activeReel]);
+
+  const handleShuffleReel = React.useCallback(() => {
+    if (filteredReels.length <= 1) return;
+    let nextIdx = safeIndex;
+    for (let i = 0; i < 6 && nextIdx === safeIndex; i++) {
+      nextIdx = Math.floor(Math.random() * filteredReels.length);
+    }
+    if (nextIdx === safeIndex) nextIdx = (safeIndex + 1) % filteredReels.length;
+    scrollToIndex(nextIdx);
+  }, [filteredReels.length, safeIndex, scrollToIndex]);
+
+  React.useEffect(() => {
+    if (searchOpen) {
+      const t = window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [searchOpen]);
 
   // Keyboard shortcuts
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') setSearchOpen(false);
+        return;
+      }
 
       if (e.key === 'Escape') {
         setCommentSheetReel(null);
         setShareSheetReel(null);
         setOptionsSheetReel(null);
         setCatMenuOpen(false);
+        setSearchOpen(false);
+        setReactionBarOpen(false);
+        if (clearMode) setClearMode(false);
       } else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
         e.preventDefault();
         scrollToIndex(safeIndex + 1);
@@ -713,11 +861,43 @@ export function ReelsFeed({
       } else if ((e.key === 'l' || e.key === 'L') && activeReel) {
         e.preventDefault();
         handleToggleLike(activeReel);
+      } else if ((e.key === 's' || e.key === 'S') && activeReel) {
+        e.preventDefault();
+        handleToggleSave(activeReel.id);
+      } else if ((e.key === 'c' || e.key === 'C') && activeReel) {
+        e.preventDefault();
+        void openCommentsSheet(activeReel);
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        setClearMode((v) => !v);
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        void handleTogglePiP();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleShuffleReel();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleSeekDelta(-5);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleSeekDelta(5);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [safeIndex, activeReel, handleToggleLike, scrollToIndex]);
+  }, [
+    safeIndex,
+    activeReel,
+    clearMode,
+    handleToggleLike,
+    handleToggleSave,
+    handleTogglePiP,
+    handleShuffleReel,
+    handleSeekDelta,
+    openCommentsSheet,
+    scrollToIndex,
+  ]);
 
   // Unified Tap (Pause/Play), Double-Tap (Heart Burst), and Press-and-Hold (2x Speed)
   const handleSurfacePointerDown = () => {
@@ -880,16 +1060,24 @@ export function ReelsFeed({
               स्क्रॉल
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">←/→</kbd>
+              ±5 सेकंड
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">Space</kbd>
               प्ले/पॉज़
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">M</kbd>
-              म्यूट
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">L / S</kbd>
+              लाइक/सेव
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">L</kbd>
-              लाइक
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">C / H</kbd>
+              चैट/क्लीन
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">P / R</kbd>
+              PiP/रैंडम
             </span>
           </div>
           <p className="pt-1 border-t border-slate-200/70 text-[10.5px] text-slate-500">
@@ -911,7 +1099,7 @@ export function ReelsFeed({
         )}
 
         {/* Desktop/Tablet Floating Top Pill Bar (Keeps Video Top Edge 100% Clean) */}
-        <div className="hidden md:flex relative z-30 items-center justify-between gap-2 w-full max-w-[680px] mb-2.5 px-2.5 py-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-sm">
+        <div className="hidden md:flex relative z-30 items-center justify-between gap-2 w-full max-w-[740px] mb-2.5 px-2.5 py-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-sm">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
@@ -952,6 +1140,53 @@ export function ReelsFeed({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={() => setSearchOpen((o) => !o)}
+              aria-label="Search reels"
+              title="रील्स खोजें"
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer border ${
+                searchOpen || searchQuery.trim()
+                  ? 'bg-[#D71920] text-white border-[#D71920]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-[#D71920] hover:text-[#D71920]'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleShuffleReel}
+              disabled={filteredReels.length <= 1}
+              aria-label="Random reel"
+              title="रैंडम रील (R)"
+              className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-600 border border-slate-200 hover:border-[#D71920] hover:text-[#D71920] disabled:opacity-35 transition cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setClearMode((v) => !v)}
+              aria-label="Toggle clear view"
+              title="क्लीन व्यू (H)"
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer border ${
+                clearMode
+                  ? 'bg-[#D71920] text-white border-[#D71920]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-[#D71920] hover:text-[#D71920]'
+              }`}
+            >
+              <EyeOff className="w-3.5 h-3.5" />
+            </button>
+            {activeReel && !parseYouTubeId(activeReel.video_url) && (
+              <button
+                type="button"
+                onClick={() => void handleTogglePiP()}
+                aria-label="Picture in Picture"
+                title="मिनी प्लेयर / PiP (P)"
+                className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-600 border border-slate-200 hover:border-[#D71920] hover:text-[#D71920] transition cursor-pointer"
+              >
+                <PictureInPicture2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
               onClick={toggleAutoNext}
               aria-label="Toggle Auto-Next"
               title="ऑटो-नेक्स्ट रील"
@@ -982,11 +1217,40 @@ export function ReelsFeed({
           </div>
         </div>
 
+        {/* Desktop/Tablet Expandable Inline Search Bar */}
+        {searchOpen && (
+          <div className="hidden md:flex relative z-30 items-center gap-2 w-full max-w-[460px] mb-2.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-xl border border-red-200 shadow-sm">
+            <Search className="w-4 h-4 text-[#D71920] shrink-0" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="शीर्षक, विषय या क्रिएटर से रील्स खोजें..."
+              className="flex-1 min-w-0 bg-transparent text-xs font-semibold text-[#171A21] placeholder:text-slate-400 outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="p-1 rounded-full text-slate-400 hover:text-[#D71920] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Stage Row: Floating 9:16 Video Frame + External Action Rail (md:+) */}
         <div className="relative z-10 flex items-end justify-center w-full md:w-auto h-full md:h-[calc(100dvh-162px)] lg:h-[calc(100dvh-78px)] md:max-h-[820px] md:gap-4">
         <div className="relative w-full md:w-auto h-full md:h-full md:aspect-[9/16] md:rounded-[30px] overflow-hidden bg-black md:border-[3px] md:border-white/95 md:shadow-[0_28px_80px_-20px_rgba(15,23,42,0.34)]">
           {/* Mobile-Only Sleek Top Overlay Bar */}
-          <div className="md:hidden pointer-events-none absolute top-0 inset-x-0 z-30 p-3 pt-[max(12px,env(safe-area-inset-top))] flex flex-col gap-2 bg-gradient-to-b from-black/70 via-black/28 to-transparent">
+          <div
+            className={`md:hidden pointer-events-none absolute top-0 inset-x-0 z-30 p-3 pt-[max(12px,env(safe-area-inset-top))] flex flex-col gap-2 bg-gradient-to-b from-black/70 via-black/28 to-transparent transition-opacity duration-200 ${
+              clearMode ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
                 <Link
@@ -1015,6 +1279,18 @@ export function ReelsFeed({
               </div>
 
               <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen((o) => !o)}
+                  aria-label="Search reels"
+                  className={`w-9 h-9 rounded-full backdrop-blur-md flex items-center justify-center border transition cursor-pointer ${
+                    searchOpen || searchQuery.trim()
+                      ? 'bg-[#D71920] text-white border-[#D71920]'
+                      : 'bg-black/40 text-white border-white/15 hover:bg-black/60'
+                  }`}
+                >
+                  <Search className="w-4 h-4" />
+                </button>
                 {playbackRate !== 1 && (
                   <button
                     type="button"
@@ -1034,6 +1310,36 @@ export function ReelsFeed({
                 </button>
               </div>
             </div>
+
+            {searchOpen && (
+              <div
+                data-swipe-ignore="true"
+                className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg"
+              >
+                <Search className="w-3.5 h-3.5 text-[#D71920] shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="रील्स खोजें..."
+                  className="flex-1 min-w-0 bg-transparent text-xs font-semibold text-[#171A21] placeholder:text-slate-400 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (searchQuery) {
+                      setSearchQuery('');
+                    } else {
+                      setSearchOpen(false);
+                    }
+                  }}
+                  aria-label="Close search"
+                  className="p-0.5 text-slate-500 hover:text-[#D71920] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {/* 4 Modern Swipeable Feed Tabs: For You · Trending · Following · Saved */}
             <div className="pointer-events-auto">
@@ -1146,14 +1452,18 @@ export function ReelsFeed({
                 )}
               </div>
               <p className="text-sm font-black text-[#171A21] mb-1">
-                {feedMode === 'following'
+                {searchQuery.trim()
+                  ? `"${searchQuery.trim()}" के लिए कोई रील नहीं मिली`
+                  : feedMode === 'following'
                   ? 'अभी किसी क्रिएटर को फॉलो नहीं किया है'
                   : feedMode === 'saved'
                   ? 'अभी कोई रील सेव नहीं की गई है'
                   : 'इस श्रेणी में कोई रील नहीं है'}
               </p>
               <p className="text-xs text-slate-500 max-w-[240px] mb-4">
-                {feedMode === 'saved'
+                {searchQuery.trim()
+                  ? 'कोई अन्य शब्द आज़माएं या फ़िल्टर हटाकर सभी रील्स देखें।'
+                  : feedMode === 'saved'
                   ? 'बुकमार्क आइकन पर टैप करके अपनी पसंदीदा न्यूज़ रील्स यहाँ सेव करें।'
                   : 'सभी ताज़ा रील्स देखने के लिए नीचे बटन दबाएं।'}
               </p>
@@ -1162,6 +1472,8 @@ export function ReelsFeed({
                 onClick={() => {
                   setSelectedCategory('all');
                   setFeedMode('forYou');
+                  setSearchQuery('');
+                  setSearchOpen(false);
                 }}
                 className="px-5 py-2 rounded-full bg-[#D71920] hover:bg-[#AE1218] text-white text-xs font-extrabold cursor-pointer shadow-xs transition-colors"
               >
@@ -1276,20 +1588,82 @@ export function ReelsFeed({
                     )}
 
                     {/* Smooth Cinematic Bottom Scrim */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-black/92 via-black/48 to-transparent" />
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-black/92 via-black/48 to-transparent transition-opacity duration-200 ${
+                        clearMode ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    />
 
-                    {/* Center Pause Circle */}
-                    {isActive && isPaused && !ytId && (
+                    {/* Real-Time Floating Emoji Reaction Stream */}
+                    {isActive && <LiveFloatingReactions particles={reactionParticles} />}
+
+                    {/* Clear View Restore Pill */}
+                    {isActive && clearMode && (
                       <button
                         type="button"
-                        onClick={() => setIsPaused(false)}
-                        className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
-                        aria-label="Play Reel"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setClearMode(false);
+                        }}
+                        className="absolute bottom-[calc(5.6rem+env(safe-area-inset-bottom))] md:bottom-5 left-4 z-30 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 text-[#171A21] border border-slate-200 text-xs font-extrabold shadow-lg cursor-pointer hover:text-[#D71920]"
                       >
-                        <span className="w-16 h-16 rounded-full bg-white/25 backdrop-blur-md border border-white/40 flex items-center justify-center shadow-2xl">
-                          <Play className="w-8 h-8 text-white fill-white ml-1" />
-                        </span>
+                        <Eye className="w-3.5 h-3.5 text-[#D71920]" />
+                        UI दिखाएं
                       </button>
+                    )}
+
+                    {/* Center Pause Circle + Quick ±5s Seek Chips + Remaining Time */}
+                    {isActive && isPaused && !ytId && (
+                      <div
+                        className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 cursor-pointer"
+                        onClick={() => setIsPaused(false)}
+                      >
+                        <div className="flex items-center gap-4">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSeekDelta(-5);
+                            }}
+                            aria-label="5 सेकंड पीछे"
+                            className="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/25 text-white flex flex-col items-center justify-center hover:bg-[#D71920] transition cursor-pointer"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                            <span className="text-[8.5px] font-black leading-none mt-0.5">-5</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsPaused(false);
+                            }}
+                            aria-label="Play Reel"
+                            className="w-16 h-16 rounded-full bg-white/25 backdrop-blur-md border border-white/40 flex items-center justify-center shadow-2xl cursor-pointer hover:scale-105 transition"
+                          >
+                            <Play className="w-8 h-8 text-white fill-white ml-1" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSeekDelta(5);
+                            }}
+                            aria-label="5 सेकंड आगे"
+                            className="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/25 text-white flex flex-col items-center justify-center hover:bg-[#D71920] transition cursor-pointer"
+                          >
+                            <RotateCw className="w-4 h-4" />
+                            <span className="text-[8.5px] font-black leading-none mt-0.5">+5</span>
+                          </button>
+                        </div>
+
+                        {durationSec > 0 && (
+                          <span className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[11px] font-extrabold tabular-nums">
+                            {formatPlaybackTime(currentTimeSec)} / {formatPlaybackTime(durationSec)} · -{formatPlaybackTime(Math.max(0, durationSec - currentTimeSec))}
+                          </span>
+                        )}
+                      </div>
                     )}
 
                     {/* Double-Tap Heart Pop */}
@@ -1303,7 +1677,11 @@ export function ReelsFeed({
                     )}
 
                     {/* Mobile-Only In-Video Right Action Rail (Lifted cleanly above floating dock, frosted count pills) */}
-                    <div className="md:hidden absolute right-2.5 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3.5">
+                    <div
+                      className={`md:hidden absolute right-2.5 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3.5 transition-opacity duration-200 ${
+                        clearMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1381,6 +1759,45 @@ export function ReelsFeed({
                         </span>
                       </button>
 
+                      <div className="relative flex items-center">
+                        {isActive && reactionBarOpen && (
+                          <div
+                            data-swipe-ignore="true"
+                            className="absolute right-12 flex items-center gap-1 px-2 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl"
+                          >
+                            {['❤️', '🔥', '👏', '😮'].map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSendReelReaction(emoji);
+                                }}
+                                aria-label={`${emoji} रिएक्शन`}
+                                className="w-8 h-8 rounded-full hover:bg-red-50 text-lg flex items-center justify-center active:scale-125 transition-transform cursor-pointer"
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReactionBarOpen((o) => !o);
+                          }}
+                          className={`w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center cursor-pointer transition-colors ${
+                            reactionBarOpen
+                              ? 'bg-[#D71920] border-[#D71920] text-white'
+                              : 'bg-black/45 border-white/20 text-white'
+                          }`}
+                          aria-label="Live reaction"
+                        >
+                          <SmilePlus className="w-4.5 h-4.5" />
+                        </button>
+                      </div>
+
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1395,7 +1812,11 @@ export function ReelsFeed({
                     </div>
 
                     {/* Clean 3-Row Bottom-Left Creator + Caption + Story Pill */}
-                    <div className="absolute bottom-[calc(5.9rem+env(safe-area-inset-bottom))] md:bottom-5 left-3.5 right-16 md:right-4 z-20 space-y-2">
+                    <div
+                      className={`absolute bottom-[calc(5.9rem+env(safe-area-inset-bottom))] md:bottom-5 left-3.5 right-16 md:right-4 z-20 space-y-2 transition-opacity duration-200 ${
+                        clearMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                      }`}
+                    >
                       {/* Row 1: Creator + Verified + Follow */}
                       <div className="flex items-center gap-2 min-w-0">
                         {creatorSlug ? (
@@ -1632,6 +2053,13 @@ export function ReelsFeed({
               onPlaybackRateChange={setPlaybackRate}
               autoNext={autoNext}
               onAutoNextToggle={toggleAutoNext}
+              clearMode={clearMode}
+              onClearModeToggle={() => setClearMode((v) => !v)}
+              canPiP={!parseYouTubeId(optionsSheetReel.video_url)}
+              onPiPToggle={() => void handleTogglePiP()}
+              onSeekDelta={
+                !parseYouTubeId(optionsSheetReel.video_url) ? handleSeekDelta : undefined
+              }
               copied={copiedSlug === optionsSheetReel.slug}
               onCopyLink={() => void handleCopyShareLink(optionsSheetReel)}
               onClose={() => setOptionsSheetReel(null)}
@@ -1832,6 +2260,38 @@ export function ReelsFeed({
               })}
             </div>
 
+            {/* Real Engagement Rate + Live Emoji Burst Strip */}
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F7F8FA] border border-slate-200/80 px-2.5 py-1.5">
+              <div className="flex items-center gap-0.5">
+                {['❤️', '🔥', '👏', '😮'].map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => handleSendReelReaction(emoji)}
+                    aria-label={`${emoji} लाइव रिएक्शन भेजें`}
+                    className="w-7 h-7 rounded-full hover:bg-red-50 text-sm flex items-center justify-center transition-transform active:scale-125 cursor-pointer"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+              {activeReel.view_count > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-black text-[#D71920] tabular-nums shrink-0">
+                  {Math.min(
+                    100,
+                    Math.round(
+                      ((activeReel.likes_count +
+                        activeReel.shares_count +
+                        (commentCounts[activeReel.id] ?? 0)) /
+                        activeReel.view_count) *
+                        100
+                    )
+                  )}
+                  % एंगेजमेंट
+                </span>
+              )}
+            </div>
+
             {/* Linked Full News Story Card */}
             {activeArticleHref && activeReel.article?.title && (
               <Link
@@ -1853,22 +2313,35 @@ export function ReelsFeed({
 
           {/* Up Next Queue */}
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2">
-            <div className="flex items-center justify-between px-1 mb-1">
+            <div className="flex items-center justify-between gap-1.5 px-1 mb-1">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
                 आगे देखें ({filteredReels.length})
               </p>
-              <button
-                type="button"
-                onClick={toggleAutoNext}
-                className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border cursor-pointer transition-colors ${
-                  autoNext
-                    ? 'bg-red-50 border-red-200 text-[#D71920]'
-                    : 'bg-slate-50 border-slate-200 text-slate-500'
-                }`}
-              >
-                <SkipForward className="w-3 h-3" />
-                Auto-Next {autoNext ? 'ON' : 'OFF'}
-              </button>
+              <div className="flex items-center gap-1">
+                {filteredReels.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleShuffleReel}
+                    title="रैंडम रील (R)"
+                    className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border bg-white border-slate-200 text-slate-600 hover:border-[#D71920] hover:text-[#D71920] cursor-pointer transition-colors"
+                  >
+                    <Shuffle className="w-2.5 h-2.5" />
+                    रैंडम
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleAutoNext}
+                  className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border cursor-pointer transition-colors ${
+                    autoNext
+                      ? 'bg-red-50 border-red-200 text-[#D71920]'
+                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                  }`}
+                >
+                  <SkipForward className="w-3 h-3" />
+                  Auto-Next {autoNext ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </div>
 
             {filteredReels.map((item, idx) => {

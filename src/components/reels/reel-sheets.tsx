@@ -15,6 +15,11 @@ import {
   AlertCircle,
   BadgeCheck,
   MessageCircle,
+  EyeOff,
+  PictureInPicture2,
+  RotateCcw,
+  RotateCw,
+  ExternalLink,
 } from 'lucide-react';
 import { Portal } from '@/components/ui/portal';
 import { ModernSharePanel } from '@/components/public/modern-share-panel';
@@ -388,6 +393,11 @@ interface ReelOptionsSheetProps {
   onPlaybackRateChange: (rate: PlaybackSpeed) => void;
   autoNext: boolean;
   onAutoNextToggle: () => void;
+  clearMode?: boolean;
+  onClearModeToggle?: () => void;
+  canPiP?: boolean;
+  onPiPToggle?: () => void;
+  onSeekDelta?: (deltaSec: number) => void;
   copied: boolean;
   onCopyLink: () => void;
   onClose: () => void;
@@ -401,6 +411,11 @@ export function ReelOptionsSheet({
   onPlaybackRateChange,
   autoNext,
   onAutoNextToggle,
+  clearMode = false,
+  onClearModeToggle,
+  canPiP = false,
+  onPiPToggle,
+  onSeekDelta,
   copied,
   onCopyLink,
   onClose,
@@ -485,6 +500,64 @@ export function ReelOptionsSheet({
             </span>
           </button>
 
+          {/* Quick Modern Tools: Seek -5/+5, Clear View, PiP */}
+          {(onSeekDelta || onClearModeToggle || (canPiP && onPiPToggle)) && (
+            <div className="grid grid-cols-2 gap-2">
+              {onSeekDelta && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSeekDelta(-5);
+                      onClose();
+                    }}
+                    className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 hover:border-[#D71920]/50 hover:text-[#D71920] text-xs font-extrabold text-[#171A21] cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> 5 सेकंड पीछे
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSeekDelta(5);
+                      onClose();
+                    }}
+                    className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 hover:border-[#D71920]/50 hover:text-[#D71920] text-xs font-extrabold text-[#171A21] cursor-pointer transition-colors"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" /> 5 सेकंड आगे
+                  </button>
+                </>
+              )}
+              {onClearModeToggle && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearModeToggle();
+                    onClose();
+                  }}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-extrabold cursor-pointer transition-colors ${
+                    clearMode
+                      ? 'bg-[#D71920] border-[#D71920] text-white'
+                      : 'bg-[#F7F8FA] border-slate-200 text-[#171A21] hover:border-[#D71920]/50 hover:text-[#D71920]'
+                  }`}
+                >
+                  <EyeOff className="w-3.5 h-3.5" /> {clearMode ? 'UI दिखाएं' : 'क्लीन व्यू'}
+                </button>
+              )}
+              {canPiP && onPiPToggle && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPiPToggle();
+                    onClose();
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 hover:border-[#D71920]/50 hover:text-[#D71920] text-xs font-extrabold text-[#171A21] cursor-pointer transition-colors"
+                >
+                  <PictureInPicture2 className="w-3.5 h-3.5 text-[#D71920]" /> मिनी प्लेयर
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Quick Links */}
           <div className="grid grid-cols-1 gap-2">
             {creatorSlug && (
@@ -509,6 +582,21 @@ export function ReelOptionsSheet({
                 <span>{reel.cta_label || 'पूरी खबर पढ़ें'}</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
+            )}
+            {reel.video_url && !reel.video_url.includes('youtube') && !reel.video_url.includes('youtu.be') && (
+              <a
+                href={reel.video_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onClose}
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#D71920]/40 hover:text-[#D71920] text-xs font-bold transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <ExternalLink className="w-4 h-4 text-slate-500" />
+                  मूल वीडियो नए टैब में खोलें
+                </span>
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
             )}
             <button
               type="button"
