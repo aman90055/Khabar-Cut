@@ -504,7 +504,7 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
   if (reels.length === 0) return null;
 
   return (
-    <section className="relative rounded-3xl bg-white border border-slate-200 border-t-[3px] border-t-[#D71920] p-4 sm:p-6 shadow-sm overflow-hidden">
+    <section className="relative rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-6 shadow-sm overflow-hidden">
       {/* Clean White + Red Liquid UI Showcase Header */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3 min-w-0">
@@ -520,7 +520,7 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
               </span>
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500 truncate">
-              स्वाइप करें, लाइक/कमेंट करें और संपादकीय टीम को फॉलो करें
+              स्वाइप करें, लाइक और कमेंट करें
             </p>
           </div>
         </div>
@@ -534,8 +534,14 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
         </Link>
       </div>
 
-      {/* Modern 9:16 Vertical Cards Shelf */}
-      <div className="flex gap-3 sm:gap-3.5 overflow-x-auto scrollbar-hide pb-1 snap-x">
+      {/* Modern 9:16 Vertical Cards (Full-width balanced grid on desktop when <=4, horizontal peek scroll on mobile) */}
+      <div
+        className={
+          reels.length <= 4
+            ? 'flex md:grid md:grid-cols-4 gap-3 sm:gap-4 overflow-x-auto md:overflow-visible scrollbar-hide pb-1 -mx-4 px-4 md:mx-0 md:px-0 snap-x'
+            : 'flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x'
+        }
+      >
         {reels.slice(0, 10).map((reel, idx) => {
           const isHovered = hoveredId === reel.id;
           const isYt = Boolean(parseYouTubeId(reel.video_url));
@@ -548,71 +554,77 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
               onClick={() => setModalIdx(idx)}
               onMouseEnter={() => setHoveredId(reel.id)}
               onMouseLeave={() => setHoveredId(null)}
-              className="group relative w-[156px] sm:w-[190px] aspect-[9/16] rounded-[22px] overflow-hidden shrink-0 snap-start bg-black text-left border border-slate-200/80 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
+              className={`group flex flex-col shrink-0 snap-start rounded-[20px] bg-white border border-slate-200/80 overflow-hidden text-left shadow-xs hover:shadow-lg hover:border-[#D71920]/40 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer ${
+                reels.length <= 4
+                  ? 'w-[44vw] min-w-[148px] max-w-[190px] md:w-full md:max-w-none'
+                  : 'w-[44vw] min-w-[148px] sm:w-[200px]'
+              }`}
             >
-              {isHovered && !isYt ? (
-                <video
-                  src={reel.video_url}
-                  poster={reel.thumbnail_url || undefined}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <img
-                  src={reel.thumbnail_url || DEFAULT_REEL_FALLBACK_IMG}
-                  alt={reel.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              )}
-
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/25" />
-
-              {/* Top Category & Real Duration Chips */}
-              <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1">
-                <span className="px-2 py-0.5 rounded-full bg-white/90 text-[#D71920] text-[9.5px] font-black shadow-xs truncate max-w-[100px]">
-                  {getReelCategoryLabel(reel.category)}
-                </span>
-                {dur ? (
-                  <span className="px-1.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-white text-[9.5px] font-bold tabular-nums">
-                    {dur}
-                  </span>
+              {/* Clean Uncluttered 9:16 Media Frame (No caption text colliding with thumbnail artwork) */}
+              <div className="relative w-full aspect-[9/14] sm:aspect-[9/15] overflow-hidden bg-slate-950">
+                {isHovered && !isYt ? (
+                  <video
+                    src={reel.video_url}
+                    poster={reel.thumbnail_url || undefined}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
-                  <span className="text-white drop-shadow">
-                    <ReelsMarkIcon className="w-4 h-4" />
-                  </span>
+                  <img
+                    src={reel.thumbnail_url || DEFAULT_REEL_FALLBACK_IMG}
+                    alt={reel.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
                 )}
+
+                <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/35" />
+
+                {/* Top Category & Real Duration Chips */}
+                <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1">
+                  <span className="px-2 py-0.5 rounded-full bg-white/95 text-[#D71920] text-[9.5px] font-black shadow-xs truncate max-w-[100px]">
+                    {getReelCategoryLabel(reel.category)}
+                  </span>
+                  {dur ? (
+                    <span className="px-1.5 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-white text-[9.5px] font-bold tabular-nums">
+                      {dur}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Center Subtle Play Pill */}
+                <span className="absolute inset-0 flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <span className="w-10 h-10 rounded-full bg-black/45 group-hover:bg-[#D71920] backdrop-blur-sm border border-white/30 text-white flex items-center justify-center shadow-lg transition-colors">
+                    <Play className="w-4 h-4 fill-white ml-0.5" />
+                  </span>
+                </span>
               </div>
 
-              {/* Center Play Pill on Hover */}
-              <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                <span className="w-11 h-11 rounded-full bg-white/90 text-[#D71920] flex items-center justify-center shadow-lg">
-                  <Play className="w-5 h-5 fill-[#D71920] ml-0.5" />
-                </span>
-              </span>
+              {/* Crisp Editorial White Footer — 100% readable title, creator & real stats */}
+              <div className="p-2.5 sm:p-3 flex flex-col flex-1 justify-between gap-2 bg-white">
+                <div className="space-y-1">
+                  <h3 className="text-[12px] sm:text-[13px] font-extrabold text-[#171A21] group-hover:text-[#D71920] line-clamp-2 leading-snug transition-colors">
+                    {reel.title}
+                  </h3>
+                  {reel.author?.display_name && (
+                    <p className="text-[10.5px] font-semibold text-slate-500 flex items-center gap-1 truncate">
+                      <span className="truncate">{reel.author.display_name}</span>
+                      {reel.author.is_verified && (
+                        <BadgeCheck className="w-3 h-3 text-sky-500 shrink-0" />
+                      )}
+                    </p>
+                  )}
+                </div>
 
-              {/* Bottom Overlay */}
-              <div className="absolute bottom-3 inset-x-3 space-y-1.5">
-                {reel.author?.display_name && (
-                  <p className="text-[10.5px] font-bold text-rose-100 flex items-center gap-1 truncate drop-shadow">
-                    <span className="truncate">{reel.author.display_name}</span>
-                    {reel.author.is_verified && (
-                      <BadgeCheck className="w-3 h-3 text-sky-400 shrink-0" />
-                    )}
-                  </p>
-                )}
-                <h3 className="text-xs font-extrabold text-white line-clamp-2 leading-snug drop-shadow">
-                  {reel.title}
-                </h3>
-                <div className="flex items-center justify-between text-[11px] font-bold text-white/95 tabular-nums drop-shadow">
+                <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10.5px] font-bold text-slate-600 tabular-nums">
                   <span className="flex items-center gap-1">
-                    <Eye className="w-3 h-3" />
+                    <Eye className="w-3 h-3 text-slate-400" />
                     {formatCompactCount(reel.view_count)}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Heart className="w-3 h-3" />
+                    <Heart className="w-3 h-3 text-[#D71920]" />
                     {formatCompactCount(reel.likes_count)}
                   </span>
                 </div>
@@ -779,7 +791,7 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
                           >
                             <Heart className={`w-5 h-5 ${isLiked ? 'fill-white' : ''}`} />
                           </span>
-                          <span className="text-[11px] font-bold text-white tabular-nums">
+                          <span className="text-[10.5px] font-extrabold text-white tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                             {formatCompactCount(reel.likes_count)}
                           </span>
                         </button>
@@ -792,10 +804,10 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
                           }}
                           className="flex flex-col items-center gap-1 text-white cursor-pointer"
                         >
-                          <span className="w-10 h-10 rounded-full bg-black/35 border border-white/15 backdrop-blur-md flex items-center justify-center">
+                          <span className="w-10 h-10 rounded-full bg-black/45 border border-white/20 backdrop-blur-md flex items-center justify-center">
                             <MessageCircle className="w-5 h-5" />
                           </span>
-                          <span className="text-[11px] font-bold tabular-nums">
+                          <span className="text-[10.5px] font-extrabold tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                             {formatCompactCount(commentCounts[reel.id] ?? 0)}
                           </span>
                         </button>
@@ -811,10 +823,10 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
                           }}
                           className="flex flex-col items-center gap-1 text-white cursor-pointer"
                         >
-                          <span className="w-10 h-10 rounded-full bg-black/35 border border-white/15 backdrop-blur-md flex items-center justify-center">
+                          <span className="w-10 h-10 rounded-full bg-black/45 border border-white/20 backdrop-blur-md flex items-center justify-center">
                             <Send className="w-4.5 h-4.5 -rotate-12" />
                           </span>
-                          <span className="text-[11px] font-bold tabular-nums">
+                          <span className="text-[10.5px] font-extrabold tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                             {formatCompactCount(reel.shares_count)}
                           </span>
                         </button>

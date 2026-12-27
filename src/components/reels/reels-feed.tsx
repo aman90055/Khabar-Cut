@@ -871,34 +871,126 @@ export function ReelsFeed({
           </nav>
         </div>
 
-        <div className="hidden xl:block rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-[11px] text-slate-500 space-y-1.5">
-          <p className="text-[#171A21] font-extrabold text-[11.5px]">कीबोर्ड व टच कंट्रोल्स</p>
-          <p>
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">↑/↓</kbd>{' '}
-            अगली-पिछली रील
+        <div className="hidden xl:block rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-[11px] text-slate-600 space-y-2">
+          <p className="text-[#171A21] font-extrabold text-[11.5px]">कीबोर्ड शॉर्टकट्स</p>
+          <div className="grid grid-cols-2 gap-y-1.5 gap-x-2">
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">↑/↓</kbd>
+              स्क्रॉल
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">Space</kbd>
+              प्ले/पॉज़
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">M</kbd>
+              म्यूट
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">L</kbd>
+              लाइक
+            </span>
+          </div>
+          <p className="pt-1 border-t border-slate-200/70 text-[10.5px] text-slate-500">
+            दबाकर रखें (Hold) → <strong className="text-[#D71920]">2× स्पीड</strong>
           </p>
-          <p>
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">Space</kbd>{' '}
-            प्ले/पॉज़ ·{' '}
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">M</kbd>{' '}
-            म्यूट ·{' '}
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-[#171A21]">L</kbd>{' '}
-            लाइक
-          </p>
-          <p>दबाकर रखें (Hold) → <strong className="text-[#D71920]">2× स्पीड</strong></p>
         </div>
       </aside>
 
-      {/* ── Center Stage (Edge-to-Edge on Mobile, Floating Glass Frame on Desktop) ── */}
-      <main className="flex-1 h-full flex flex-col lg:flex-row items-center justify-center relative bg-[#F4F5F7] lg:bg-[radial-gradient(ellipse_65%_55%_at_50%_0%,rgba(215,25,32,0.08),transparent_72%)] overflow-hidden pb-16 lg:pb-0">
-        <div className="relative w-full lg:w-auto h-[calc(100dvh-64px)] lg:h-[calc(100dvh-28px)] lg:max-h-[860px] lg:aspect-[9/16] lg:rounded-[28px] overflow-hidden bg-black lg:border lg:border-white lg:ring-1 lg:ring-slate-200/80 lg:shadow-[0_24px_70px_-18px_rgba(15,23,42,0.3)]">
-          {/* Top Inside-Video Overlay Controls */}
-          <div className="pointer-events-none absolute top-0 inset-x-0 z-30 p-3 flex flex-col gap-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent">
+      {/* ── Center Stage (Full-Bleed Edge-to-Edge on Mobile, Cinematic Theater on Tablet/Desktop) ── */}
+      <main className="flex-1 h-full flex flex-col items-center justify-center relative bg-[#F4F5F7] overflow-hidden md:px-4 md:pt-3 md:pb-24 lg:pb-3">
+        {/* Soft Ambient Light-Mode Color Wash from Active Reel Thumbnail (Desktop/Tablet) */}
+        {activeReel?.thumbnail_url && (
+          <img
+            src={activeReel.thumbnail_url}
+            alt=""
+            aria-hidden="true"
+            className="hidden md:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-125 blur-[90px] opacity-[0.18] saturate-150 transition-all duration-700"
+          />
+        )}
+
+        {/* Desktop/Tablet Floating Top Pill Bar (Keeps Video Top Edge 100% Clean) */}
+        <div className="hidden md:flex relative z-30 items-center justify-between gap-2 w-full max-w-[680px] mb-2.5 px-2.5 py-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-sm">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setCatMenuOpen((o) => !o)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-red-50 hover:text-[#D71920] text-[11px] font-extrabold text-[#171A21] transition cursor-pointer shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span className="truncate max-w-[90px]">
+                {selectedCategory === 'all'
+                  ? 'श्रेणी'
+                  : getReelCategoryLabel({ name: selectedCategory, slug: selectedCategory })}
+              </span>
+            </button>
+            <div className="w-px h-5 bg-slate-200 shrink-0" />
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+              {([
+                { key: 'forYou', label: 'आपके लिए' },
+                { key: 'trending', label: 'ट्रेंडिंग' },
+                { key: 'following', label: 'फॉलो किए' },
+                { key: 'saved', label: savedCount > 0 ? `सेव (${savedCount})` : 'सेव' },
+              ] as Array<{ key: FeedMode; label: string }>).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setFeedMode(tab.key)}
+                  className={`px-3 py-1.5 rounded-full text-[11.5px] font-extrabold whitespace-nowrap transition cursor-pointer ${
+                    feedMode === tab.key
+                      ? 'bg-[#D71920] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-[#171A21]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleAutoNext}
+              aria-label="Toggle Auto-Next"
+              title="ऑटो-नेक्स्ट रील"
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer border ${
+                autoNext
+                  ? 'bg-[#D71920] text-white border-[#D71920]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-[#D71920] hover:text-[#D71920]'
+              }`}
+            >
+              <SkipForward className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={cyclePlaybackRate}
+              aria-label="Playback speed"
+              className="h-8 px-2.5 rounded-full bg-white text-[11px] font-black text-[#171A21] border border-slate-200 hover:border-[#D71920] hover:text-[#D71920] transition cursor-pointer tabular-nums"
+            >
+              {playbackRate}×
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMuted((m) => !m)}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+              className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#171A21] border border-slate-200 hover:border-[#D71920] hover:text-[#D71920] transition cursor-pointer"
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Stage Row: Floating 9:16 Video Frame + External Action Rail (md:+) */}
+        <div className="relative z-10 flex items-end justify-center w-full md:w-auto h-full md:h-[calc(100dvh-162px)] lg:h-[calc(100dvh-78px)] md:max-h-[820px] md:gap-4">
+        <div className="relative w-full md:w-auto h-full md:h-full md:aspect-[9/16] md:rounded-[30px] overflow-hidden bg-black md:border-[3px] md:border-white/95 md:shadow-[0_28px_80px_-20px_rgba(15,23,42,0.34)]">
+          {/* Mobile-Only Sleek Top Overlay Bar */}
+          <div className="md:hidden pointer-events-none absolute top-0 inset-x-0 z-30 p-3 pt-[max(12px,env(safe-area-inset-top))] flex flex-col gap-2 bg-gradient-to-b from-black/70 via-black/28 to-transparent">
             <div className="flex items-center justify-between gap-2">
               <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
                 <Link
                   href="/"
-                  className="lg:hidden w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md flex items-center justify-center text-white shrink-0 border border-white/10"
+                  className="w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md flex items-center justify-center text-white shrink-0 border border-white/15"
                   aria-label="Back to Home"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -910,7 +1002,7 @@ export function ReelsFeed({
                 <button
                   type="button"
                   onClick={() => setCatMenuOpen((o) => !o)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-bold text-white border border-white/15 transition cursor-pointer shrink-0"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/18 hover:bg-white/28 backdrop-blur-md text-[11px] font-bold text-white border border-white/20 transition cursor-pointer shrink-0"
                 >
                   <SlidersHorizontal className="w-3 h-3" />
                   <span className="truncate max-w-[78px]">
@@ -922,32 +1014,20 @@ export function ReelsFeed({
               </div>
 
               <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={toggleAutoNext}
-                  aria-label="Toggle Auto-Next"
-                  title="ऑटो-नेक्स्ट रील"
-                  className={`w-8 h-8 rounded-full backdrop-blur-md flex items-center justify-center transition cursor-pointer border ${
-                    autoNext
-                      ? 'bg-[#D71920] text-white border-[#D71920]'
-                      : 'bg-black/45 text-white/85 border-white/15 hover:bg-black/65'
-                  }`}
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={cyclePlaybackRate}
-                  aria-label="Playback speed"
-                  className="h-8 px-2.5 rounded-full bg-black/45 backdrop-blur-md text-[10.5px] font-black text-white border border-white/15 hover:bg-black/65 transition cursor-pointer"
-                >
-                  {playbackRate}×
-                </button>
+                {playbackRate !== 1 && (
+                  <button
+                    type="button"
+                    onClick={cyclePlaybackRate}
+                    className="h-9 px-2.5 rounded-full bg-[#D71920] text-[10.5px] font-black text-white border border-white/20 cursor-pointer tabular-nums"
+                  >
+                    {playbackRate}×
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setIsMuted((m) => !m)}
                   aria-label={isMuted ? 'Unmute' : 'Mute'}
-                  className="w-8 h-8 rounded-full bg-black/45 backdrop-blur-md flex items-center justify-center text-white border border-white/15 hover:bg-black/65 transition cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/15 hover:bg-black/60 transition cursor-pointer"
                 >
                   {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 </button>
@@ -990,7 +1070,7 @@ export function ReelsFeed({
           {catMenuOpen && (
             <div
               data-swipe-ignore="true"
-              className="absolute top-16 left-3 right-3 z-40 rounded-2xl bg-white/98 backdrop-blur-xl border border-slate-200 p-3.5 shadow-2xl text-[#171A21]"
+              className="absolute top-24 md:top-3 left-3 right-3 z-40 rounded-2xl bg-white/98 backdrop-blur-xl border border-slate-200 p-3.5 shadow-2xl text-[#171A21]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-2.5">
@@ -1195,7 +1275,7 @@ export function ReelsFeed({
                     )}
 
                     {/* Smooth Cinematic Bottom Scrim */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/92 via-black/48 to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-black/92 via-black/48 to-transparent" />
 
                     {/* Center Pause Circle */}
                     {isActive && isPaused && !ytId && (
@@ -1205,7 +1285,7 @@ export function ReelsFeed({
                         className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
                         aria-label="Play Reel"
                       >
-                        <span className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md border border-white/35 flex items-center justify-center shadow-2xl">
+                        <span className="w-16 h-16 rounded-full bg-white/25 backdrop-blur-md border border-white/40 flex items-center justify-center shadow-2xl">
                           <Play className="w-8 h-8 text-white fill-white ml-1" />
                         </span>
                       </button>
@@ -1221,8 +1301,8 @@ export function ReelsFeed({
                       </div>
                     )}
 
-                    {/* Right Vertical Action Rail */}
-                    <div className="absolute right-3 bottom-5 z-20 flex flex-col items-center gap-4">
+                    {/* Mobile-Only In-Video Right Action Rail (Lifted cleanly above floating dock, frosted count pills) */}
+                    <div className="md:hidden absolute right-2.5 bottom-[calc(5.85rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3.5">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1233,15 +1313,15 @@ export function ReelsFeed({
                         aria-label="Like Reel"
                       >
                         <span
-                          className={`w-10 h-10 rounded-full backdrop-blur-md flex items-center justify-center transition-transform active:scale-125 border ${
+                          className={`w-11 h-11 rounded-full backdrop-blur-md flex items-center justify-center transition-transform active:scale-125 border ${
                             isLiked
                               ? 'bg-[#D71920] border-[#D71920] text-white shadow-lg'
-                              : 'bg-black/35 border-white/15 text-white hover:bg-black/55'
+                              : 'bg-black/45 border-white/20 text-white'
                           }`}
                         >
                           <Heart className={`w-5 h-5 ${isLiked ? 'fill-white' : ''}`} />
                         </span>
-                        <span className="text-[11px] font-bold text-white tabular-nums drop-shadow">
+                        <span className="text-[10.5px] font-extrabold text-white tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                           {formatCompactCount(reel.likes_count)}
                         </span>
                       </button>
@@ -1255,10 +1335,10 @@ export function ReelsFeed({
                         className="flex flex-col items-center gap-1 cursor-pointer"
                         aria-label="Comments"
                       >
-                        <span className="w-10 h-10 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-center text-white transition-transform active:scale-110">
+                        <span className="w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-transform active:scale-110">
                           <MessageCircle className="w-5 h-5" />
                         </span>
-                        <span className="text-[11px] font-bold text-white tabular-nums drop-shadow">
+                        <span className="text-[10.5px] font-extrabold text-white tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                           {formatCompactCount(commentCounts[reel.id] ?? 0)}
                         </span>
                       </button>
@@ -1272,10 +1352,10 @@ export function ReelsFeed({
                         className="flex flex-col items-center gap-1 cursor-pointer"
                         aria-label="Share Reel"
                       >
-                        <span className="w-10 h-10 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-center text-white transition-transform active:scale-110">
+                        <span className="w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-transform active:scale-110">
                           <Send className="w-4.5 h-4.5 -rotate-12" />
                         </span>
-                        <span className="text-[11px] font-bold text-white tabular-nums drop-shadow">
+                        <span className="text-[10.5px] font-extrabold text-white tabular-nums px-1.5 py-0.5 rounded-full bg-black/40 backdrop-blur-sm leading-none">
                           {formatCompactCount(reel.shares_count)}
                         </span>
                       </button>
@@ -1290,10 +1370,10 @@ export function ReelsFeed({
                         aria-label={isSaved ? 'Remove from saved' : 'Save Reel'}
                       >
                         <span
-                          className={`w-10 h-10 rounded-full backdrop-blur-md flex items-center justify-center transition-transform active:scale-110 border ${
+                          className={`w-11 h-11 rounded-full backdrop-blur-md flex items-center justify-center transition-transform active:scale-110 border ${
                             isSaved
                               ? 'bg-white text-[#D71920] border-white shadow-lg'
-                              : 'bg-black/35 border-white/15 text-white hover:bg-black/55'
+                              : 'bg-black/45 border-white/20 text-white'
                           }`}
                         >
                           <Bookmark className={`w-4.5 h-4.5 ${isSaved ? 'fill-[#D71920]' : ''}`} />
@@ -1306,26 +1386,17 @@ export function ReelsFeed({
                           e.stopPropagation();
                           handleOptionsOpen(reel);
                         }}
-                        className="w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                        className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center text-white cursor-pointer"
                         aria-label="Player options"
                       >
                         <MoreHorizontal className="w-4.5 h-4.5" />
                       </button>
-
-                      <div className="w-8 h-8 rounded-lg border-[1.5px] border-white/90 overflow-hidden shadow-md bg-black">
-                        <img
-                          src={reel.thumbnail_url || DEFAULT_REEL_FALLBACK_IMG}
-                          alt="Audio"
-                          className={`w-full h-full object-cover ${
-                            isActive && !isPaused ? 'animate-[spin_6s_linear_infinite]' : ''
-                          }`}
-                        />
-                      </div>
                     </div>
 
-                    {/* Bottom-Left Creator + Caption + Real Stats Pill */}
-                    <div className="absolute bottom-5 left-3.5 right-16 z-20 space-y-2">
-                      <div className="flex items-center gap-2 flex-wrap">
+                    {/* Clean 3-Row Bottom-Left Creator + Caption + Story Pill */}
+                    <div className="absolute bottom-[calc(5.9rem+env(safe-area-inset-bottom))] md:bottom-5 left-3.5 right-16 md:right-4 z-20 space-y-2">
+                      {/* Row 1: Creator + Verified + Follow */}
+                      <div className="flex items-center gap-2 min-w-0">
                         {creatorSlug ? (
                           <Link
                             href={`/authors/${encodeURIComponent(creatorSlug)}`}
@@ -1375,7 +1446,7 @@ export function ReelsFeed({
                               e.stopPropagation();
                               void handleToggleFollow(reel.author_id);
                             }}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-black transition-all cursor-pointer active:scale-95 ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-black transition-all cursor-pointer active:scale-95 shrink-0 ${
                               isFollowingCreator
                                 ? 'bg-white text-[#171A21] shadow-sm'
                                 : 'bg-[#D71920] hover:bg-[#AE1218] text-white shadow-sm'
@@ -1392,19 +1463,9 @@ export function ReelsFeed({
                             )}
                           </button>
                         )}
-
-                        {articleHref && (
-                          <Link
-                            href={articleHref}
-                            onClick={(e) => e.stopPropagation()}
-                            className="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/40 text-white text-[10.5px] font-bold hover:bg-white hover:text-[#171A21] transition-colors inline-flex items-center gap-0.5"
-                          >
-                            <span>{reel.cta_label || 'पूरी खबर'}</span>
-                            <ArrowUpRight className="w-3 h-3" />
-                          </Link>
-                        )}
                       </div>
 
+                      {/* Row 2: Caption */}
                       <div
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1413,28 +1474,39 @@ export function ReelsFeed({
                         className="cursor-pointer"
                       >
                         <p
-                          className={`text-[13px] text-white font-semibold leading-snug drop-shadow ${
+                          className={`text-[13px] text-white font-semibold leading-snug drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] ${
                             isExpanded ? '' : 'line-clamp-2'
                           }`}
                         >
                           {reel.title}{' '}
                           {isExpanded && reel.description ? (
-                            <span className="font-normal text-white/85">
+                            <span className="font-normal text-white/90">
                               — {reel.description}
                             </span>
                           ) : null}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 text-[11px] text-white/90 font-semibold flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-sm border border-white/10 max-w-[205px] truncate">
+                      {/* Row 3: Story CTA + Category Chip + Real Views */}
+                      <div className="flex items-center gap-2 text-[11px] text-white/95 font-semibold flex-wrap">
+                        {articleHref && (
+                          <Link
+                            href={articleHref}
+                            onClick={(e) => e.stopPropagation()}
+                            className="px-2.5 py-1 rounded-full bg-white/95 text-[#171A21] text-[10.5px] font-black hover:bg-[#D71920] hover:text-white transition-colors inline-flex items-center gap-0.5 shadow-sm"
+                          >
+                            <span>{reel.cta_label || 'पूरी खबर पढ़ें'}</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </Link>
+                        )}
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-sm border border-white/15 max-w-[180px] truncate">
                           <Music2 className="w-3 h-3 shrink-0 text-rose-300" />
                           <span className="truncate">
-                            {getReelCategoryLabel(reel.category)} बुलेटिन
+                            {getReelCategoryLabel(reel.category)}
                           </span>
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold tabular-nums drop-shadow">
-                          <Eye className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold tabular-nums px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-sm md:hidden">
+                          <Eye className="w-3 h-3" />
                           {formatCompactCount(reel.view_count)}
                         </span>
                       </div>
@@ -1442,12 +1514,12 @@ export function ReelsFeed({
 
                     {/* Live Scrubbing Time Pill */}
                     {isActive && isScrubbing && durationSec > 0 && (
-                      <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-white text-[#171A21] text-[11px] font-black tabular-nums shadow-lg">
+                      <div className="pointer-events-none absolute bottom-[calc(6.2rem+env(safe-area-inset-bottom))] md:bottom-8 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-white text-[#171A21] text-[11px] font-black tabular-nums shadow-lg">
                         {formatPlaybackTime(currentTimeSec)} / {formatPlaybackTime(durationSec)}
                       </div>
                     )}
 
-                    {/* Pointer-Draggable Razor Progress Scrubber */}
+                    {/* Pointer-Draggable Razor Progress Scrubber (Cleanly above floating dock on mobile, flush inside rounded frame on desktop) */}
                     {isActive && !ytId && (
                       <div
                         ref={scrubberRef}
@@ -1456,7 +1528,7 @@ export function ReelsFeed({
                         onPointerMove={(e) => handleScrubPointerMove(e, reel.id)}
                         onPointerUp={handleScrubPointerUp}
                         onPointerCancel={handleScrubPointerUp}
-                        className="absolute bottom-0 inset-x-0 z-30 h-4 flex items-end cursor-pointer touch-none group"
+                        className="absolute bottom-[calc(5.15rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-30 h-4 flex items-end cursor-pointer touch-none group"
                       >
                         <div className="w-full h-[3px] group-hover:h-[5px] bg-white/30 transition-all relative">
                           <div
@@ -1566,32 +1638,111 @@ export function ReelsFeed({
           )}
         </div>
 
-        {/* Desktop Floating White + Red Up/Down Controls */}
-        {filteredReels.length > 1 && (
-          <div className="hidden lg:flex flex-col items-center gap-2.5 ml-4">
+        {/* Desktop/Tablet External Action Rail + Prev/Next Controls (Outside Video — Ultra Clean Contrast!) */}
+        {activeReel && (
+          <div className="hidden md:flex flex-col items-center justify-end gap-3 pb-1 shrink-0">
             <button
               type="button"
-              onClick={() => scrollToIndex(safeIndex - 1)}
-              disabled={safeIndex <= 0}
-              aria-label="Previous Reel"
-              className="w-11 h-11 rounded-full bg-white hover:bg-[#D71920] hover:text-white text-[#171A21] disabled:opacity-35 border border-slate-200 shadow-sm flex items-center justify-center transition cursor-pointer"
+              onClick={() => handleToggleLike(activeReel)}
+              className="flex flex-col items-center gap-1 cursor-pointer group"
+              aria-label="Like Reel"
             >
-              <ChevronUp className="w-5 h-5" />
+              <span
+                className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-125 border shadow-sm ${
+                  likedIds[activeReel.id]
+                    ? 'bg-[#D71920] border-[#D71920] text-white'
+                    : 'bg-white/95 backdrop-blur-md border-slate-200 text-[#171A21] group-hover:border-[#D71920] group-hover:text-[#D71920]'
+                }`}
+              >
+                <Heart className={`w-5 h-5 ${likedIds[activeReel.id] ? 'fill-white' : ''}`} />
+              </span>
+              <span className="text-[11px] font-extrabold text-[#171A21] tabular-nums">
+                {formatCompactCount(activeReel.likes_count)}
+              </span>
             </button>
-            <span className="text-[11px] font-black text-slate-500 tabular-nums py-1">
-              {safeIndex + 1}/{filteredReels.length}
-            </span>
+
             <button
               type="button"
-              onClick={() => scrollToIndex(safeIndex + 1)}
-              disabled={safeIndex >= filteredReels.length - 1}
-              aria-label="Next Reel"
-              className="w-11 h-11 rounded-full bg-white hover:bg-[#D71920] hover:text-white text-[#171A21] disabled:opacity-35 border border-slate-200 shadow-sm flex items-center justify-center transition cursor-pointer"
+              onClick={() => void openCommentsSheet(activeReel)}
+              className="flex flex-col items-center gap-1 cursor-pointer group"
+              aria-label="Comments"
             >
-              <ChevronDown className="w-5 h-5" />
+              <span className="w-11 h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 flex items-center justify-center text-[#171A21] group-hover:border-[#D71920] group-hover:text-[#D71920] shadow-sm transition-all">
+                <MessageCircle className="w-5 h-5" />
+              </span>
+              <span className="text-[11px] font-extrabold text-[#171A21] tabular-nums">
+                {formatCompactCount(commentCounts[activeReel.id] ?? 0)}
+              </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => handleShareOpen(activeReel)}
+              className="flex flex-col items-center gap-1 cursor-pointer group"
+              aria-label="Share Reel"
+            >
+              <span className="w-11 h-11 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 flex items-center justify-center text-[#171A21] group-hover:border-[#D71920] group-hover:text-[#D71920] shadow-sm transition-all">
+                <Send className="w-4.5 h-4.5 -rotate-12" />
+              </span>
+              <span className="text-[11px] font-extrabold text-[#171A21] tabular-nums">
+                {formatCompactCount(activeReel.shares_count)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleToggleSave(activeReel.id)}
+              className="flex flex-col items-center gap-1 cursor-pointer group"
+              aria-label={savedIds[activeReel.id] ? 'Remove from saved' : 'Save Reel'}
+            >
+              <span
+                className={`w-11 h-11 rounded-full flex items-center justify-center border shadow-sm transition-all ${
+                  savedIds[activeReel.id]
+                    ? 'bg-[#D71920]/10 border-[#D71920] text-[#D71920]'
+                    : 'bg-white/95 backdrop-blur-md border-slate-200 text-[#171A21] group-hover:border-[#D71920] group-hover:text-[#D71920]'
+                }`}
+              >
+                <Bookmark className={`w-4.5 h-4.5 ${savedIds[activeReel.id] ? 'fill-[#D71920]' : ''}`} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleOptionsOpen(activeReel)}
+              className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 hover:border-[#D71920] hover:text-[#D71920] flex items-center justify-center text-[#171A21] shadow-sm cursor-pointer transition-all"
+              aria-label="Player options"
+            >
+              <MoreHorizontal className="w-4.5 h-4.5" />
+            </button>
+
+            {filteredReels.length > 1 && (
+              <div className="flex flex-col items-center gap-1.5 pt-3 mt-1 border-t border-slate-300/60">
+                <button
+                  type="button"
+                  onClick={() => scrollToIndex(safeIndex - 1)}
+                  disabled={safeIndex <= 0}
+                  aria-label="Previous Reel"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#D71920] hover:text-white text-[#171A21] disabled:opacity-35 border border-slate-200 shadow-sm flex items-center justify-center transition cursor-pointer"
+                >
+                  <ChevronUp className="w-4.5 h-4.5" />
+                </button>
+                <span className="text-[10px] font-black text-slate-600 tabular-nums">
+                  {safeIndex + 1}/{filteredReels.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => scrollToIndex(safeIndex + 1)}
+                  disabled={safeIndex >= filteredReels.length - 1}
+                  aria-label="Next Reel"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#D71920] hover:text-white text-[#171A21] disabled:opacity-35 border border-slate-200 shadow-sm flex items-center justify-center transition cursor-pointer"
+                >
+                  <ChevronDown className="w-4.5 h-4.5" />
+                </button>
+              </div>
+            )}
           </div>
         )}
+        </div>
 
         {/* Unified Swipeable Mobile Bottom Navigation Bar */}
         <MobileBottomNav />
