@@ -17,6 +17,7 @@ import {
   type SeoCheckGroup,
   type SeoCheckItem,
 } from '@/lib/seo/rank-math';
+import { enforceSeo100 } from '@/lib/seo/auto-optimizer';
 import { containsNonAscii } from '@/lib/seo/slug';
 
 interface SeoRankPanelProps {
@@ -36,6 +37,9 @@ interface SeoRankPanelProps {
   onFocusKeywordChange: (val: string) => void;
   onApplyTags?: (tags: string[]) => void;
   onApplySlug?: (slug: string) => void;
+  onApplyContent?: (html: string) => void;
+  onApplyExcerpt?: (excerpt: string) => void;
+  onApplyPhotoCredit?: (credit: string) => void;
   defaultOpen?: boolean;
   compact?: boolean;
 }
@@ -114,11 +118,21 @@ export function SeoRankPanel({
   onFocusKeywordChange,
   onApplyTags,
   onApplySlug,
+  onApplyContent,
+  onApplyExcerpt,
+  onApplyPhotoCredit,
   defaultOpen = true,
   compact = false,
 }: SeoRankPanelProps) {
   const [open, setOpen] = React.useState(defaultOpen);
   const [isOptimizing, setIsOptimizing] = React.useState(false);
+  const [lastSummary, setLastSummary] = React.useState<{
+    applied: string[];
+    remaining: string[];
+    score: number;
+    passedCount: number;
+    totalCount: number;
+  } | null>(null);
 
   const audit = React.useMemo(
     () =>
@@ -168,46 +182,49 @@ export function SeoRankPanel({
   const descLen = metaDescription.length;
 
   const applyLocalSeoFallback = () => {
-    const cleanTitle = title.trim().replace(/\s+/g, ' ');
-    const plainBody = content
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    // Pick a crisp 2-3 word focus keyword from the start of the headline
-    const kwWords = cleanTitle
-      .replace(/[:|।–—,"'()]/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 2)
-      .slice(0, 3);
-    const autoKw = (focusKeyword.trim() || kwWords.join(' ')).trim().slice(0, 60);
-    if (autoKw && !focusKeyword.trim()) {
-      onFocusKeywordChange(autoKw);
+    const enforced = enforceSeo100({
+      title,
+      slug,
+      categorySlug,
+      excerpt,
+      content,
+      metaTitle,
+      metaDescription,
+      focusKeyword,
+      featuredImageUrl,
+      photoCredit,
+      tags,
+    });
+    onFocusKeywordChange(enforced.focusKeyword);
+    onMetaTitleChange(enforced.metaTitle);
+    onMetaDescriptionChange(enforced.metaDescription);
+    if (onApplyExcerpt && enforced.excerpt) onApplyExcerpt(enforced.excerpt);
+    if (onApplyPhotoCredit && enforced.photoCredit && !photoCredit.trim()) {
+      onApplyPhotoCredit(enforced.photoCredit);
     }
-
-    // Trim Meta Title to ideal 35-65 chars on word boundary
-    let autoMetaTitle = cleanTitle;
-    if (autoMetaTitle.length > 62) {
-      const sliced = autoMetaTitle.slice(0, 62);
-      const lastSpace = sliced.lastIndexOf(' ');
-      autoMetaTitle = (lastSpace >= 35 ? sliced.slice(0, lastSpace) : sliced).trim();
+    if (onApplyContent && enforced.content && enforced.content !== content) {
+      onApplyContent(enforced.content);
     }
-    onMetaTitleChange(autoMetaTitle);
-
-    // Build ideal 110-160 char Meta Description containing the keyword
-    const baseDesc = (excerpt.trim() || plainBody || cleanTitle).replace(/\s+/g, ' ');
-    let autoDesc = baseDesc;
-    if (autoKw && !autoDesc.toLowerCase().includes(autoKw.toLowerCase())) {
-      autoDesc = `${autoKw}: ${autoDesc}`;
-    }
-    if (autoDesc.length > 155) {
-      const sliced = autoDesc.slice(0, 155);
-      const lastSpace = sliced.lastIndexOf(' ');
-      autoDesc = `${(lastSpace >= 110 ? sliced.slice(0, lastSpace) : sliced).trim()}...`;
-    }
-    onMetaDescriptionChange(autoDesc);
-
-    toast.success('✨ Auto SEO तैयार हो गया! (Focus Keyword, Meta Title व Description सेट)');
+    const post = evaluateArticleSeo({
+      title,
+      slug,
+      excerpt: enforced.excerpt,
+      content: enforced.content,
+      metaTitle: enforced.metaTitle,
+      metaDescription: enforced.metaDescription,
+      focusKeyword: enforced.focusKeyword,
+      featuredImageUrl,
+      photoCredit: enforced.photoCredit,
+      tags: enforced.tags,
+    });
+    setLastSummary({
+      applied: enforced.appliedFixes,
+      remaining: enforced.remainingManualFixes,
+      score: post.score,
+      passedCount: post.passedCount,
+      totalCount: post.totalCount,
+    });
+    toast.success(`Auto SEO लागू: ${post.score}/100 (${post.passedCount}/${post.totalCount} जाँच पास)`);
   };
 
   const handleAiOptimize = async () => {
@@ -225,6 +242,7 @@ export function SeoRankPanel({
           content,
           excerpt,
           slug,
+          categorySlug,
           featuredImageUrl,
           photoCredit,
           focusKeyword,
@@ -246,14 +264,44 @@ export function SeoRankPanel({
       if (typeof json.metaDescription === 'string' && json.metaDescription.trim()) {
         onMetaDescriptionChange(json.metaDescription.trim().slice(0, 160));
       }
-      if (onApplyTags && Array.isArray(json.tags) && json.tags.length > 0 && tags.length < 3) {
+      if (onApplyTags && Array.isArray(json.tags) && json.tags.length > 0) {
         onApplyTags(Array.from(new Set([...tags, ...json.tags])).slice(0, 10));
       }
       if (onApplySlug && typeof json.slug === 'string' && json.slug.trim() && !containsNonAscii(json.slug)) {
         onApplySlug(json.slug.trim());
       }
+      if (onApplyExcerpt && typeof json.excerpt === 'string' && json.excerpt.trim() && excerpt.trim().length < 30) {
+        onApplyExcerpt(json.excerpt.trim());
+      }
+      if (onApplyPhotoCredit && typeof json.photoCredit === 'string' && json.photoCredit.trim() && !photoCredit.trim()) {
+        onApplyPhotoCredit(json.photoCredit.trim());
+      }
+      if (
+        onApplyContent &&
+        typeof json.optimizedContent === 'string' &&
+        json.optimizedContent.trim() &&
+        json.optimizedContent !== content
+      ) {
+        onApplyContent(json.optimizedContent);
+      }
 
-      toast.success(`✨ SEO Optimize हो गया! नया अनुमानित स्कोर: ${json.seoScore ?? audit.score}/100`);
+      const appliedList = Array.isArray(json.appliedFixes)
+        ? json.appliedFixes.filter((x: unknown): x is string => typeof x === 'string')
+        : [];
+      const remList = Array.isArray(json.remainingManualFixes)
+        ? json.remainingManualFixes.filter((x: unknown): x is string => typeof x === 'string')
+        : [];
+      setLastSummary({
+        applied: appliedList,
+        remaining: remList,
+        score: Number(json.seoScore ?? audit.score),
+        passedCount: Number(json.passedCount ?? audit.passedCount),
+        totalCount: Number(json.totalCount ?? audit.totalCount),
+      });
+
+      toast.success(
+        `AI SEO Optimize पूर्ण: ${json.beforeScore ?? audit.score} → ${json.seoScore ?? audit.score}/100 (${json.passedCount ?? audit.passedCount}/${json.totalCount ?? audit.totalCount} पास)`
+      );
     } catch {
       applyLocalSeoFallback();
     } finally {
@@ -310,7 +358,7 @@ export function SeoRankPanel({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#D71920] hover:bg-[#AE1218] text-white shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 {isOptimizing && <Loader2 className="w-3 h-3 animate-spin" />}
-                AI Optimize SEO
+                {isOptimizing ? 'खबर पढ़कर 100 बना रहा...' : 'AI Optimize SEO 100'}
               </button>
             </div>
             <input
@@ -321,6 +369,23 @@ export function SeoRankPanel({
               placeholder="जैसे: झारखंड बजट 2026, G20 Summit, लाहौर रेलवे प्रदर्शन"
               className="w-full px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-[#24344F] bg-slate-50/80 dark:bg-[#0B1220] text-[#101A2C] dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#0B1220] focus:border-[#D71920] focus:ring-2 focus:ring-[#D71920]/15 outline-none transition-all"
             />
+            {lastSummary && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 space-y-1.5 text-[11px]">
+                <p className="font-black text-emerald-800">
+                  स्कोर: {lastSummary.score}/100 ({lastSummary.passedCount}/{lastSummary.totalCount} जाँच पास)
+                </p>
+                {lastSummary.applied.length > 0 && (
+                  <p className="text-emerald-700 leading-snug">
+                    लागू सुधार: {lastSummary.applied.join(' · ')}
+                  </p>
+                )}
+                {lastSummary.remaining.length > 0 && (
+                  <p className="text-amber-800 font-semibold leading-snug pt-0.5 border-t border-emerald-200/80">
+                    शेष (मैन्युअल): {lastSummary.remaining.join(' · ')}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Live Google Search Snippet Preview */}

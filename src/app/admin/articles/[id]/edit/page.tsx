@@ -1188,6 +1188,9 @@ export default function EditArticlePage({ params }: EditArticleProps) {
                 onMetaDescriptionChange={setMetaDescription}
                 onFocusKeywordChange={setFocusKeyword}
                 onApplyTags={setTagList}
+                onApplyContent={setBody}
+                onApplyExcerpt={setExcerpt}
+                onApplyPhotoCredit={setPhotoCredit}
                 onApplySlug={setSlug}
                 compact
                 defaultOpen

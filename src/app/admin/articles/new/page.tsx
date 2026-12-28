@@ -1198,6 +1198,9 @@ export default function NewArticlePage() {
                 onMetaDescriptionChange={setMetaDescription}
                 onFocusKeywordChange={setFocusKeyword}
                 onApplyTags={setTagList}
+                onApplyContent={setBody}
+                onApplyExcerpt={setExcerpt}
+                onApplyPhotoCredit={setPhotoCredit}
                 onApplySlug={(nextSlug) => {
                   setSlug(nextSlug);
                   setSlugMode('ai');
