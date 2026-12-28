@@ -36,6 +36,23 @@ export function resolveDashboardScope(roleSlug: string): DashboardScope {
   }
 }
 
+const PAGE_SIZE = 1000;
+const MAX_PAGED_ROWS = 50000;
+
+async function fetchPaged<T>(
+  buildQuery: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  maxRows = MAX_PAGED_ROWS
+): Promise<T[]> {
+  const results: T[] = [];
+  for (let offset = 0; offset < maxRows; offset += PAGE_SIZE) {
+    const { data, error } = await buildQuery(offset, offset + PAGE_SIZE - 1);
+    if (error || !data || data.length === 0) break;
+    results.push(...data);
+    if (data.length < PAGE_SIZE) break;
+  }
+  return results;
+}
+
 export async function GET() {
   let staffUser;
   try {
@@ -184,7 +201,16 @@ export async function GET() {
     const artReviewQ = supabase.from('articles').select('id', { count: 'exact', head: true }).eq('status', 'IN_REVIEW').is('deleted_at', null);
     const artSchedQ = supabase.from('articles').select('id', { count: 'exact', head: true }).not('scheduled_at', 'is', null).neq('status', 'PUBLISHED').is('deleted_at', null);
     const artTodayQ = supabase.from('articles').select('id', { count: 'exact', head: true }).is('deleted_at', null).gte('created_at', todayIso);
-    const viewsQ = supabase.from('articles').select('view_count').eq('status', 'PUBLISHED').is('deleted_at', null).limit(5000);
+    const viewsPromise = fetchPaged<{ view_count: number | null }>((from, to) => {
+      const q = supabase
+        .from('articles')
+        .select('view_count')
+        .eq('status', 'PUBLISHED')
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, to);
+      return isPersonalScope ? q.eq('author_id', staffUser.id) : q;
+    });
     const topQ = supabase
       .from('articles')
       .select('id, title, slug, views:view_count, category:categories!category_id(name, slug)')
@@ -206,10 +232,11 @@ export async function GET() {
       artReviewQ.eq('author_id', staffUser.id);
       artSchedQ.eq('author_id', staffUser.id);
       artTodayQ.eq('author_id', staffUser.id);
-      viewsQ.eq('author_id', staffUser.id);
       topQ.eq('author_id', staffUser.id);
       recentQ.eq('author_id', staffUser.id);
     }
+
+    const istStartOfTodayIso = getIstStartOfTodayIso();
 
     const [
       { count: totalArticles },
@@ -218,7 +245,7 @@ export async function GET() {
       { count: reviewArticles },
       { count: scheduledArticles },
       { count: todayArticles },
-      { data: viewsData },
+      viewsData,
       { data: topArticles },
       { data: recentArticles },
       { count: reelsCount },
@@ -227,7 +254,7 @@ export async function GET() {
       { count: leadsCount },
       { count: usersCount },
       { data: staffUsers },
-      { data: todayEventsRaw },
+      todayEventsRaw,
       { data: liveVideosRaw },
       { count: webStoriesCount },
       { count: subscribersCount },
@@ -240,7 +267,7 @@ export async function GET() {
       artReviewQ,
       artSchedQ,
       artTodayQ,
-      viewsQ,
+      viewsPromise,
       topQ,
       recentQ,
       supabase.from('videos').select('id', { count: 'exact', head: true }).eq('status', 'PUBLISHED').is('deleted_at', null),
@@ -265,12 +292,22 @@ export async function GET() {
             .order('last_login_at', { ascending: false, nullsFirst: false })
             .limit(10)
         : Promise.resolve({ data: [] }),
-      supabase
-        .from('analytics')
-        .select('session_id, ip_hash, user_agent, page_path, created_at')
-        .is('deleted_at', null)
-        .gte('created_at', getIstStartOfTodayIso())
-        .limit(5000),
+      fetchPaged<{
+        session_id?: string | null;
+        ip_hash?: string | null;
+        user_agent?: string | null;
+        page_path?: string | null;
+        created_at?: string | null;
+      }>((from, to) =>
+        supabase
+          .from('analytics')
+          .select('session_id, ip_hash, user_agent, page_path, created_at')
+          .is('deleted_at', null)
+          .gte('created_at', istStartOfTodayIso)
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
       supabase
         .from('videos')
         .select('view_count, likes_count, shares_count')

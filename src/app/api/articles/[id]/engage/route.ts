@@ -123,11 +123,7 @@ export async function POST(
     const sessionId = (body.sessionId || '').trim().slice(0, 120);
 
     if (body.action === 'share') {
-      const nextShares = Number((art as { share_count?: number }).share_count ?? 0) + 1;
-      await admin
-        .from('articles')
-        .update({ share_count: nextShares })
-        .eq('id', articleId);
+      await admin.rpc('increment_article_shares', { p_article_id: articleId });
       const snapshot = await getEngageSnapshot(articleId, sessionId || null);
       return NextResponse.json({ success: true, ...snapshot });
     }

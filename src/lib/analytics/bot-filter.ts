@@ -5,7 +5,7 @@
  */
 
 export const BOT_UA_PATTERN =
-  /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|vercel|uptime|pingdom|curl\/|wget\/|python|go-http|node-fetch|axios\/|postman|insomnia|monitor|ahrefs|semrush|mj12|bingpreview|facebookexternalhit|twitterbot|whatsapp|linkedinbot|discordbot|telegrambot|applebot|googlebot|yandex|baiduspider|embedly|quora|pinterest|mediapartners|duckduckbot|bytespider|gptbot|claudebot|anthropic/i;
+  /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|vercel|uptime|pingdom|curl\/|wget\/|python|go-http|node-fetch|axios\/|postman|insomnia|monitor|ahrefs|semrush|mj12|bingpreview|facebookexternalhit|twitterbot|whatsapp\/|linkedinbot|discordbot|telegrambot|applebot|googlebot|yandex|baiduspider|embedly|quora|pinterest|mediapartners|duckduckbot|bytespider|gptbot|claudebot|anthropic/i;
 
 export const UTILITY_PATH_PREFIXES = [
   '/admin',

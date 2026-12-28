@@ -145,38 +145,50 @@ export async function GET(request: Request) {
 
     const skipEvents = isPersonal && ownIds.length === 0;
     if (!skipEvents) {
-      let curQ = supabase
-        .from('analytics')
-        .select('article_id, page_path, referrer, user_agent, ip_hash, country, region, device_type, session_id, created_at')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: true })
-        .limit(10000);
+      const fetchPaged = async <T,>(
+        buildQ: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>
+      ): Promise<T[]> => {
+        const all: T[] = [];
+        for (let offset = 0; offset < 50000; offset += 1000) {
+          const { data, error } = await buildQ(offset, offset + 999);
+          if (error || !Array.isArray(data) || data.length === 0) break;
+          all.push(...data);
+          if (data.length < 1000) break;
+        }
+        return all;
+      };
 
-      if (currentFrom) {
-        curQ = curQ.gte('created_at', currentFrom.toISOString());
-      }
-      if (isPersonal) {
-        curQ = curQ.in('article_id', ownIds.slice(0, 200));
-      }
+      const curPromise = fetchPaged<RawAnalyticsRow>((from, to) => {
+        let q = supabase
+          .from('analytics')
+          .select('article_id, page_path, referrer, user_agent, ip_hash, country, region, device_type, session_id, created_at')
+          .is('deleted_at', null)
+          .order('created_at', { ascending: true })
+          .range(from, to);
+        if (currentFrom) q = q.gte('created_at', currentFrom.toISOString());
+        if (isPersonal) q = q.in('article_id', ownIds.slice(0, 200));
+        return q;
+      });
 
       const prevPromise =
         prevFrom && prevTo
-          ? (() => {
+          ? fetchPaged<{ ip_hash: string | null; session_id: string | null; user_agent: string | null; page_path: string | null }>((from, to) => {
               let pQ = supabase
                 .from('analytics')
                 .select('ip_hash, session_id, user_agent, page_path')
                 .is('deleted_at', null)
                 .gte('created_at', prevFrom.toISOString())
                 .lt('created_at', prevTo.toISOString())
-                .limit(10000);
-              if (isPersonal) {
-                pQ = pQ.in('article_id', ownIds.slice(0, 200));
-              }
+                .order('created_at', { ascending: true })
+                .range(from, to);
+              if (isPersonal) pQ = pQ.in('article_id', ownIds.slice(0, 200));
               return pQ;
-            })()
-          : Promise.resolve({ data: [] });
+            })
+          : Promise.resolve([]);
 
-      const [curRes, prevRes] = await Promise.all([curQ, prevPromise]);
+      const [curRows, prevRows] = await Promise.all([curPromise, prevPromise]);
+      const curRes = { data: curRows };
+      const prevRes = { data: prevRows };
       currentEvents = ((curRes.data || []) as RawAnalyticsRow[]).filter(
         (ev) => !isBotUserAgent(ev.user_agent) && !isUtilityPath(ev.page_path)
       );

@@ -29,6 +29,25 @@ export interface CreateAnalyticsEventResult {
   deduped: boolean;
 }
 
+function hashViewerIdentity(raw: string): string {
+  return crypto.createHash('sha256').update(`kc-av:${raw}`).digest('hex').slice(0, 24);
+}
+
+async function fetchAllAnalyticsRows<T>(
+  buildQuery: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  pageSize = 1000,
+  maxRows = 50000
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const { data, error } = await buildQuery(offset, offset + pageSize - 1);
+    if (error || !Array.isArray(data) || data.length === 0) break;
+    out.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return out;
+}
+
 /**
  * Log a pageview/event with anti-duplicate guards and atomically update article view count
  */
@@ -69,29 +88,10 @@ export async function createAnalyticsEvent(
       }
     }
 
-    // 2. Check 30-minute unique-read window BEFORE inserting new event row for article view_count
-    let shouldIncrementArticle = Boolean(data.articleId);
-    if (data.articleId && dedupeKeyField && dedupeKeyVal) {
-      const thirtyMinAgo = new Date(nowMs - 30 * 60 * 1000).toISOString();
-      const { data: recentRead } = await supabase
-        .from('analytics')
-        .select('id')
-        .eq('article_id', data.articleId)
-        .eq(dedupeKeyField, dedupeKeyVal)
-        .is('deleted_at', null)
-        .gte('created_at', thirtyMinAgo)
-        .limit(1)
-        .maybeSingle();
-
-      if (recentRead?.id) {
-        shouldIncrementArticle = false;
-      }
-    }
-
     const id = crypto.randomUUID();
 
-    // 3. Insert into analytics table
-    const { data: event, error: insertError } = await supabase
+    // 2. Insert into analytics table + atomic cross-container article view increment in parallel
+    const insertPromise = supabase
       .from('analytics')
       .insert({
         id,
@@ -111,66 +111,45 @@ export async function createAnalyticsEvent(
       .select('id')
       .maybeSingle();
 
-    if (insertError) {
-      console.error('Analytics insert error:', insertError.message);
+    const viewerHash = hashViewerIdentity(data.sessionId || data.ipHash || id);
+    const viewPromise = data.articleId
+      ? supabase.rpc('try_increment_view', {
+          p_scope: 'article',
+          p_target_id: data.articleId,
+          p_viewer_hash: viewerHash,
+          p_dedupe_seconds: 1800,
+        })
+      : Promise.resolve({ data: null, error: null });
+
+    const [insertRes, viewRes] = await Promise.all([insertPromise, viewPromise]);
+
+    if (insertRes.error) {
+      console.error('Analytics insert error:', insertRes.error.message);
     }
 
-    // 4. If viewing a specific active article (first time in 30m for this reader), atomically increment view_count
     let updatedViews: number | undefined;
+    let deduped = false;
     if (data.articleId) {
-      const { data: artBefore } = await supabase
-        .from('articles')
-        .select('view_count, deleted_at, status')
-        .eq('id', data.articleId)
-        .maybeSingle();
-
-      const isActivePublished = Boolean(
-        artBefore && !artBefore.deleted_at && artBefore.status === 'PUBLISHED'
-      );
-
-      const beforeCount = Number(artBefore?.view_count ?? 0);
-      if (isActivePublished && shouldIncrementArticle) {
-        const { error: rpcError } = await supabase.rpc('increment_article_views', {
-          p_article_id: data.articleId,
-          p_session_id: data.sessionId || null,
-        });
-
-        const { data: afterRpc } = await supabase
+      const viewRow = Array.isArray(viewRes.data) ? viewRes.data[0] : viewRes.data;
+      if (viewRow && typeof viewRow === 'object') {
+        updatedViews = Number((viewRow as { new_count?: unknown }).new_count ?? 0);
+        deduped = !Boolean((viewRow as { incremented?: unknown }).incremented);
+      } else if (viewRes.error) {
+        console.error('try_increment_view RPC error:', viewRes.error.message);
+        const { data: artRow } = await supabase
           .from('articles')
           .select('view_count')
           .eq('id', data.articleId)
           .is('deleted_at', null)
           .maybeSingle();
-
-        const afterCount = Number(afterRpc?.view_count ?? beforeCount);
-        if (rpcError || afterCount <= beforeCount) {
-          if (rpcError) {
-            console.error('increment_article_views RPC error, applying fallback:', rpcError.message);
-          }
-          await supabase
-            .from('articles')
-            .update({ view_count: beforeCount + 1 })
-            .eq('id', data.articleId)
-            .eq('view_count', beforeCount)
-            .is('deleted_at', null);
-        }
-      }
-
-      const { data: artRow } = await supabase
-        .from('articles')
-        .select('view_count')
-        .eq('id', data.articleId)
-        .is('deleted_at', null)
-        .maybeSingle();
-      if (typeof artRow?.view_count === 'number') {
-        updatedViews = artRow.view_count;
+        if (typeof artRow?.view_count === 'number') updatedViews = artRow.view_count;
       }
     }
 
     return {
-      event,
+      event: insertRes.data,
       views: updatedViews,
-      deduped: Boolean(data.articleId && !shouldIncrementArticle),
+      deduped,
     };
   } catch (err: unknown) {
     console.error('createAnalyticsEvent exception:', err instanceof Error ? err.message : 'Unknown error');
@@ -229,24 +208,27 @@ export async function getArticleAnalytics(
 export async function getSiteSummary(dateRange?: DateRange) {
   try {
     const supabase = createAdminClient();
-    let query = supabase
-      .from('analytics')
-      .select('id, ip_hash, device_type, country, created_at')
-      .is('deleted_at', null);
-
-    if (dateRange?.from) {
-      query = query.gte('created_at', dateRange.from.toISOString());
-    }
-    if (dateRange?.to) {
-      query = query.lte('created_at', dateRange.to.toISOString());
-    }
-
-    const [eventsRes, articlesViewsRes] = await Promise.all([
-      query,
+    const [events, articlesViewsRes] = await Promise.all([
+      fetchAllAnalyticsRows<{
+        id: string;
+        ip_hash: string | null;
+        device_type: string | null;
+        country: string | null;
+        created_at: string;
+      }>((from, to) => {
+        let q = supabase
+          .from('analytics')
+          .select('id, ip_hash, device_type, country, created_at')
+          .is('deleted_at', null)
+          .order('created_at', { ascending: false })
+          .range(from, to);
+        if (dateRange?.from) q = q.gte('created_at', dateRange.from.toISOString());
+        if (dateRange?.to) q = q.lte('created_at', dateRange.to.toISOString());
+        return q;
+      }),
       supabase.from('articles').select('view_count').eq('status', 'PUBLISHED').is('deleted_at', null),
     ]);
 
-    const events = eventsRes.data || [];
     const articlesViews = articlesViewsRes.data || [];
     const articleViewsSum = articlesViews.reduce((sum, a) => sum + (a.view_count || 0), 0);
 
@@ -338,13 +320,17 @@ export async function getTopArticles(limit: number, dateRange?: DateRange) {
 export async function getDailyStats(dateRange: DateRange) {
   try {
     const supabase = createAdminClient();
-    const { data: events } = await supabase
-      .from('analytics')
-      .select('created_at, ip_hash')
-      .is('deleted_at', null)
-      .gte('created_at', dateRange.from.toISOString())
-      .lte('created_at', dateRange.to.toISOString())
-      .order('created_at', { ascending: true });
+    const events = await fetchAllAnalyticsRows<{ created_at: string; ip_hash: string | null }>(
+      (from, to) =>
+        supabase
+          .from('analytics')
+          .select('created_at, ip_hash')
+          .is('deleted_at', null)
+          .gte('created_at', dateRange.from.toISOString())
+          .lte('created_at', dateRange.to.toISOString())
+          .order('created_at', { ascending: true })
+          .range(from, to)
+    );
 
     const dailyMap = new Map<string, { views: number; uniqueIps: Set<string> }>();
 

@@ -4,7 +4,8 @@ import { AnalyticsService } from '@/server/services/analytics-service';
 import { RateLimiter } from '@/lib/rate-limiter';
 import { requireAuth } from '@/middleware/rbac';
 import { isBotUserAgent, isUtilityPath } from '@/lib/analytics/bot-filter';
-import { getEdgeGeo } from '@/lib/geo/edge-headers';
+import { getEdgeClientIp, getEdgeGeo } from '@/lib/geo/edge-headers';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 const pageviewSchema = z.object({
   pagePath: z
@@ -40,10 +41,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, ignored: 'bot' });
     }
 
-    const forwarded = request.headers.get('x-forwarded-for');
-    const cfIp = request.headers.get('cf-connecting-ip');
-    const realIp = request.headers.get('x-real-ip');
-    const ipAddress = (cfIp || (forwarded ? forwarded.split(',')[0] : realIp) || '127.0.0.1').trim();
+    const ipAddress = getEdgeClientIp(request.headers);
 
     const rate = pageviewLimiter.consume(`pv:${ipAddress}`);
     if (!rate.allowed) {
@@ -73,7 +71,24 @@ export async function POST(request: Request) {
       const roleSlug = authUser?.role?.slug?.toLowerCase() || '';
       const roleLevel = authUser?.role?.level ?? 100;
       if (roleSlug && roleSlug !== 'reader' && roleSlug !== 'guest' && roleLevel <= 49) {
-        return NextResponse.json({ success: true, ignored: 'staff_self_visit' });
+        let currentViews: number | undefined;
+        if (body.articleId) {
+          const admin = createAdminClient();
+          const { data: artRow } = await admin
+            .from('articles')
+            .select('view_count')
+            .eq('id', body.articleId)
+            .is('deleted_at', null)
+            .maybeSingle();
+          if (typeof artRow?.view_count === 'number') {
+            currentViews = artRow.view_count;
+          }
+        }
+        return NextResponse.json({
+          success: true,
+          ignored: 'staff_self_visit',
+          views: currentViews,
+        });
       }
     } catch {
       // Anonymous reader — continue tracking normally

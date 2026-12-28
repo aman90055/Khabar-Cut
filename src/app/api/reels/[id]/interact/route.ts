@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -7,6 +8,7 @@ import { isBotUserAgent } from '@/lib/analytics/bot-filter';
 
 const interactSchema = z.object({
   action: z.enum(['view', 'like', 'unlike', 'share']),
+  visitorId: z.string().trim().max(120).optional(),
 });
 
 const reelInteractLimiter = new RateLimiter({
@@ -15,9 +17,9 @@ const reelInteractLimiter = new RateLimiter({
   refillIntervalMs: 60000,
 });
 
-// In-memory 30-min view dedupe per IP + reel so refresh doesn't inflate reel views
-const recentReelViews = new Map<string, number>();
-const REEL_VIEW_DEDUPE_MS = 30 * 60 * 1000;
+function hashViewer(raw: string): string {
+  return crypto.createHash('sha256').update(`kc-rv:${raw}`).digest('hex').slice(0, 24);
+}
 
 export async function POST(
   request: NextRequest,
@@ -54,7 +56,8 @@ export async function POST(
 
     const supabase = createAdminClient();
 
-    // For views: exclude staff self-views and dedupe 30-min per IP
+    // For views: exclude staff self-views and run atomic Postgres-backed 30-min dedupe
+    // (replaces broken serverless in-memory Map).
     if (parsed.data.action === 'view') {
       try {
         const authUser = await requireAuth();
@@ -76,30 +79,30 @@ export async function POST(
         }
       } catch {}
 
-      const nowMs = Date.now();
-      const dedupeKey = `${ip}:${id}`;
-      const lastTs = recentReelViews.get(dedupeKey);
-      if (lastTs && nowMs - lastTs < REEL_VIEW_DEDUPE_MS) {
-        const { data: existing } = await supabase
-          .from('videos')
-          .select('view_count, likes_count, shares_count')
-          .eq('id', id)
-          .maybeSingle();
-        return NextResponse.json({
-          success: true,
-          deduped: true,
-          view_count: Number(existing?.view_count ?? 0),
-          likes_count: Number(existing?.likes_count ?? 0),
-          shares_count: Number(existing?.shares_count ?? 0),
-        });
+      const viewerHash = hashViewer(parsed.data.visitorId || ip);
+      const { data: viewRows, error: viewErr } = await supabase.rpc('try_increment_view', {
+        p_scope: 'reel',
+        p_target_id: id,
+        p_viewer_hash: viewerHash,
+        p_dedupe_seconds: 1800,
+      });
+
+      if (viewErr) {
+        return NextResponse.json({ error: viewErr.message }, { status: 500 });
       }
-      recentReelViews.set(dedupeKey, nowMs);
-      if (recentReelViews.size > 5000) {
-        const cutoff = nowMs - REEL_VIEW_DEDUPE_MS;
-        for (const [k, t] of recentReelViews) {
-          if (t < cutoff) recentReelViews.delete(k);
-        }
+
+      const row = Array.isArray(viewRows) ? viewRows[0] : viewRows;
+      if (!row) {
+        return NextResponse.json({ error: 'Reel not found or unpublished' }, { status: 404 });
       }
+
+      return NextResponse.json({
+        success: true,
+        deduped: !row.incremented,
+        view_count: Number(row.new_count ?? 0),
+        likes_count: Number(row.likes_count ?? 0),
+        shares_count: Number(row.shares_count ?? 0),
+      });
     }
 
     const { data, error } = await supabase.rpc('increment_reel_metric', {

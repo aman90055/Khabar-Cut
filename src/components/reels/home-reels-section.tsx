@@ -133,10 +133,14 @@ export function HomeReelsSection({ reels: initialReels }: HomeReelsSectionProps)
   const recordInteraction = React.useCallback(
     async (reelId: string, action: 'view' | 'like' | 'unlike' | 'share') => {
       try {
+        const visitorId =
+          action === 'view' && followerKeyRef.current && followerKeyRef.current !== 'guest-web'
+            ? followerKeyRef.current
+            : undefined;
         const res = await fetch(`/api/reels/${encodeURIComponent(reelId)}/interact`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action }),
+          body: JSON.stringify(visitorId ? { action, visitorId } : { action }),
         });
         if (!res.ok) return;
         const json = await res.json();

@@ -52,14 +52,23 @@ export function PageViewTracker() {
 
       let sessionId = '';
       try {
-        sessionId = sessionStorage.getItem('kc_session_id') || '';
+        sessionId = localStorage.getItem('kc_visitor_id') || '';
         if (!sessionId) {
           sessionId =
             'kc_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
-          sessionStorage.setItem('kc_session_id', sessionId);
+          localStorage.setItem('kc_visitor_id', sessionId);
         }
       } catch {
-        sessionId = 'kc_' + Math.random().toString(36).substring(2, 10);
+        try {
+          sessionId = sessionStorage.getItem('kc_session_id') || '';
+          if (!sessionId) {
+            sessionId =
+              'kc_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+            sessionStorage.setItem('kc_session_id', sessionId);
+          }
+        } catch {
+          sessionId = 'kc_' + Math.random().toString(36).substring(2, 10);
+        }
       }
 
       let deviceType = 'Desktop';

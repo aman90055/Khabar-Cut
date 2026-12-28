@@ -4,15 +4,25 @@ import { useEffect, useRef } from 'react';
 
 function getOrCreateSessionId(): string {
   try {
-    let sessionId = sessionStorage.getItem('kc_session_id') || '';
-    if (!sessionId) {
-      sessionId =
+    let visitorId = localStorage.getItem('kc_visitor_id') || '';
+    if (!visitorId) {
+      visitorId =
         'kc_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
-      sessionStorage.setItem('kc_session_id', sessionId);
+      localStorage.setItem('kc_visitor_id', visitorId);
     }
-    return sessionId;
+    return visitorId;
   } catch {
-    return 'kc_' + Math.random().toString(36).substring(2, 10);
+    try {
+      let sessionId = sessionStorage.getItem('kc_session_id') || '';
+      if (!sessionId) {
+        sessionId =
+          'kc_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+        sessionStorage.setItem('kc_session_id', sessionId);
+      }
+      return sessionId;
+    } catch {
+      return 'kc_' + Math.random().toString(36).substring(2, 10);
+    }
   }
 }
 

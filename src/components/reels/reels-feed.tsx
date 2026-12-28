@@ -416,7 +416,10 @@ export function ReelsFeed({
         const res = await fetch(`/api/reels/${encodeURIComponent(reelId)}/interact`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action }),
+          body: JSON.stringify({
+            action,
+            visitorId: action === 'view' ? followerKeyRef.current || undefined : undefined,
+          }),
         });
         if (!res.ok) return;
         const json = await res.json();
