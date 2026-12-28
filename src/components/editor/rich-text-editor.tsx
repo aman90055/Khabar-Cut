@@ -36,7 +36,14 @@ import {
   Redo,
   Check,
   X,
+  PlusSquare,
 } from 'lucide-react';
+import {
+  encodeEmbedPayload,
+  type ArticleEmbedBlock,
+} from '@/lib/article-embeds';
+import { KcEmbedExtension } from './kc-embed-extension';
+import { EmbedBlockModal } from './embed-block-modal';
 import './tiptap.css';
 
 interface RichTextEditorProps {
@@ -111,7 +118,13 @@ function ToolButton({
   );
 }
 
-const MenuBar = ({ editor }: { editor: Editor | null }) => {
+const MenuBar = ({
+  editor,
+  onOpenEmbedModal,
+}: {
+  editor: Editor | null;
+  onOpenEmbedModal: () => void;
+}) => {
   const [panel, setPanel] = useState<'none' | 'link' | 'image'>('none');
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
@@ -356,6 +369,16 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
           </ToolButton>
         </div>
 
+        <button
+          type="button"
+          onClick={onOpenEmbedModal}
+          title="खबर में पोल, मुख्य बिंदु, सवाल-जवाब, टाइमलाइन, फैक्ट चेक, यह भी पढ़ें या वीडियो जोड़ें"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#D71920] hover:bg-[#AE1218] text-white text-[11.5px] font-extrabold transition-colors cursor-pointer shadow-xs shrink-0"
+        >
+          <PlusSquare className="w-3.5 h-3.5" />
+          <span>ब्लॉक जोड़ें</span>
+        </button>
+
         <div className="inline-flex items-center gap-0.5 rounded-xl bg-white dark:bg-[#101A2C] p-0.5 border border-slate-200/80 dark:border-[#1F2D45] ml-auto">
           <ToolButton
             title="Clear Formatting"
@@ -529,6 +552,11 @@ export function RichTextEditor({
   limit,
 }: RichTextEditorProps) {
   const lastEmittedRef = useRef(value);
+  const [embedModalOpen, setEmbedModalOpen] = useState(false);
+  const [editingEmbed, setEditingEmbed] = useState<{
+    block: ArticleEmbedBlock;
+    pos?: number;
+  } | null>(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -563,6 +591,7 @@ export function RichTextEditor({
       CharacterCount.configure({
         limit,
       }),
+      KcEmbedExtension,
     ],
     content: value,
     editorProps: {
@@ -642,6 +671,33 @@ export function RichTextEditor({
     }
   }, [editor, value]);
 
+  useEffect(() => {
+    const onEdit = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ block: ArticleEmbedBlock; pos?: number }>).detail;
+      if (!detail?.block) return;
+      setEditingEmbed(detail);
+      setEmbedModalOpen(true);
+    };
+    window.addEventListener('kc-embed-edit', onEdit);
+    return () => window.removeEventListener('kc-embed-edit', onEdit);
+  }, []);
+
+  const handleSaveEmbed = (block: ArticleEmbedBlock) => {
+    if (!editor) return;
+    const payload = encodeEmbedPayload(block);
+    const attrs = { embedType: block.type, payload };
+
+    if (editingEmbed && typeof editingEmbed.pos === 'number') {
+      const tr = editor.state.tr.setNodeMarkup(editingEmbed.pos, undefined, attrs);
+      editor.view.dispatch(tr);
+    } else {
+      editor.chain().focus().insertKcEmbed(attrs).run();
+    }
+
+    setEmbedModalOpen(false);
+    setEditingEmbed(null);
+  };
+
   const chars = editor ? editor.storage.characterCount.characters() : 0;
   const words = editor ? editor.storage.characterCount.words() : 0;
   const readMin = Math.max(1, Math.ceil(words / 200));
@@ -649,7 +705,22 @@ export function RichTextEditor({
 
   return (
     <div className="w-full flex flex-col border border-slate-200/90 dark:border-[#1F2D45] rounded-xl overflow-hidden bg-white dark:bg-[#0D1526] focus-within:border-[#101A2C]/40 dark:focus-within:border-[#C8A45D]/50 focus-within:ring-2 focus-within:ring-[#101A2C]/5 transition-all">
-      <MenuBar editor={editor} />
+      <MenuBar
+        editor={editor}
+        onOpenEmbedModal={() => {
+          setEditingEmbed(null);
+          setEmbedModalOpen(true);
+        }}
+      />
+      <EmbedBlockModal
+        open={embedModalOpen}
+        editingBlock={editingEmbed?.block ?? null}
+        onClose={() => {
+          setEmbedModalOpen(false);
+          setEditingEmbed(null);
+        }}
+        onSave={handleSaveEmbed}
+      />
       <div className="flex-1 overflow-y-auto max-h-[620px]">
         <EditorContent editor={editor} />
       </div>

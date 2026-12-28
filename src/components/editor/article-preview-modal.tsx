@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Monitor, Smartphone, X, Clock, Globe, Share2 } from 'lucide-react';
 import { Portal } from '@/components/ui/portal';
 import { sanitizeHtml } from '@/utils/sanitize';
+import { ArticleContentRenderer } from '@/components/articles/article-content-renderer';
 
 interface ArticlePreviewModalProps {
   open: boolean;
@@ -218,11 +219,12 @@ export function ArticlePreviewModal({
                   </figure>
                 )}
 
-                <div
-                  className="prose-kc text-[16px] leading-[1.8] text-[#171A21] dark:text-slate-200 [&>h2]:text-xl [&>h2]:font-extrabold [&>h2]:mt-6 [&>h2]:mb-2 [&>p]:mb-4 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-4"
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(bodyHtml || '<p class="text-slate-400 italic">यहाँ आपकी खबर दिखेगी...</p>'),
-                  }}
+                <ArticleContentRenderer
+                  previewMode
+                  html={sanitizeHtml(
+                    bodyHtml || '<p class="text-slate-400 italic">यहाँ आपकी खबर दिखेगी...</p>'
+                  )}
+                  htmlClassName="prose-kc text-[16px] leading-[1.8] text-[#171A21] [&>h2]:text-xl [&>h2]:font-extrabold [&>h2]:mt-6 [&>h2]:mb-2 [&>p]:mb-4 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-4"
                 />
               </div>
             )}

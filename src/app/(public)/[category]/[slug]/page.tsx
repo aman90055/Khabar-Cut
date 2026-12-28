@@ -15,6 +15,7 @@ import {
 import { getAbsoluteUrl, getArticleUrl } from '@/utils/url';
 import { siteConfig } from '@/config/site';
 import { ArticleActions } from '@/components/articles/article-actions';
+import { ArticleContentRenderer } from '@/components/articles/article-content-renderer';
 import { ArticleReaderShell } from '@/components/articles/article-reader-shell';
 import { LiveArticleViews } from '@/components/articles/live-article-views';
 import { ReadingHistoryRecorder } from '@/components/public/reading-history-recorder';
@@ -753,10 +754,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             >
               <div className="bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl p-5 sm:p-8 shadow-sm">
                 {sanitizedHtmlBody ? (
-                  <div
-                    className="prose-kc [&>h2]:text-xl [&>h2]:sm:text-2xl [&>h2]:font-extrabold [&>h2]:text-[#101A2C] [&>h2]:dark:text-white [&>h2]:mt-8 [&>h2]:mb-3.5 [&>h2]:border-l-4 [&>h2]:border-[#D71920] [&>h2]:pl-3.5 [&>h3]:text-lg [&>h3]:font-bold [&>h3]:text-[#101A2C] [&>h3]:dark:text-white [&>h3]:mt-6 [&>h3]:mb-2.5 [&>p]:mb-5 [&>p]:text-[#171A21] [&>p]:dark:text-slate-200 [&>blockquote]:border-l-4 [&>blockquote]:border-[#C8A45D] [&>blockquote]:bg-[#F7F8FA] [&>blockquote]:dark:bg-white/5 [&>blockquote]:px-5 [&>blockquote]:py-3.5 [&>blockquote]:rounded-r-xl [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-5 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-5"
-                    dangerouslySetInnerHTML={{ __html: sanitizedHtmlBody }}
-                  />
+                  <ArticleContentRenderer html={sanitizedHtmlBody} />
                 ) : (
                   <div className="prose-kc">
                     {blocks.length > 0 ? (

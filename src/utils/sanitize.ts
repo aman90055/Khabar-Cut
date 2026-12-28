@@ -1,10 +1,22 @@
 const ALLOWED_TAGS = new Set([
   'p', 'b', 'i', 'em', 'strong', 'u', 's', 'a', 'ul', 'ol', 'li', 'br', 'hr',
-  'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'code',
+  'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'code',
   'img', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
 ]);
 
 const VOID_TAGS = new Set(['br', 'hr', 'img']);
+
+const ALLOWED_KC_EMBEDS = new Set([
+  'poll',
+  'highlights',
+  'faq',
+  'timeline',
+  'callout',
+  'related',
+  'video',
+]);
+
+const SAFE_KC_PAYLOAD_RE = /^[A-Za-z0-9_-]{1,8192}$/;
 
 const DANGEROUS_CONTENT_TAGS =
   /<\s*(script|style|iframe|object|embed|applet|svg|math|noscript|template|form|input|textarea|button|select)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
@@ -15,6 +27,7 @@ const DANGEROUS_SELF_CLOSING =
 const ALLOWED_ATTRS_BY_TAG: Record<string, Set<string>> = {
   a: new Set(['href', 'target', 'rel', 'title', 'class']),
   img: new Set(['src', 'alt', 'title', 'class']),
+  div: new Set(['data-kc-embed', 'data-kc-payload']),
 };
 
 const DEFAULT_ALLOWED_ATTRS = new Set(['class', 'title']);
@@ -68,6 +81,12 @@ function sanitizeTagAttributes(tagName: string, rawAttrs: string): string {
     if (!allowedAttrs.has(attrName) || attrName.startsWith('on')) continue;
 
     const attrValue = match[2] ?? match[3] ?? match[4] ?? '';
+    if (tagName === 'div') {
+      if (attrName === 'data-kc-embed' && !ALLOWED_KC_EMBEDS.has(attrValue)) continue;
+      if (attrName === 'data-kc-payload' && !SAFE_KC_PAYLOAD_RE.test(attrValue)) continue;
+      kept.push(`${attrName}="${attrValue}"`);
+      continue;
+    }
     if (attrName === 'href' && !isSafeUrl(attrValue, false)) continue;
     if (attrName === 'src' && !isSafeUrl(attrValue, tagName === 'img')) continue;
     if (attrName === 'target') {
@@ -111,6 +130,9 @@ export function sanitizeHtml(dirty: string): string {
     }
 
     const attrs = sanitizeTagAttributes(tagName, String(rawAttrs || ''));
+    if (tagName === 'div' && (!attrs.includes('data-kc-embed=') || !attrs.includes('data-kc-payload='))) {
+      return '';
+    }
     return VOID_TAGS.has(tagName) ? `<${tagName}${attrs} />` : `<${tagName}${attrs}>`;
   });
 }
