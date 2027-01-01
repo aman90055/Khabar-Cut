@@ -55,8 +55,8 @@ function parseNetlifyGeo(raw: string | null): EdgeGeoInfo | null {
 
 export function getEdgeClientIp(headers: Headers): string {
   const raw =
-    headers.get('x-nf-client-connection-ip') ||
     headers.get('cf-connecting-ip') ||
+    headers.get('x-nf-client-connection-ip') ||
     headers.get('x-vercel-forwarded-for') ||
     headers.get('x-forwarded-for') ||
     headers.get('x-real-ip') ||
@@ -70,11 +70,15 @@ export function getEdgeGeo(headers: Headers): EdgeGeoInfo {
     return nf;
   }
 
-  const edgeLat = Number(headers.get('x-vercel-ip-latitude'));
-  const edgeLon = Number(headers.get('x-vercel-ip-longitude'));
+  const cfLatRaw = headers.get('cf-iplatitude');
+  const cfLonRaw = headers.get('cf-iplongitude');
+  const edgeLatRaw = headers.get('x-vercel-ip-latitude') ?? cfLatRaw;
+  const edgeLonRaw = headers.get('x-vercel-ip-longitude') ?? cfLonRaw;
+  const edgeLat = Number(edgeLatRaw);
+  const edgeLon = Number(edgeLonRaw);
   const validCoords =
-    headers.get('x-vercel-ip-latitude') !== null &&
-    headers.get('x-vercel-ip-longitude') !== null &&
+    edgeLatRaw !== null &&
+    edgeLonRaw !== null &&
     Number.isFinite(edgeLat) &&
     Number.isFinite(edgeLon) &&
     edgeLat >= -90 &&
@@ -84,11 +88,17 @@ export function getEdgeGeo(headers: Headers): EdgeGeoInfo {
 
   return {
     country:
-      headers.get('x-vercel-ip-country') ||
       headers.get('cf-ipcountry') ||
+      headers.get('x-vercel-ip-country') ||
       undefined,
-    region: decodeHeaderValue(headers.get('x-vercel-ip-country-region')),
-    city: decodeHeaderValue(headers.get('x-vercel-ip-city')),
+    region: decodeHeaderValue(
+      headers.get('cf-region-code') ||
+        headers.get('cf-region') ||
+        headers.get('x-vercel-ip-country-region')
+    ),
+    city: decodeHeaderValue(
+      headers.get('cf-ipcity') || headers.get('x-vercel-ip-city')
+    ),
     ...(validCoords ? { latitude: edgeLat, longitude: edgeLon } : {}),
   };
 }

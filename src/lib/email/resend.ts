@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-
 export interface SendEmailOptions {
   to?: string;
   subject: string;
@@ -142,6 +140,20 @@ async function sendViaSmtp({
     };
   }
 
+  // Cloudflare Workers cannot open raw SMTP TCP sockets via nodemailer;
+  // prefer RESEND_API_KEY (pure HTTP fetch) when deployed on Workers.
+  const isWorkersRuntime =
+    typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+  if (isWorkersRuntime) {
+    return {
+      success: false,
+      provider: 'smtp',
+      skipped: true,
+      error: 'SMTP TCP sockets are not supported on Cloudflare Workers; set RESEND_API_KEY instead.',
+    };
+  }
+
+  const nodemailer = (await import('nodemailer')).default;
   const transporter = nodemailer.createTransport({
     host,
     port,

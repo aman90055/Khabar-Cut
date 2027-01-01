@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { sendNotification, setVapidDetails } from 'web-push';
 import { getPublicClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireStaff, handleApiAuthError } from '@/middleware/rbac';
@@ -119,7 +118,7 @@ export async function POST(request: Request) {
       const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
       const subject = process.env.VAPID_SUBJECT?.trim() || 'mailto:khabarcutnews@gmail.com';
       if (!publicKey || !privateKey) {
-        pushResult.skippedReason = 'VAPID keys Netlify में सेट नहीं हैं';
+        pushResult.skippedReason = 'VAPID keys सर्वर Environment में सेट नहीं हैं';
       } else {
         try {
           const { data: subs } = await supabase
@@ -132,6 +131,7 @@ export async function POST(request: Request) {
           if (targets.length === 0) {
             pushResult.skippedReason = 'अभी 0 सक्रिय Push Subscribers हैं';
           } else {
+            const { sendNotification, setVapidDetails } = await import('web-push');
             setVapidDetails(subject, publicKey, privateKey);
             const artObj = Array.isArray(data.article) ? data.article[0] : data.article;
             const catObj = artObj
