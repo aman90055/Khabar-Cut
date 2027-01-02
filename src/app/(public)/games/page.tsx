@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description:
     'Khabar Cut पर खेलें फ्री और तेज़ ऑनलाइन मिनी गेम्स — Tic-Tac-Toe XO, Memory Flip, Connect 4, Match Puzzle, Rooftop Runner, Turbo Kart और बहुत कुछ।',
   alternates: { canonical: `${siteConfig.url}/games` },
+  robots: { index: false, follow: true },
   openGraph: {
     title: 'Popular Games | Khabar Cut',
     description: 'बिना डाउनलोड किए सीधे ब्राउज़र में खेलें 8 मज़ेदार फ्री मिनी गेम्स।',

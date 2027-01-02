@@ -57,8 +57,17 @@ function getSafeSocialUrl(links: Record<string, unknown> | null | undefined, key
   if (!links) return null;
   for (const key of keys) {
     const val = links[key];
-    if (typeof val === 'string' && /^https?:\/\//i.test(val.trim())) {
-      return val.trim();
+    if (typeof val !== 'string') continue;
+    const trimmed = val.trim();
+    if (!/^https?:\/\//i.test(trimmed)) continue;
+    // Reject obvious placeholder/test strings containing commas or whitespace
+    if (/[\s,]/.test(trimmed)) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.pathname === '/' || parsed.pathname.length < 3) continue;
+      return trimmed;
+    } catch {
+      continue;
     }
   }
   return null;
@@ -73,18 +82,27 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
   const supabase = getPublicClient();
   const { data } = await supabase
     .from('authors')
-    .select('display_name, slug, bio, avatar_url')
+    .select('id, user_id, display_name, slug, bio, avatar_url')
     .eq('slug', slug)
     .is('deleted_at', null)
     .maybeSingle();
 
-  if (!data) return { title: 'पत्रकार नहीं मिले' };
+  if (!data) return { title: 'पत्रकार नहीं मिले', robots: { index: false, follow: false } };
   const author = data as AuthorProfileRow;
+  const authorUserId = author.user_id || author.id;
+  const { count: pubCount } = await supabase
+    .from('articles')
+    .select('id', { count: 'exact', head: true })
+    .eq('author_id', authorUserId)
+    .eq('status', 'PUBLISHED')
+    .eq('visibility', 'PUBLIC')
+    .is('deleted_at', null);
   const canonical = `${siteConfig.url}/authors/${encodeURIComponent(author.slug)}`;
   return {
     title: `${author.display_name} — पत्रकार`,
     description: author.bio || `${author.display_name} द्वारा खबर कट पर लिखी गई सत्यापित खबरें और विशेष रिपोर्ट।`,
     alternates: { canonical },
+    ...((pubCount ?? 0) === 0 ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${author.display_name} | Khabar Cut`,
       description: author.bio || `${author.display_name} की प्रकाशित रिपोर्ट्स देखें।`,

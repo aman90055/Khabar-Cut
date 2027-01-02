@@ -60,7 +60,9 @@ export default async function AdvertisementsAdminPage() {
     clicks: ad.clicks || 0,
   }));
 
-  const adsterraEnabled = process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true';
+  const adsterraEnabled =
+    process.env.NEXT_PUBLIC_ENABLE_ADSTERRA === 'true' &&
+    process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true';
   const adsenseClient =
     process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() || 'ca-pub-4830449684268109';
   const configuredSlots = [

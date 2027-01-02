@@ -39,9 +39,11 @@ const PLACEHOLDER_SLOTS = new Set([
   '',
 ]);
 
-// Adsterra stays ON by default until you set NEXT_PUBLIC_DISABLE_ADSTERRA=true
-// (or provide real AdSense slot IDs via NEXT_PUBLIC_ADSENSE_SLOT_*)
-const ENABLE_ADSTERRA = process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true';
+// Adsterra stays OFF by default (AdSense-safe mode; removes bauval.org / boroka.org clutter).
+// Set NEXT_PUBLIC_ENABLE_ADSTERRA=true ONLY after you intentionally want Adsterra fallbacks.
+const ENABLE_ADSTERRA =
+  process.env.NEXT_PUBLIC_ENABLE_ADSTERRA === 'true' &&
+  process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true';
 
 export function GoogleAd({
   adSlot,

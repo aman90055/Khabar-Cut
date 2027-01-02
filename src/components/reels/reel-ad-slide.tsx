@@ -171,9 +171,10 @@ export function ReelNetworkAdSlide({ adsenseSlot, onSkip }: ReelNetworkAdSlidePr
             className="w-full"
             style={{ minHeight: '250px' }}
           />
-        ) : (
+        ) : process.env.NEXT_PUBLIC_ENABLE_ADSTERRA === 'true' &&
+          process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true' ? (
           <AdsterraBanner variant="300x250" className="w-full shadow-sm" />
-        )}
+        ) : null}
 
         <div className="space-y-1">
           <p className="text-xs font-extrabold text-[#171A21]">

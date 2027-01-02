@@ -74,6 +74,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (cat?.slug) activeCategorySlugs.add(String(cat.slug).toLowerCase());
   }
 
+  const hasStories = (storiesRes.data ?? []).length > 0;
   const now = new Date();
   const staticPages: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: now, changeFrequency: 'hourly', priority: 1.0 },
@@ -82,8 +83,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/states`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/reels`, lastModified: now, changeFrequency: 'hourly', priority: 0.9 },
     { url: `${baseUrl}/epaper`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/web-stories`, lastModified: now, changeFrequency: 'hourly', priority: 0.8 },
-    { url: `${baseUrl}/games`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
+    ...(hasStories
+      ? [{ url: `${baseUrl}/web-stories`, lastModified: now, changeFrequency: 'hourly' as const, priority: 0.8 }]
+      : []),
     { url: `${baseUrl}/authors`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${baseUrl}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },

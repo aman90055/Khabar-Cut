@@ -55,7 +55,12 @@ export default async function EnterprisePortal() {
     { label: 'Email Delivery', active: emailProvider !== 'none', detail: emailProvider !== 'none' ? emailProvider.toUpperCase() : 'Not configured' },
     { label: 'Web Push (VAPID)', active: Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) },
     { label: 'Google AdSense', active: true, detail: 'ca-pub-4830449684268109' },
-    { label: 'Adsterra Network', active: process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true' },
+    {
+      label: 'Adsterra Network',
+      active:
+        process.env.NEXT_PUBLIC_ENABLE_ADSTERRA === 'true' &&
+        process.env.NEXT_PUBLIC_DISABLE_ADSTERRA !== 'true',
+    },
   ];
 
   return (

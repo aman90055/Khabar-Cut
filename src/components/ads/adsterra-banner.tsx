@@ -72,7 +72,9 @@ export function AdsterraBanner({
 }: AdsterraBannerProps) {
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const unit = ADSTERRA_UNITS[variant];
-  const disabled = process.env.NEXT_PUBLIC_DISABLE_ADSTERRA === 'true';
+  const disabled =
+    process.env.NEXT_PUBLIC_ENABLE_ADSTERRA !== 'true' ||
+    process.env.NEXT_PUBLIC_DISABLE_ADSTERRA === 'true';
 
   React.useEffect(() => {
     if (disabled) return;
@@ -183,7 +185,9 @@ export function AdsterraNativeBanner({
   className?: string;
 }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const disabled = process.env.NEXT_PUBLIC_DISABLE_ADSTERRA === 'true';
+  const disabled =
+    process.env.NEXT_PUBLIC_ENABLE_ADSTERRA !== 'true' ||
+    process.env.NEXT_PUBLIC_DISABLE_ADSTERRA === 'true';
 
   React.useEffect(() => {
     if (disabled) return;

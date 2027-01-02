@@ -8,19 +8,36 @@ import { EmptyStatePanel } from '@/components/public/empty-state-panel';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'वेब स्टोरीज़',
-  description:
-    'खबर कट की आकर्षक विज़ुअल वेब स्टोरीज़ — कम समय में देश, दुनिया, खेल और मनोरंजन की बड़ी झलकियाँ।',
-  alternates: { canonical: `${siteConfig.url}/web-stories` },
-  openGraph: {
-    title: 'वेब स्टोरीज़ | Khabar Cut',
-    description: 'फ़ोटो और स्लाइड के माध्यम से ताज़ा खबरों की विज़ुअल झलक।',
-    url: `${siteConfig.url}/web-stories`,
-    type: 'website',
-    images: [{ url: `${siteConfig.url}/images/og-default.jpg`, width: 1200, height: 630, alt: 'Khabar Cut — वेब स्टोरीज़' }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const supabase = getPublicClient();
+  const { count } = await supabase
+    .from('web_stories')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'PUBLISHED')
+    .is('deleted_at', null);
+
+  return {
+    title: 'वेब स्टोरीज़',
+    description:
+      'खबर कट की आकर्षक विज़ुअल वेब स्टोरीज़ — कम समय में देश, दुनिया, खेल और मनोरंजन की बड़ी झलकियाँ।',
+    alternates: { canonical: `${siteConfig.url}/web-stories` },
+    ...((count ?? 0) === 0 ? { robots: { index: false, follow: true } } : {}),
+    openGraph: {
+      title: 'वेब स्टोरीज़ | Khabar Cut',
+      description: 'फ़ोटो और स्लाइड के माध्यम से ताज़ा खबरों की विज़ुअल झलक।',
+      url: `${siteConfig.url}/web-stories`,
+      type: 'website',
+      images: [
+        {
+          url: `${siteConfig.url}/images/og-default.jpg`,
+          width: 1200,
+          height: 630,
+          alt: 'Khabar Cut — वेब स्टोरीज़',
+        },
+      ],
+    },
+  };
+}
 
 interface WebStoryRow {
   id: string;

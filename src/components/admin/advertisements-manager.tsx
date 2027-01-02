@@ -694,9 +694,10 @@ export function AdvertisementsManager({
                 <code className="font-mono">4:1</code>
               </p>
               <p className="text-[11px] text-slate-500">
-                बंद करने के लिए Netlify Env में{' '}
+                AdSense Review सुरक्षा के लिए Adsterra डिफ़ॉल्ट रूप से बंद है। चालू करने के लिए
+                Cloudflare Env में{' '}
                 <code className="font-mono bg-slate-100 px-1 rounded">
-                  NEXT_PUBLIC_DISABLE_ADSTERRA=true
+                  NEXT_PUBLIC_ENABLE_ADSTERRA=true
                 </code>{' '}
                 सेट करें।
               </p>
