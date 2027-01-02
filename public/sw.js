@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const SHELL_CACHE = `khabarcut-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `khabarcut-static-${CACHE_VERSION}`;
 const OFFLINE_URL = '/offline.html';
@@ -92,22 +92,30 @@ self.addEventListener('fetch', (event) => {
   if (url.searchParams.has('_rsc') || url.searchParams.has('redirectTo')) return;
   if (BYPASS_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
 
-  // Network-first for HTML page navigations with branded offline fallback
+  // Network-first for HTML page navigations with retry + branded offline fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
         try {
           const preloadResponse = await event.preloadResponse;
-          if (preloadResponse) return preloadResponse;
+          if (preloadResponse && preloadResponse.status < 500) return preloadResponse;
+        } catch {
+          // Ignore failed navigation preload and fall through to live fetch
+        }
+        try {
           return await fetch(request);
         } catch {
-          const cache = await caches.open(SHELL_CACHE);
-          const fallback = await cache.match(OFFLINE_URL);
-          if (fallback) return fallback;
-          return new Response(
-            '<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>Offline - Khabar Cut</title></head><body style="font-family:sans-serif;text-align:center;padding:48px"><h1>आप ऑफ़लाइन हैं</h1><p>कृपया इंटरनेट कनेक्शन जांचकर पुनः प्रयास करें।</p></body></html>',
-            { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 503 }
-          );
+          try {
+            return await fetch(request.url, { cache: 'no-store', credentials: 'same-origin' });
+          } catch {
+            const cache = await caches.open(SHELL_CACHE);
+            const fallback = await cache.match(OFFLINE_URL);
+            if (fallback) return fallback;
+            return new Response(
+              '<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>Offline - Khabar Cut</title></head><body style="font-family:sans-serif;text-align:center;padding:48px"><h1>आप ऑफ़लाइन हैं</h1><p>कृपया इंटरनेट कनेक्शन जांचकर पुनः प्रयास करें।</p></body></html>',
+              { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 503 }
+            );
+          }
         }
       })()
     );
