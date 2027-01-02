@@ -66,6 +66,9 @@ const NAV_CATEGORIES: Array<{
   },
   { label: 'विश्व', en: 'World', href: '/world', icon: Globe },
   { label: 'राजनीति', en: 'Politics', href: '/politics', icon: MapPin },
+  { label: 'सरकारी योजना', en: 'Schemes', href: '/schemes', icon: BookOpen },
+  { label: 'सुरक्षा', en: 'Security', href: '/security', icon: MapPin },
+  { label: 'पर्यावरण', en: 'Environment', href: '/environment', icon: Globe },
   { label: 'उत्तर प्रदेश', en: 'Uttar Pradesh', href: '/states/uttar-pradesh', icon: MapPin },
   { label: 'बिहार', en: 'Bihar', href: '/states/bihar', icon: MapPin },
   { label: 'झारखंड', en: 'Jharkhand', href: '/jharkhand', icon: MapPin },
@@ -220,6 +223,9 @@ const MOBILE_QUICK_TABS: Array<{ key: string; hi: string; en: string; href: stri
   { key: '/trending', hi: 'ट्रेंडिंग', en: 'Trending', href: '/trending' },
   { key: '/national', hi: 'भारत', en: 'India', href: '/national' },
   { key: '/politics', hi: 'राजनीति', en: 'Politics', href: '/politics' },
+  { key: '/schemes', hi: 'सरकारी योजना', en: 'Schemes', href: '/schemes' },
+  { key: '/security', hi: 'सुरक्षा', en: 'Security', href: '/security' },
+  { key: '/environment', hi: 'पर्यावरण', en: 'Environment', href: '/environment' },
   { key: '/states/jharkhand', hi: 'झारखंड', en: 'Jharkhand', href: '/states/jharkhand' },
   { key: '/world', hi: 'विश्व', en: 'World', href: '/world' },
   { key: '/business', hi: 'बिज़नेस', en: 'Business', href: '/business' },
@@ -233,9 +239,90 @@ const MOBILE_QUICK_TABS: Array<{ key: string; hi: string; en: string; href: stri
   { key: '/games', hi: 'गेम्स', en: 'Games', href: '/games' },
 ];
 
-export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHeadline[] }) {
+const ALWAYS_VISIBLE_HREFS = new Set([
+  '/',
+  '/trending',
+  '/reels',
+  '/epaper',
+  '/live',
+  '/live-blogs',
+  '/states',
+  '/authors',
+  '/games',
+  '/contact',
+  '/about',
+  '/advertise',
+]);
+
+export function Header({
+  initialBreaking = [],
+  activeNavHrefs,
+}: {
+  initialBreaking?: BreakingHeadline[];
+  activeNavHrefs?: string[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
+
+  const activeNavSet = React.useMemo(
+    () => (activeNavHrefs ? new Set(activeNavHrefs.map((h) => h.toLowerCase())) : null),
+    [activeNavHrefs]
+  );
+
+  const isHrefPopulated = React.useCallback(
+    (href: string) => {
+      if (!activeNavSet) return true;
+      const clean = href.toLowerCase().split('?')[0] || '/';
+      if (ALWAYS_VISIBLE_HREFS.has(clean)) return true;
+      return activeNavSet.has(clean);
+    },
+    [activeNavSet]
+  );
+
+  const visibleNavCategories = React.useMemo(
+    () =>
+      NAV_CATEGORIES.map((item) => {
+        if (!item.children || item.children.length === 0) {
+          return isHrefPopulated(item.href) ? item : null;
+        }
+        const filteredChildren = item.children.filter((c) => isHrefPopulated(c.href));
+        if (!isHrefPopulated(item.href) && filteredChildren.length === 0) {
+          return null;
+        }
+        return {
+          ...item,
+          children: filteredChildren,
+        };
+      }).filter((x): x is (typeof NAV_CATEGORIES)[number] => x !== null),
+    [isHrefPopulated]
+  );
+
+  const visibleMobileTabs = React.useMemo(
+    () => MOBILE_QUICK_TABS.filter((t) => isHrefPopulated(t.href)),
+    [isHrefPopulated]
+  );
+
+  const visibleMegaMenuItems = React.useMemo(
+    () =>
+      MEGA_MENU_ITEMS.map((section) => ({
+        ...section,
+        items: section.items.filter((i) => isHrefPopulated(i.href)),
+      })).filter((s) => s.items.length > 0),
+    [isHrefPopulated]
+  );
+
+  const visibleDrawerGroups = React.useMemo(
+    () =>
+      DRAWER_MENU_GROUPS.map((group) => {
+        if (!group.children || group.children.length === 0) {
+          return group.href && !isHrefPopulated(group.href) ? null : group;
+        }
+        const filteredChildren = group.children.filter((c) => isHrefPopulated(c.href));
+        if (filteredChildren.length === 0) return null;
+        return { ...group, children: filteredChildren };
+      }).filter((x): x is (typeof DRAWER_MENU_GROUPS)[number] => x !== null),
+    [isHrefPopulated]
+  );
   const [istTime, setIstTime] = React.useState('Live Desk · IST');
   const [liveBreaking, setLiveBreaking] = React.useState<BreakingHeadline[]>(initialBreaking);
   const [tickerPaused, setTickerPaused] = React.useState(false);
@@ -816,10 +903,10 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
         {/* ── Mobile & Tablet Swipeable Category Tab Strip (Always crisp & unclipped) ── */}
         {(() => {
           const activeMobileTab =
-            MOBILE_QUICK_TABS.find((t) =>
+            visibleMobileTabs.find((t) =>
               t.href === '/' ? pathname === '/' : pathname?.startsWith(t.href)
             )?.key || '';
-          const mobileTabItems: SwipeableTabItem[] = MOBILE_QUICK_TABS.map((t) => ({
+          const mobileTabItems: SwipeableTabItem[] = visibleMobileTabs.map((t) => ({
             key: t.key,
             label: lang === 'en' ? t.en : t.hi,
             href: t.href,
@@ -856,7 +943,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
             className="relative mx-auto max-w-[1440px] px-4 sm:px-6 xl:px-10 flex items-center justify-between h-11 gap-2"
           >
             <div className="flex items-center gap-0.5 xl:gap-1 overflow-x-auto scrollbar-hide min-w-0">
-              {NAV_CATEGORIES.map((item) => {
+              {visibleNavCategories.map((item) => {
                 const hasChildren = Boolean(item.children && item.children.length > 0);
                 const isOpen = openNavDropdown?.key === item.href;
                 const active =
@@ -935,7 +1022,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
 
             {/* Active Category Dropdown Panel (White + Red Liquid UI) */}
             {openNavDropdown && (() => {
-              const activeGroup = NAV_CATEGORIES.find((c) => c.href === openNavDropdown.key);
+              const activeGroup = visibleNavCategories.find((c) => c.href === openNavDropdown.key);
               if (!activeGroup?.children) return null;
               return (
                 <div
@@ -950,14 +1037,16 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
                     <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#D71920]">
                       {lang === 'en' ? activeGroup.en : activeGroup.label}
                     </span>
-                    <Link
-                      href={activeGroup.href}
-                      prefetch={false}
-                      onClick={() => setOpenNavDropdown(null)}
-                      className="text-[10px] font-bold text-slate-500 hover:text-[#D71920]"
-                    >
-                      {lang === 'en' ? 'View all →' : 'सभी →'}
-                    </Link>
+                    {isHrefPopulated(activeGroup.href) && (
+                      <Link
+                        href={activeGroup.href}
+                        prefetch={false}
+                        onClick={() => setOpenNavDropdown(null)}
+                        className="text-[10px] font-bold text-slate-500 hover:text-[#D71920]"
+                      >
+                        {lang === 'en' ? 'View all →' : 'सभी →'}
+                      </Link>
+                    )}
                   </div>
                   {activeGroup.children.map((sub) => {
                     const subActive = pathname === sub.href;
@@ -1000,7 +1089,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
               {megaMenu && (
                 <div className="absolute top-full right-0 mt-1.5 w-[660px] bg-white dark:bg-[#101A2C] border border-[#E2E6ED] dark:border-[#1F2D45] rounded-xl shadow-2xl p-6 z-[250] animate-slide-down">
                   <div className="grid grid-cols-3 gap-6">
-                    {MEGA_MENU_ITEMS.map((section) => (
+                    {visibleMegaMenuItems.map((section) => (
                       <div key={section.section}>
                         <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-[#727B89] dark:text-[#C8A45D] mb-3">
                           {section.section}
@@ -1081,7 +1170,7 @@ export function Header({ initialBreaking = [] }: { initialBreaking?: BreakingHea
           {/* Drawer Body */}
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
             <div className="divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 overflow-hidden bg-white">
-              {DRAWER_MENU_GROUPS.map((group) => {
+              {visibleDrawerGroups.map((group) => {
                 const hasChildren = Boolean(group.children && group.children.length > 0);
                 const isExpanded = openDrawerKey === group.key;
                 const label = lang === 'en' ? group.en : group.label;
