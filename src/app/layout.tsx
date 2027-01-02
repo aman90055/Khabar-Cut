@@ -88,11 +88,9 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    nocache: false,
     googleBot: {
       index: true,
       follow: true,
-      noimageindex: false,
       "max-video-preview": -1,
       "max-image-preview": "large",
       "max-snippet": -1,
@@ -119,14 +117,15 @@ const orgSchema = {
     "height": 512,
   },
   "sameAs": [
-    "https://twitter.com/KhabarCut",
-    "https://facebook.com/khabarcutnews",
-    "https://youtube.com/khabarcut",
-    "https://instagram.com/khabarcut",
+    `https://twitter.com/${siteConfig.social.twitter.replace(/^@/, '')}`,
+    siteConfig.social.facebook,
+    `https://www.youtube.com/${siteConfig.social.youtube}`,
+    `https://www.instagram.com/${siteConfig.social.instagram}`,
+    siteConfig.social.whatsapp,
   ],
   "contactPoint": {
     "@type": "ContactPoint",
-    "email": "editor@khabarcut.in",
+    "email": siteConfig.publisherEmail,
     "contactType": "editorial",
     "availableLanguage": ["Hindi", "English"],
   },

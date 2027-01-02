@@ -11,6 +11,8 @@ import { RouteSwipeNavigator } from '@/components/gestures/route-swipe-navigator
 import { GoogleSwgScript } from '@/components/analytics/google-swg-script';
 import { getPublicClient } from '@/lib/supabase/server';
 
+export const revalidate = 120;
+
 async function getInitialBreaking(): Promise<BreakingHeadline[]> {
   try {
     const supabase = getPublicClient();

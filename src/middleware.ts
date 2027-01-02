@@ -13,6 +13,38 @@ const AD_SAFE_CSP = [
   ...(process.env.NODE_ENV === 'production' ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
+const NON_CACHEABLE_PREFIXES = [
+  '/admin',
+  '/api',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/auth',
+  '/oauth',
+  '/profile',
+  '/saved',
+  '/search',
+  '/verify-press',
+  '/set-password',
+];
+
+function shouldEdgeCachePublicHtml(request: NextRequest, pathname: string): boolean {
+  if (request.method !== 'GET') return false;
+  if (request.nextUrl.search) return false;
+  if (request.headers.get('rsc') || request.headers.get('next-router-state-tree')) return false;
+  if (
+    NON_CACHEABLE_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+  ) {
+    return false;
+  }
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') || c.name.includes('auth-token'));
+  return !hasAuthCookie;
+}
+
 function applySecurityHeaders(response: NextResponse, pathname: string) {
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-Content-Type-Options', 'nosniff');
@@ -96,6 +128,14 @@ export async function middleware(request: NextRequest) {
   }
 
   applySecurityHeaders(response, pathname);
+
+  // Tell Cloudflare CDN edge to cache anonymous public HTML briefly (keeps browsers fresh & admin/API uncached)
+  if (shouldEdgeCachePublicHtml(request, pathname)) {
+    response.headers.set(
+      'Cloudflare-CDN-Cache-Control',
+      'public, max-age=120, stale-while-revalidate=300'
+    );
+  }
 
   // Guard Admin Dashboard routes
   if (pathname.startsWith('/admin') && !user) {
